@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Added
 
+- **Faster pack startup** (spec 00): the base pack has a generated, deterministic map from document IDs to paths. Desktop and Android
+  load that small index instead of parsing every content document at startup; older and third-party packs still use the original scan.
+  The performance test compares indexed and scan loading on the same pack and prints both times.
 - **The rules of the game** (spec 04, "The rules of the game"): every game has fifteen rules of its own, from 10% to 1000%, that can
   be changed at any time and are saved with it: your health, mana, attack, defense and speed; the health, attack, defense, speed and
   sight of the creatures; the experience, the loot, the prices to buy and to sell, the attack of the companion. Same rules in the

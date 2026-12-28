@@ -16,6 +16,7 @@ import java.io.File
 const val SUPPORTED_DATA_FORMAT_VERSION = 1
 
 private const val I18N_PREFIX = "\$i18n:"
+private const val DOCUMENT_INDEX = "document-index.json"
 
 /** Where pack files come from: a folder on a JVM, or Android assets (implemented in the game module). */
 interface PackSource {
@@ -177,11 +178,52 @@ private fun loadIntTables(source: PackSource, errors: MutableList<String>): Map<
 
 /** Every document of the pack by its id, but the manifest and the texts; a second document with the same id is an error. */
 private fun loadDocuments(source: PackSource, errors: MutableList<String>): Map<String, String> {
+    val indexed = loadDocumentIndex(source)
+    if (indexed != null) return indexed
+
     val documents = HashMap<String, String>()
     for (file in source.listJson("")) {
-        val json = if (file == "pack.json" || file.startsWith("i18n/")) null else parseJson(file, source, errors) as? JsonObject
+        val json = if (file == "pack.json" || file == DOCUMENT_INDEX || file.startsWith("i18n/")) {
+            null
+        } else {
+            parseJson(file, source, errors) as? JsonObject
+        }
         val id = (json?.get("id") as? JsonPrimitive)?.takeIf { it.isString }?.content ?: continue
         if (documents.putIfAbsent(id, file) != null) errors.add("$file: duplicate id '$id'")
     }
     return documents
+}
+
+/** Reads the generated ID-to-path map, or returns null so older and third-party packs use the scan above. */
+private fun loadDocumentIndex(source: PackSource): Map<String, String>? {
+    val text = source.readText(DOCUMENT_INDEX) ?: return null
+    val index = try {
+        Json.parseToJsonElement(text) as? JsonObject ?: return null
+    } catch (_: IllegalArgumentException) {
+        return null
+    }
+    val entries = index["documents"] as? JsonObject ?: return null
+    val documents = HashMap<String, String>(entries.size)
+    for ((id, value) in entries) {
+        val path = (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+        if (!safeDocumentPath(path) || documents.put(id, path) != null) return null
+    }
+    return documents.takeIf { it.isNotEmpty() }
+}
+
+private fun safeDocumentPath(path: String): Boolean {
+    if (
+        path.isBlank() ||
+        path.startsWith('/') ||
+        '\\' in path ||
+        ':' in path ||
+        !path.endsWith(".json")
+    ) {
+        return false
+    }
+    val parts = path.split('/')
+    return parts.none { it.isEmpty() || it == "." || it == ".." } &&
+        !path.startsWith("i18n/") &&
+        path != "pack.json" &&
+        path != DOCUMENT_INDEX
 }

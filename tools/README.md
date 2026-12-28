@@ -7,6 +7,7 @@ Python scripts (3.12 or newer; the virtual environment of [`docs/dev/setup.md`](
 | I changed... | Run |
 |---|---|
 | any data or schema | `python tools/validate_data.py` |
+| a document ID or path in the base pack | `python tools/make_pack_index.py` (then `--check` in CI) |
 | a rule (spec, `reference/`) or the data a scenario reads | `python tools/gen_conformance.py` (then the vectors are committed with the change) |
 | the table of a generator (recipes, titles, people, quests...) | that generator (see "Generators of content"), then `make_catalog.py` |
 | anything that changes a number of the game (quests, creatures, items...) | `python tools/make_facts.py` (the numbers in the READMEs, `CLAUDE.md` and the roadmap) |
@@ -27,6 +28,7 @@ Python scripts (3.12 or newer; the virtual environment of [`docs/dev/setup.md`](
 | `gen_tables.py` (`--check`) | writes `data/base/tables/xp_table.json` from the formulas of spec 04 |
 | `check_frames.py` (`--write`) | the automatic checks of the graphics (spec 16, "Checks of the frames"): the smoke-test frames of the desktop CI against their references `tests/frames/` (not blank, not black, near the fingerprint); `--write` writes the references from a CI run's frames |
 | `make_facts.py` (`--check`) | writes the numbers of the game, counted from the data, into the blocks between `<!-- facts:begin -->` and `<!-- facts:end -->` of the READMEs, `CLAUDE.md` and the roadmap |
+| `make_pack_index.py` (`--check`) | writes `data/base/document-index.json`, a deterministic map from every document ID to its relative path; clients use it to skip parsing all documents at startup, and packs without a valid index use the compatible scan |
 | `make_save_fixtures.py` (`--check`) | the frozen copies of the save of every version (spec 12, "Fixtures of the save"), `tests/saves/v<N>.json`: writes the copy of the current version when it is missing and appends to it the cases of `SAVE_SPLITS` it does not hold; never changes a case already written. `--check` fails when a version has no copy, or when the reference writes a field of the save that no case of the current copy holds |
 | `make_parity.py` (`--check`) | writes `docs/design/parity.md`, the matrix of the suites of `tests/conformance/` and the test of each client that runs them (read from the sources of the tests); `--check` (in `ci-data`) fails when a client runs no test for a suite |
 | `make_suites_map.py` (`--check`) | writes `docs/design/suites.md`, where each category of conformance tests named by the plan (`economy_price`, `crafting_quality`, `week_of_play`...) is among the suites and cases of `tests/conformance/`; `--check` (in `ci-data`) fails when a category matches no case any more |

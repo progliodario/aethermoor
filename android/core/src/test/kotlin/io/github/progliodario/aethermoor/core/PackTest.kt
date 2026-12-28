@@ -56,4 +56,23 @@ class PackTest {
         assertNotNull(loadPack(FileSystemPackSource(File(repoRoot, "data/base")), errors))
         assertEquals(emptyList<String>(), errors)
     }
+
+    @Test
+    fun documentIndexAndLegacyScanFindTheSameDocuments() {
+        val source = FileSystemPackSource(File(repoRoot, "data/base"))
+        val indexedErrors = ArrayList<String>()
+        val scannedErrors = ArrayList<String>()
+        val indexed = requireNotNull(loadPack(source, indexedErrors))
+        val scanned = requireNotNull(loadPack(WithoutDocumentIndex(source), scannedErrors))
+        assertEquals(emptyList<String>(), indexedErrors)
+        assertEquals(emptyList<String>(), scannedErrors)
+        assertEquals(indexed.documentPaths, scanned.documentPaths)
+    }
+
+    private class WithoutDocumentIndex(private val delegate: PackSource) : PackSource {
+        override fun listJson(dir: String): List<String> = delegate.listJson(dir)
+
+        override fun readText(path: String): String? =
+            if (path == "document-index.json") null else delegate.readText(path)
+    }
 }

@@ -113,6 +113,7 @@ The conformance harnesses that run the vectors are `desktop/tests/conformance_te
 | `data/base/art/**`, `fonts/aether.json`, `audio/sfx/`, `stamps/` | the art tools, `make_font.py`, `make_sfx.py`, `make_stamps.py` |
 | `recipes.json`, `titles.json`, `tags.json`, `talents.json`, `deeds.json`, `gathering.json`, `companions/`, prologues, stories, towns, tales, pedlars | the `make_*.py` of `tools/README.md` |
 | `data/base/tables/xp_table.json`, `maps/demo.tmj` | `gen_tables.py`, `make_demo_map.py` |
+| `data/base/document-index.json` | `tools/make_pack_index.py` |
 | `tests/frames/*.json` (the references of the smoke-test frames) | `tools/check_frames.py --write` from the frames of a CI run |
 | `docs/design/parity.md`, `suites.md`, `THIRD_PARTY_NOTICES.md` | `tools/make_parity.py`, `make_suites_map.py`, `tools/licenses.py` (from `tools/licenses.json`, which is edited by hand) |
 | `tests/saves/v*.json` (the frozen saves of every version: **never** changed, only appended to) | `tools/make_save_fixtures.py` |
@@ -127,6 +128,7 @@ python tools/validate_data.py            # data, schemas, references, texts (alw
 python -m pytest -q tools/tests          # the reference, the content, the documents (links, tools listed, facts)
 python tools/gen_conformance.py          # regenerate the vectors (parallel, about 20 s); --check only checks
 python tools/make_facts.py               # the numbers of the game in the docs; --check only checks
+python tools/make_pack_index.py          # regenerate the deterministic pack ID-to-path index; --check only checks
 python tools/make_catalog.py             # docs/design/catalog.md
 python tools/balance_report.py           # docs/design/balance.md: fights too hard or too slow (there should be none)
 python tools/check_translations.py       # docs/design/translations.md: texts left in the other language

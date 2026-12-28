@@ -13,6 +13,7 @@ their speed changes from run to run, so a budget is tens of times the time measu
 
 | What | How it is measured | Budget |
 |---|---|---|
+| Loading the base pack | Median of five complete loads, once through the generated document index and once through the compatible document scan on the same JSON files | The indexed load must be faster; both times are printed by the desktop and Android CI performance tests |
 | Generating a chunk of the world (spec 09) | 300 chunks generated anew, in windows of 5 x 5 chunks far from each other, after 100 chunks to warm up | 25 ms a chunk |
 | A tick of the simulation (spec 03) | 600 ticks of Ren walking east through the streamed world (seed 42), after 120 ticks to warm up | 4 ms a tick |
 | The textures of a level of quality (spec 13, "Quality") | every recipe of the art of the pack baked once at the largest bucket of the level, four bytes a pixel | low 32 MiB, normal 128 MiB, high 512 MiB |
@@ -21,6 +22,10 @@ The tests are `desktop/tests/performance_test.cpp` (Catch2, run by `ctest` with 
 `android/core/src/test/.../core/PerformanceTest.kt` (JUnit, run by `gradle :core:test` on the JVM); the budget of the textures is also
 checked in the reference (`tools/tests/test_content.py`). Each writes a line of numbers to `performance.txt` in the folder of its build,
 and the CI prints it in the step "The numbers of the performance test" of `ci-desktop` and `ci-android`.
+
+The pack measurement compares the generated index with the legacy scan in the same run. Both paths load the same localization and
+numeric tables and produce the same document map; the scan path exists for older and third-party packs. The reported medians provide a
+direct comparison without treating software-rendered emulator frame times as phone performance.
 
 ## The numbers of the CI
 
@@ -40,6 +45,18 @@ The test on the emulator of that pull request passed on API 30 and API 34 (one t
 
 The textures of all the art of the base pack at the largest bucket of each level: about 12 MiB at 64 (low), 49 MiB at 128 (normal) and
 196 MiB at 256 (high), counted by the same tests (Android keeps a copy of every picture on the CPU, so up to twice that).
+
+### Pack loading comparison
+
+The first same-run comparison, five-load medians from pull request #290 on 28 December 2026:
+
+| Client | Indexed | Legacy scan | Scan / indexed |
+|---|---:|---:|---:|
+| Desktop, Windows MSVC | 15.108 ms | 279.107 ms | 18.5× |
+| Android core on the JVM (Ubuntu 24.04, JDK 17) | 5.139 ms | 86.508 ms | 16.8× |
+
+Both clients loaded the same document IDs. The index cut measured pack loading by about 94% on these CI runners. These are comparisons
+inside CI, not Android phone frame times; Linux GCC had not yet reported a result at the time of this measurement.
 
 ## On the emulator, every night
 
