@@ -26,6 +26,7 @@ fun makeStreamMap(params: WorldParams): TileMap {
                 it.whenJson,
                 it.route.map { (dx, dy) -> Pair(((cx + dx) * 256 + 128) / 256f, ((cy + dy) * 256 + 128) / 256f) },
                 it.walk,
+                it.vehicleArt,
             )
         },
     )
@@ -42,5 +43,5 @@ fun makeTileMap(world: GeneratedWorld, params: WorldParams, seed: ULong): TileMa
         spawnY = world.spawnY256 / 256f,
         props = world.props.map { Prop(it.art, it.x256 / 256f, it.y256 / 256f, it.radiusX100 / 100f) },
         spawners = world.spawners.map { SpawnPoint(spawnerEnemyAt(seed, params, it.first, it.second), it.first + 0.5f, it.second + 0.5f) },
-        npcs = world.npcs.map { NpcPoint(it.key, it.dialogue, it.variant, it.x256 / 256f, it.y256 / 256f) },
+        npcs = world.npcs.map { NpcPoint(it.key, it.dialogue, it.variant, it.x256 / 256f, it.y256 / 256f, vehicleArt = it.vehicleArt) },
     )

@@ -320,6 +320,8 @@ Ogni voce dice la regola (con la sua specifica) e da quando c'è. Tutto ciò che
 - **Nebbia e temporali** (dal 18 novembre, seconda PR): due tempi nuovi; la nebbia accorcia fino al 40% la distanza da cui le creature ti notano (un velo pallido e banchi di foschia), il temporale è pioggia e vento insieme, con i lampi (che si spengono con l'opzione dei lampi). L'orologio dice che tempo fa.
 - **Vento** (dal 18 novembre): ogni tempo ha il suo vento (brezza col sereno, forte sotto le nuvole, a raffiche con la pioggia); il vento alle spalle fa camminare il giocatore fino al 15% più veloce e muove di più le piante.
 - Pietre della Soglia per curarsi e viaggiare; mappa con zoom, meta del giocatore e meta di ogni missione.
+- **Carro di Odo** (dal 28 dicembre 2026): il prop generato viene disegnato accanto al viaggiatore su desktop e Android; la presentazione
+  non cambia percorso, posizione, collisioni o salvataggi.
 - **Il tempo cambia i prezzi** (dal 23 novembre, B2.1, spec 06 "Weather and prices"): con la pioggia le merci di campagna (cibo, legna,
   resina, erbe, fiori, muschio e i semi degli orti) costano il 10% in più e i bottegai le pagano il 10% in più; nella neve di Frostveil
   il 20%. Il negozio scrive "Pioggia +10%" o "Neve +20%" e colora d'azzurro quei prezzi; un consiglio lo dice la prima volta che piove.
@@ -460,7 +462,7 @@ Ogni voce dice la regola (con la sua specifica) e da quando c'è. Tutto ciò che
 - **Fondamenta B1** (dal 23 novembre): le copie congelate dei salvataggi di ogni versione (`tests/saves/`, suite `save_fixtures`, spec 12),
   che il riferimento e i due client devono caricare; la matrice di parità generata (`docs/design/parity.md`) e il controllo delle licenze
   (`tools/licenses.py`), tutti e due in `ci-data`; la spec 15 (il tema "Finestra di sistema" e dove sta ogni pannello) e l'ADR 0014 (le
-  schermate restano nel codice fino all'1.0); la lista di rilascio (`docs/dev/release-checklist.md`); la baseline di detekt da 104 a 96, poi a 90 (i cicli del modulo `core` hanno ognuno una sola uscita), poi a 87 (i suoni, i consigli e la partita nuova di Android in funzioni più piccole), poi a 82 (l'interazione, i viaggi, la bacheca, la mappa e il negozio), poi a 73 (la lettura del tempo, del mondo, delle mappe, dei messaggi, del profilo, dei pacchetti di salvataggi, delle ricette dell'arte e del pack, e l'input di Android), poi a 69 (i bersagli dei colpi e i drop alla morte dei nemici).
+  schermate restano nel codice fino all'1.0); la lista di rilascio (`docs/dev/release-checklist.md`); la baseline di detekt da 104 a 96, poi a 90 (i cicli del modulo `core` hanno ognuno una sola uscita), poi a 87 (i suoni, i consigli e la partita nuova di Android in funzioni più piccole), poi a 82 (l'interazione, i viaggi, la bacheca, la mappa e il negozio), poi a 73 (la lettura del tempo, del mondo, delle mappe, dei messaggi, del profilo, dei pacchetti di salvataggi, delle ricette dell'arte e del pack, e l'input di Android), poi a 69 (i bersagli dei colpi e i drop alla morte dei nemici), poi a 68 (il disegno dell'atmosfera Android).
 - Catalogo dei contenuti e rapporto di bilanciamento generati dai dati; anteprime dell'arte in PNG senza avviare il gioco.
 - **Mod** (dal 24 novembre, E4.1): una guida passo per passo al primo mod (`docs/modding/README.md`), un mod di esempio
   (`examples/mod-example/`, una creatura e una missione) e il validatore che controlla un pacchetto qualsiasi sopra quelli da cui dipende;
@@ -499,11 +501,10 @@ su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è 
 **A breve (le prossime PR)**
 
 1. **Ridurre la baseline di detekt** (B1.1, issue #224; ktlint e detekt in CI ci sono): le segnalazioni del codice vecchio restano in
-   `android/config/detekt-baseline.xml`, 73 (54 di complessità, 18 di annidamento, una di uscite dai cicli): 24 in `AethermoorGame.kt`,
+   `android/config/detekt-baseline.xml`, 68 (51 di complessità, 16 di annidamento, una di uscite dai cicli): 23 in `AethermoorGame.kt`,
    16 in `World.kt`, le altre in 14 file. Si spezzano a poco a poco le funzioni più complesse, qualche voce in ogni batch.
 2. **I numeri del telefono** (C4.2, #240): il proprietario misura i fotogrammi al secondo su un telefono con la lista di rilascio e li
    scrive in `docs/design/performance.md` (rischio R4); il resto di C4.2 è fatto.
-3. **I carri che si vedono viaggiare** (spec 07, "Travellers walk"): i viaggiatori camminano già; manca un carro disegnato per Odo.
 
 **Verso la 1.0**
 

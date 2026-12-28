@@ -27,7 +27,8 @@ TileMap make_tilemap(const GeneratedWorld& world, const WorldParams& params, std
                             static_cast<float>(n.y256) / 256.0F,
                             {},
                             {},
-                            {}});
+                            {},
+                            n.vehicle_art});
     }
     return map;
 }
@@ -49,7 +50,8 @@ TileMap make_stream_map(const WorldParams& params) {
                             static_cast<float>((cy + n.dy) * 256 + 128) / 256.0F,
                             n.when,
                             {},
-                            n.walk});
+                            n.walk,
+                            n.vehicle_art});
         for (const auto& [dx, dy] : n.route) {  // a traveller (spec 07, "Travellers"): the centres of its stops
             map.npcs.back().route.emplace_back(static_cast<float>((cx + dx) * 256 + 128) / 256.0F,
                                                static_cast<float>((cy + dy) * 256 + 128) / 256.0F);

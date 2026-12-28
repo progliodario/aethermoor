@@ -130,7 +130,7 @@ def main() -> None:
         set_texts("core.json", lang, texts)
     stops = ", ".join(f"[{x}, {y}]" for x, y in route)
     line = (f'{{ "key": "{KEY}", "dialogue": "base:dialogue/npc/odo", "variant": "ochre", "dx": {route[0][0]}, "dy": {route[0][1]}, '
-            f'"route": [{stops}], "walk": {json.dumps(WALK)} }}')
+            f'"route": [{stops}], "walk": {json.dumps(WALK)}, "vehicle_art": "base:art/prop/odo_wagon" }}')
     raw = WORLD.read_text(encoding="utf-8", newline="")
     if f'"key": "{KEY}"' in raw:
         raw = re.sub(r'\{ "key": "' + KEY + r'"[^\n]*\}', line, raw)

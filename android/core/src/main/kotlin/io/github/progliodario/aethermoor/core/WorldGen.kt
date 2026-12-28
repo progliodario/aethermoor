@@ -29,6 +29,8 @@ data class WorldNpc(
     val route: List<Pair<Int, Int>> = emptyList(),
     /** And how it walks between them (spec 07, "Travellers walk"). */
     val walk: TravellerWalk = TravellerWalk(),
+    /** The vehicle drawn with this traveller (spec 07). */
+    val vehicleArt: String = "",
 )
 
 /** A visitor of a season (spec 09, "Seasonal visitors"): on a day of [season], the share [pm] of the spawners of the entry make [enemy]. */
@@ -293,7 +295,14 @@ class WorldParams(
 /** A prop standing on the world; [x256], [y256] are the feet position in 1/256 tile. */
 class GenProp(val art: String, val radiusX100: Int, val x256: Int, val y256: Int)
 
-class GenNpc(val key: String, val dialogue: String, val variant: String, val x256: Int, val y256: Int)
+class GenNpc(
+    val key: String,
+    val dialogue: String,
+    val variant: String,
+    val x256: Int,
+    val y256: Int,
+    val vehicleArt: String = "",
+)
 
 class GeneratedWorld(
     val width: Int,
@@ -818,7 +827,7 @@ fun generateWorld(seed: ULong, p: WorldParams): GeneratedWorld {
     val cy = p.height / 2
     return GeneratedWorld(
         p.width, p.height, tiles, props, spawners, cx * 256 + 128, cy * 256 + 128,
-        p.npcs.map { GenNpc(it.key, it.dialogue, it.variant, (cx + it.dx) * 256 + 128, (cy + it.dy) * 256 + 128) },
+        p.npcs.map { GenNpc(it.key, it.dialogue, it.variant, (cx + it.dx) * 256 + 128, (cy + it.dy) * 256 + 128, it.vehicleArt) },
         people,
     )
 }
@@ -1057,6 +1066,7 @@ private fun parseWorldNpc(n: JsonObject): WorldNpc = WorldNpc(
     n["when"]?.toString() ?: "",
     (n["route"] as? JsonArray)?.map { stop -> Pair(stop.jsonArray[0].jsonPrimitive.int, stop.jsonArray[1].jsonPrimitive.int) } ?: emptyList(),
     parseTravellerWalk(n["walk"] as? JsonObject),
+    n["vehicle_art"]?.jsonPrimitive?.content ?: "",
 )
 
 fun parseWorldParams(jsonText: String): Result<WorldParams> =

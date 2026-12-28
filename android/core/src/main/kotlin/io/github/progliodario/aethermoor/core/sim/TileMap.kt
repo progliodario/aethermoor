@@ -41,6 +41,8 @@ data class NpcPoint(
     val route: List<Pair<Float, Float>> = emptyList(),
     /** And how it walks between them (spec 07, "Travellers walk"). */
     val walk: TravellerWalk = TravellerWalk(),
+    /** The vehicle drawn with this traveller (spec 07). */
+    val vehicleArt: String = "",
 )
 
 class TileMap(

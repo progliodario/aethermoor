@@ -17,6 +17,7 @@ import io.github.progliodario.aethermoor.core.HintDef
 import io.github.progliodario.aethermoor.core.MAP_CELL
 import io.github.progliodario.aethermoor.core.Pack
 import io.github.progliodario.aethermoor.core.TouchLayout
+import io.github.progliodario.aethermoor.core.TimeSample
 import io.github.progliodario.aethermoor.core.WorldParams
 import io.github.progliodario.aethermoor.core.audio.MusicContext
 import io.github.progliodario.aethermoor.core.audio.MusicDirector
@@ -1638,6 +1639,16 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     private fun drawNpc(world: WorldSim, data: Assets, npc: NpcDef, camX: Float, camY: Float, tilePx: Int, k: Float) {
         val tile = tilePx.toFloat()
+        val facesLeft = world.player.position.x < npc.x
+        if (npc.vehicleArt.isNotEmpty()) {
+            val wagon = cache.get(npc.vehicleArt, tilePx)
+            if (wagon != null) {
+                val wagonOffset = if (facesLeft) 0.8f else -0.8f
+                val wagonX = (npc.x - camX + wagonOffset) * tile
+                val wagonY = (npc.y - camY) * tile
+                batch.draw(wagon.region, wagonX - wagon.originX * k, wagonY - wagon.originY * k, wagon.width * k, wagon.height * k)
+            }
+        }
         if (npc.name.isNotEmpty() && npc === world.story.npcInRange()) {
             layout.setText(font, npc.name)
             font.color = Color(1f, 0.84f, 0.47f, 1f)
@@ -1645,7 +1656,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             font.color = Color.WHITE
         }
         drawCharacter(
-            data, false, world.player.position.x < npc.x, (System.currentTimeMillis() / 16).toInt(), false,
+            data, false, facesLeft, (System.currentTimeMillis() / 16).toInt(), false,
             npc.variant.ifEmpty { null }, (npc.x - camX) * tile, (npc.y - camY) * tile, tilePx, k,
         )
     }
@@ -1806,13 +1817,20 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val time = world.time() ?: return
         val w = Gdx.graphics.width.toFloat()
         val h = Gdx.graphics.height.toFloat()
-        val dark = 1000 - time.effectiveLightPm
         shapes.projectionMatrix = camera.combined
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        val grade = grading ?: io.github.progliodario.aethermoor.core.Grading()
+        drawWorldGrade(time, grade, w, h)
+        drawPrecipitation(world, time, grade, w, h)
+        drawFog(time, w, h)
+        drawLightning(world, time, w, h)
+    }
+
+    private fun drawWorldGrade(time: TimeSample, grade: io.github.progliodario.aethermoor.core.Grading, w: Float, h: Float) {
+        val dark = 1000 - time.effectiveLightPm
         // The colour of the hour (spec 08): the world is multiplied by the blue of the night, then by the warm light
         // of dawn and dusk, so that colours keep their hue instead of going grey.
-        val grade = grading ?: io.github.progliodario.aethermoor.core.Grading()
         val night = (dark / 1000f).coerceIn(0f, 1f)
         val twilight = 0.75f * (1f - abs(time.lightPm - 550f) / 350f).coerceIn(0f, 1f)
         for ((color, amount) in listOf(grade.night to night, grade.twilight to twilight)) {
@@ -1835,6 +1853,9 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                 shapes.end()
             }
         }
+    }
+
+    private fun drawPrecipitation(world: WorldSim, time: TimeSample, grade: io.github.progliodario.aethermoor.core.Grading, w: Float, h: Float) {
         // in the cold regions the rain is snow (spec 08)
         val store = world.chunks
         val snowy = time.rainPm > 0 &&
@@ -1868,6 +1889,9 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             }
             shapes.end()
         }
+    }
+
+    private fun drawFog(time: TimeSample, w: Float, h: Float) {
         if (time.fogPm > 0) { // the fog (spec 08, "Fog"): a pale veil, and banks of mist drifting with the hour
             val density = Gdx.graphics.density
             val t = (System.currentTimeMillis() % 6000000L).toFloat()
@@ -1888,6 +1912,9 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             }
             shapes.end()
         }
+    }
+
+    private fun drawLightning(world: WorldSim, time: TimeSample, w: Float, h: Float) {
         // a storm (full rain and full wind) flashes now and then, unless the flashes are off (spec 08, spec 16)
         if (options[2] && (time.rainPm >= 900 && time.windPm >= 900 || world.ticksSinceLightning() < 8)) { // and when the lightning strikes
             val beat = System.currentTimeMillis() % 7300L

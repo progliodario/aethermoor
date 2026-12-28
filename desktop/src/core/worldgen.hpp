@@ -39,6 +39,7 @@ struct WorldNpc {
         when;  // a resident (spec 07, "Residents"): the JSON of the condition that brings it; empty: always there
     std::vector<std::pair<int, int>> route;  // a traveller (spec 07, "Travellers"): its stops, as dx, dy; empty: none
     TravellerWalk walk;                      // and how it walks between them (spec 07, "Travellers walk")
+    std::string vehicle_art;                 // the vehicle drawn with this traveller (spec 07)
 };
 
 // An enemy of the fauna of a region (spec 09, "Fauna"): what a spawner makes and what it drops.
@@ -255,6 +256,7 @@ struct GenNpc {
     std::string variant;
     int x256 = 0;
     int y256 = 0;
+    std::string vehicle_art;
 };
 
 // An NPC of a settlement (spec 09, "Settlement people").

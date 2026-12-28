@@ -1,10 +1,13 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <filesystem>
 #include <string>
 #include <vector>
 
 #include "data/pack.hpp"
+#include "data/world_data.hpp"
+#include "sim/world_map.hpp"
 
 namespace {
 
@@ -35,6 +38,18 @@ TEST_CASE("pack localization", "[data]") {
     REQUIRE(pack.text("it", "$i18n:item.bread.name", {{"count", std::int64_t{1}}}) == "Pane");
     REQUIRE(pack.text("it", "$i18n:item.bread.name", {{"count", std::int64_t{3}}}) == "Pani");
     REQUIRE(pack.text("en", "$i18n:item.bread.name", {{"count", std::int64_t{3}}}) == "Bread");
+}
+
+TEST_CASE("traveller vehicle art reaches the streamed map", "[data][world]") {
+    const aether::Pack pack = load_base();
+    std::string error;
+    const auto params = aether::load_world_params(pack, "base:world/overworld", error);
+    REQUIRE(params.has_value());
+    const aether::TileMap map = aether::make_stream_map(*params);
+    const auto odo = std::find_if(map.npcs.begin(), map.npcs.end(),
+                                  [](const aether::NpcPoint& npc) { return npc.key == "caravan_master_odo"; });
+    REQUIRE(odo != map.npcs.end());
+    REQUIRE(odo->vehicle_art == "base:art/prop/odo_wagon");
 }
 
 TEST_CASE("pack localization falls back to the key", "[data]") {

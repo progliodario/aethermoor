@@ -313,6 +313,7 @@ std::optional<StorySetup> parse_story_setup(std::string_view json_text, std::str
             npc.key = n.at("key").get<std::string>();
             npc.dialogue = n.at("dialogue").get<std::string>();
             npc.variant = n.value("variant", "");
+            npc.vehicle_art = n.value("vehicle_art", "");
             npc.x = n.at("pos").at(0).get<float>();
             npc.y = n.at("pos").at(1).get<float>();
             if (n.contains("when")) {  // a resident (spec 07, "Residents")

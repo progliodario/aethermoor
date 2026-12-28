@@ -137,7 +137,8 @@ struct NpcDef {
     // A traveller (spec 07, "Travellers"): where it stands on each day of its cycle, in tiles; empty: it stays. Never
     // solid.
     std::vector<std::pair<float, float>> route;
-    TravellerWalk walk;  // how it walks between its stops (spec 07, "Travellers walk"); a speed of 0: it does not
+    TravellerWalk walk;       // how it walks between its stops (spec 07, "Travellers walk"); a speed of 0: it does not
+    std::string vehicle_art;  // the vehicle drawn with this traveller (spec 07)
 };
 
 struct StorySetup {

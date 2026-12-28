@@ -124,6 +124,7 @@
     "base:art/prop/lamp": "art/props/lamp.json",
     "base:art/prop/log": "art/props/log.json",
     "base:art/prop/mushrooms": "art/props/mushrooms.json",
+    "base:art/prop/odo_wagon": "art/props/odo_wagon.json",
     "base:art/prop/pen": "art/props/pen.json",
     "base:art/prop/pine": "art/props/pine.json",
     "base:art/prop/planter": "art/props/planter.json",

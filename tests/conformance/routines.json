@@ -2943,7 +2943,8 @@
                 "arrive_pm": 250,
                 "depart_pm": 750,
                 "speed_x256": 16
-              }
+              },
+              "vehicle_art": "base:art/prop/odo_wagon"
             },
             {
               "key": "wandering_smith_brannoc",
@@ -12366,7 +12367,8 @@
                 "arrive_pm": 250,
                 "depart_pm": 750,
                 "speed_x256": 16
-              }
+              },
+              "vehicle_art": "base:art/prop/odo_wagon"
             },
             {
               "key": "wandering_smith_brannoc",
