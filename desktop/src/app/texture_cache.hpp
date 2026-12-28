@@ -5,10 +5,11 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
-#include <map>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 
+#include "app/texture_cache_key.hpp"
 #include "data/pack.hpp"
 
 namespace aether {
@@ -68,7 +69,7 @@ private:
     Sint64 m_spent_ns_ = 0;
     SDL_Renderer* m_renderer_;
     const Pack& m_pack_;
-    std::map<std::string, Entry, std::less<>> m_entries_;
+    std::unordered_map<TextureCacheKey, Entry, TextureCacheKeyHash, TextureCacheKeyEqual> m_entries_;
 };
 
 }  // namespace aether

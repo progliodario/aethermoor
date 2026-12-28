@@ -6,7 +6,7 @@
 
 ## 0. Stato delle voci
 
-Aggiornato al 24 novembre 2026, dopo la PR #269. Una voce fatta ha la nota "Fatto" sotto la sua descrizione, con ciò che differisce dal
+Aggiornato al 28 dicembre 2026. Una voce fatta ha la nota "Fatto" sotto la sua descrizione, con ciò che differisce dal
 progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni PR che fa una voce (sezione 11).
 
 | Voce | Che cosa | Stato | PR | Issue |
@@ -27,7 +27,7 @@ progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni PR che fa u
 | C2.1 | Compagni scelti (il gruppo) | fatta | #267 | #237 |
 | C3.1 | Dungeon di Gideon, forma ridotta | fatta | #268 (spec), #269 | #238 |
 | C4.1 | Streaming con thread | **fatta** | batch 14 | #239 chiusa |
-| C4.2 | Misure su Android | **quasi fatta**: benchmark comparativo del caricamento pack aggiunto; mancano i numeri del telefono del proprietario | batch 13 | #240 aperta |
+| C4.2 | Misure su Android | **quasi fatta**: confronti di caricamento pack e lookup cache aggiunti; mancano i numeri del telefono del proprietario | batch 13-15 | #240 aperta |
 | C5.1 | Una settimana di gioco | fatta | #264 | #241 |
 | C6.1 | Sintetizzatore | **bloccata**: solo con il sì del proprietario | | #242 aperta |
 | D1-D4 | Storie laterali degli otto protagonisti | fatte | #261, #262, #263 | #243-#246 |
@@ -336,6 +336,10 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
   documenti e controllano che entrambe le mappe di ID coincidano. La CI ha misurato 20,524 ms contro 403,961 ms su Windows MSVC,
   9,960 ms contro 108,981 ms su Linux GCC e 6,119 ms contro 78,638 ms sul JVM Android; il confronto completo è in
   `docs/design/performance.md`. Non sono misure di un telefono reale.
+- **Fatto in parte (28 dicembre 2026).** Desktop usa una chiave composta con ricerca trasparente nell'`unordered_map`, senza allocare
+  la stringa concatenata a ogni cache hit; Android usa una data class come chiave e normalizza la variante assente a stringa vuota per
+  conservare l'identit? precedente. I test coprono ricetta, variante e bucket; i benchmark confrontano cinque mediane di 200.000 lookup
+  su 256 voci. I tempi isolano la chiave e non rappresentano il frame completo, che include rasterizzazione e upload GPU.
 
 #### C5 Una settimana di gioco
 

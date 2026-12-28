@@ -10,11 +10,13 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
 #include "data/pack.hpp"
 #include "data/world_data.hpp"
+#include "app/texture_cache_key.hpp"
 #include "sim/chunk_store.hpp"
 #include "sim/combat_loader.hpp"
 #include "sim/world.hpp"
@@ -73,6 +75,51 @@ TEST_CASE("performance: the world and the ticks stay within their budgets", "[pe
     const double scan_pack_ms = scan_samples[kPackLoadSamples / 2];
     REQUIRE(indexed_pack_ms < scan_pack_ms);
 
+    constexpr int kCacheKeySamples = 5;
+    constexpr int kCacheKeyLookups = 200'000;
+    std::unordered_map<std::string, int> legacy_cache;
+    std::unordered_map<aether::TextureCacheKey, int, aether::TextureCacheKeyHash, aether::TextureCacheKeyEqual>
+        keyed_cache;
+    std::vector<std::string> recipes;
+    std::vector<std::string> variants;
+    for (int i = 0; i < 256; ++i) {
+        recipes.push_back("base:art/recipe-" + std::to_string(i));
+        variants.push_back(i % 2 == 0 ? "" : "winter");
+        legacy_cache.emplace(recipes.back() + "|" + variants.back() + "|128", i);
+        keyed_cache.emplace(aether::TextureCacheKey{recipes.back(), variants.back(), 128}, i);
+    }
+    int cache_sink = 0;
+    const auto measure_legacy_keys = [&] {
+        const auto start = Clock::now();
+        for (int i = 0; i < kCacheKeyLookups; ++i) {
+            const auto& recipe = recipes[static_cast<std::size_t>(i) % recipes.size()];
+            const auto& variant = variants[static_cast<std::size_t>(i) % variants.size()];
+            cache_sink += legacy_cache.at(recipe + "|" + variant + "|128");
+        }
+        return std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+    };
+    const auto measure_structured_keys = [&] {
+        const auto start = Clock::now();
+        for (int i = 0; i < kCacheKeyLookups; ++i) {
+            const auto index = static_cast<std::size_t>(i) % recipes.size();
+            cache_sink += keyed_cache.find(aether::TextureCacheKeyView{recipes[index], variants[index], 128})->second;
+        }
+        return std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+    };
+    measure_legacy_keys();
+    measure_structured_keys();
+    std::vector<double> legacy_key_ms;
+    std::vector<double> structured_key_ms;
+    for (int sample = 0; sample < kCacheKeySamples; ++sample) {
+        legacy_key_ms.push_back(measure_legacy_keys());
+        structured_key_ms.push_back(measure_structured_keys());
+    }
+    std::sort(legacy_key_ms.begin(), legacy_key_ms.end());
+    std::sort(structured_key_ms.begin(), structured_key_ms.end());
+    const double legacy_key_median = legacy_key_ms[kCacheKeySamples / 2];
+    const double structured_key_median = structured_key_ms[kCacheKeySamples / 2];
+    REQUIRE(cache_sink > 0);
+
     std::vector<std::string> errors;
     auto pack = aether::load_pack(base_pack, errors);
     REQUIRE(errors.empty());
@@ -117,12 +164,12 @@ TEST_CASE("performance: the world and the ticks stay within their budgets", "[pe
     const double tick_ms =
         std::chrono::duration<double, std::milli>(Clock::now() - tick_start).count() / static_cast<double>(kTicks);
 
-    char line[256];
+    char line[384];
     std::snprintf(line, sizeof(line),
-                  "desktop: pack %.3f ms indexed / %.3f ms scan (median %d), %.3f ms a chunk (%d chunks), %.3f ms a "
-                  "tick (%d ticks walking)",
-                  indexed_pack_ms, scan_pack_ms, kPackLoadSamples, chunk_ms, kWindows * kChunksPerWindow, tick_ms,
-                  kTicks);
+                  "desktop: pack %.3f ms indexed / %.3f ms scan (median %d), cache keys %.3f ms structured / %.3f ms "
+                  "string (%d lookups, median %d), %.3f ms a chunk (%d chunks), %.3f ms a tick (%d ticks walking)",
+                  indexed_pack_ms, scan_pack_ms, kPackLoadSamples, structured_key_median, legacy_key_median,
+                  kCacheKeyLookups, kCacheKeySamples, chunk_ms, kWindows * kChunksPerWindow, tick_ms, kTicks);
     std::ofstream out("performance.txt");
     out << line << "\n";
     INFO(line);

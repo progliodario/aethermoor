@@ -478,6 +478,9 @@ Ogni voce dice la regola (con la sua specifica) e da quando c'è. Tutto ciò che
   saltano l'analisi dei documenti all'avvio, mentre i pack vecchi o senza indice conservano il caricamento via scan. Il test prestazionale
   confronta i due percorsi sugli stessi contenuti e stampa le mediane; la prima misura CI ha ridotto il tempo del caricamento pack di
   circa il 91–95% su Windows MSVC, Linux GCC e JVM Android (i numeri sono in `docs/design/performance.md`).
+- **Chiavi della cache texture** (dal 28 dicembre, spec 13): i due client cercano le texture con una chiave composta da ricetta, variante
+  e bucket; il desktop usa lookup trasparente senza stringa temporanea. Test dedicati proteggono l'identit? e la CI stampa il benchmark
+  isolato delle chiavi; rasterizzazione e upload restano fuori da questa misura.
 - **Il mondo davanti su un thread** (dal 25 novembre, C4.1, spec 09 "Streaming"): i due client generano su un thread l'anello di
   chunk appena fuori dalla finestra, che la finestra prende quando sono pronti; la simulazione li carica sempre nello stesso punto del
   tick, quindi il gioco non cambia (un test di ogni client confronta un archivio con il thread e uno senza, chunk per chunk). Un job

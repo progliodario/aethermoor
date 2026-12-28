@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Added
 
+- **Faster texture-cache lookups** (spec 13): Desktop and Android use structured recipe, variant and size-bucket keys instead of
+  building a joined string for every lookup. The two clients test that all dimensions stay distinct and print a five-run lookup
+  benchmark alongside the existing performance measurements.
 - **Faster pack startup** (spec 00): the base pack has a generated, deterministic map from document IDs to paths. Desktop and Android
   load that small index instead of parsing every content document at startup; older and third-party packs still use the original scan.
   The performance test compares indexed and scan loading on the same pack and prints both times.
