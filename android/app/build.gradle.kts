@@ -64,6 +64,7 @@ kotlin {
 
 dependencies {
     implementation(project(":game"))
+    implementation(libs.androidx.core)
     implementation(libs.gdx.backend.android)
     implementation(libs.gdx.controllers.android) // the controller on Android (spec 16): found by gdx-controllers at run time
     androidTestImplementation(libs.androidx.test.core)

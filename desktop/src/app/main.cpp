@@ -5503,6 +5503,25 @@ int run_game(int argc, char** argv) {
                         continue;
                     }
                     remap_key_event(event);  // the keys the player chose (spec 16)
+                    if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_F9 && !smoke_test) {
+                        const fs::path directory = save_dir().parent_path() / "exports" / "aethermoor-diagnostics";
+                        std::error_code ec;
+                        fs::create_directories(directory, ec);
+                        for (const char* name : {"diagnostics.log", "diagnostics.previous.log", "crash.txt"}) {
+                            const fs::path source = save_dir().parent_path() / name;
+                            if (fs::is_regular_file(source, ec))
+                                fs::copy_file(source, directory / name, fs::copy_options::overwrite_existing, ec);
+                        }
+                        std::ofstream info_file(directory / "device.txt", std::ios::binary | std::ios::trunc);
+                        int export_w = 0;
+                        int export_h = 0;
+                        SDL_GetWindowSize(window, &export_w, &export_h);
+                        info_file << aether::game_version() << "\nplatform=desktop\nmap=" << g_map_name
+                                  << "\nresolution=" << export_w << 'x' << export_h << "\nquality=" << quality().id;
+                        const std::string folder = directory.string();
+                        SDL_OpenURL(("file:///" + folder).c_str());
+                        notify(ui, "Diagnostic files exported to " + folder);
+                    }
                     if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE &&
                         (ui.show_map || ui.show_inventory || ui.show_journal || ui.show_settings || ui.show_craft ||
                          sim.shop() != nullptr || sim.chest_is_open() || sim.board() != nullptr ||

@@ -86,9 +86,15 @@ Both clients write a private local `diagnostics.log` beside their save data. Wri
 and simulation-tick time, slow frames, loaded chunks and enemy count. Desktop emits the same runtime summaries and individual frames
 over 100 ms. The existing `crash.txt` remains the crash report; it is separate from the performance trace.
 
-To capture a useful trace, start the game, load a save, reproduce one stall or slow area for at least 30 seconds, then exit normally.
-Keep both diagnostics files and `crash.txt` if one exists. Include device model, OS version, selected graphics quality, save slot, and
-what action caused the stall. Redact save contents before sharing; diagnostics contain timings and counts, not player names or save data.
+To capture a useful trace, start the game, load a save, reproduce one stall or slow area for at least 30 seconds, then export:
+
+- **Android:** open Options and use **Share diagnostic logs**. Choose a mail, drive, or file app in the system share sheet and save or
+  send `aethermoor-diagnostics.zip`.
+- **Desktop:** press **F9**. The `exports/aethermoor-diagnostics` folder opens with the logs and `device.txt`; zip that folder if you want
+  to attach one file.
+
+The package has the log files and technical context (version, platform, resolution, quality, slot on Android). It excludes game saves.
+Attach it here and tell me what action caused the stall. Diagnostics contain timings and counts, not player names or save data.
 
 | Date | Phone | Android | Quality | Fenwick | A village | A big fight |
 |---|---|---|---|---|---|---|
