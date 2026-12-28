@@ -152,6 +152,14 @@
     },
     {
       "source": "gradle",
+      "name": "androidx.core:core-ktx",
+      "component": "AndroidX Core",
+      "license": "Apache-2.0",
+      "scope": "ship",
+      "used_for": "sharing the diagnostic archive with Android apps"
+    },
+    {
+      "source": "gradle",
       "name": "androidx.test:core",
       "component": "AndroidX Test core",
       "license": "Apache-2.0",

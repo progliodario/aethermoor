@@ -1443,7 +1443,31 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             rows.add(SettingRow(t("ui.rule_${rule.key}"), "${world.rules[rule]}%") { step -> world.setRules(world.rules.with(rule, nextRuleStep(world.rules[rule], step))) })
         }
         rows.add(SettingRow(t("ui.rules_reset"), "100%") { world.setRules(Rules()) })
+        rows.add(
+            SettingRow(if (language == "it") "Condividi log diagnostici" else "Share diagnostic logs", "ZIP") { step ->
+                if (step > 0) exportDiagnostics()
+            },
+        )
         return rows
+    }
+
+    private fun exportDiagnostics() {
+        val target = Gdx.files.local("exports/aethermoor-diagnostics.zip").file()
+        val context = buildString {
+            appendLine(info.versionLine())
+            appendLine("platform=${Gdx.app.type}")
+            appendLine("device=${System.getProperty("os.name")} ${System.getProperty("os.version")}")
+            appendLine("density=${Gdx.graphics.density}")
+            appendLine("quality=${gfx.id}")
+            appendLine("slot=$currentSlot")
+            appendLine("resolution=${Gdx.graphics.width}x${Gdx.graphics.height}")
+        }
+        if (diagnostics.exportArchive(target, context)) {
+            info.shareFile?.invoke(target)
+            showNotice(if (language == "it") "Archivio diagnostico pronto per la condivisione" else "Diagnostic archive ready to share")
+        } else {
+            showNotice(if (language == "it") "Esportazione diagnostica non riuscita" else "Diagnostic export failed")
+        }
     }
 
     private val blendVertices = FloatArray(20)

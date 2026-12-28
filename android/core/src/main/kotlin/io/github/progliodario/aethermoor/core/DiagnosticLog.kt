@@ -1,6 +1,9 @@
 package io.github.progliodario.aethermoor.core
 
 import java.io.File
+import java.io.FileOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -52,6 +55,24 @@ class DiagnosticLog(
         val omitted = dropped.getAndSet(0)
         if (omitted > 0) event("diagnostics", "events_dropped", "count" to omitted)
     }
+
+    fun exportArchive(target: File, context: String): Boolean = runCatching {
+        event("export", "requested")
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
+        while (queue.isNotEmpty() && System.nanoTime() < deadline) Thread.sleep(25)
+        target.parentFile?.mkdirs()
+        ZipOutputStream(FileOutputStream(target)).use { zip ->
+            zip.putNextEntry(ZipEntry("device.txt"))
+            zip.write(context.toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+            for (source in listOf(file, File(file.parentFile, file.nameWithoutExtension + ".previous.log"))) {
+                if (!source.isFile) continue
+                zip.putNextEntry(ZipEntry(source.name))
+                source.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
+        }
+    }.isSuccess
 
     private fun rotateIfNeeded(nextLineBytes: Long) {
         if (!file.exists() || file.length() + nextLineBytes <= maxBytes) return
