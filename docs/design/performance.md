@@ -48,15 +48,16 @@ The textures of all the art of the base pack at the largest bucket of each level
 
 ### Pack loading comparison
 
-The first same-run comparison, five-load medians from pull request #290 on 28 December 2026:
+Final same-run comparison, five-load medians from pull request #290 on 28 December 2026:
 
 | Client | Indexed | Legacy scan | Scan / indexed |
 |---|---:|---:|---:|
-| Desktop, Windows MSVC | 15.108 ms | 279.107 ms | 18.5× |
-| Android core on the JVM (Ubuntu 24.04, JDK 17) | 5.139 ms | 86.508 ms | 16.8× |
+| Desktop, Windows MSVC | 20.524 ms | 403.961 ms | 19.7× |
+| Desktop, Linux GCC | 9.960 ms | 108.981 ms | 10.9× |
+| Android core on the JVM (Ubuntu 24.04, JDK 17) | 6.119 ms | 78.638 ms | 12.9× |
 
-Both clients loaded the same document IDs. The index cut measured pack loading by about 94% on these CI runners. These are comparisons
-inside CI, not Android phone frame times; Linux GCC had not yet reported a result at the time of this measurement.
+Both paths loaded the same document IDs. The index cut measured pack loading by 91–95% on these CI runners. These are comparisons
+inside CI, not Android phone frame times.
 
 ## On the emulator, every night
 
