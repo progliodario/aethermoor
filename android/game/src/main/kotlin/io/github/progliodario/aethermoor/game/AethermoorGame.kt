@@ -11,8 +11,8 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import io.github.progliodario.aethermoor.core.CrashLog
-import io.github.progliodario.aethermoor.core.DiagnosticLog
 import io.github.progliodario.aethermoor.core.CreditLine
+import io.github.progliodario.aethermoor.core.DiagnosticLog
 import io.github.progliodario.aethermoor.core.GameInfo
 import io.github.progliodario.aethermoor.core.HintDef
 import io.github.progliodario.aethermoor.core.MAP_CELL
@@ -1126,6 +1126,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         cache.setBudget(if (warmFrames > 0) -1 else 8)
         if (warmFrames > 0) warmFrames--
         draw(world, data, tilePx)
+        recordFrameDiagnostics(world, System.nanoTime() - frameStarted)
     }
 
     /** The sounds: a snapshot of the game for the director (spec 14, "What plays when"). */
@@ -1343,17 +1344,24 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         drawGuardianBar(world, data)
         drawStick()
         drawSettings(world, data)
-        val frameNanos = System.nanoTime() - frameStarted
+    }
+
+    private fun recordFrameDiagnostics(world: WorldSim, frameNanos: Long) {
         diagnosticFrames++
         if (frameNanos > diagnosticMaxFrameNanos) diagnosticMaxFrameNanos = frameNanos
         if (frameNanos >= 33_000_000L) diagnosticSlowFrames++
         if (diagnosticFrames >= 300) {
-            diagnostics.event("frame", "summary", "frames" to diagnosticFrames, "slow_over_33ms" to diagnosticSlowFrames,
+            diagnostics.event(
+                "frame",
+                "summary",
+                "frames" to diagnosticFrames,
+                "slow_over_33ms" to diagnosticSlowFrames,
                 "max_ms" to "%.2f".format(java.util.Locale.ROOT, diagnosticMaxFrameNanos / 1_000_000.0),
                 "fps" to Gdx.graphics.framesPerSecond, "loaded_chunks" to (world.chunks?.loaded ?: 0),
                 "enemies" to world.enemies.size, "ticks" to diagnosticTicks,
                 "tick_avg_ms" to if (diagnosticTicks == 0) 0 else "%.3f".format(java.util.Locale.ROOT, diagnosticTickNanos / diagnosticTicks / 1_000_000.0),
-                "tick_max_ms" to "%.3f".format(java.util.Locale.ROOT, diagnosticMaxTickNanos / 1_000_000.0))
+                "tick_max_ms" to "%.3f".format(java.util.Locale.ROOT, diagnosticMaxTickNanos / 1_000_000.0),
+            )
             diagnostics.flush()
             diagnosticFrames = 0
             diagnosticSlowFrames = 0

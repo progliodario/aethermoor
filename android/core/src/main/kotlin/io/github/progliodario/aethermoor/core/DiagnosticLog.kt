@@ -15,7 +15,10 @@ class DiagnosticLog(
     private val queue = ArrayBlockingQueue<String>(queueCapacity)
     private val dropped = java.util.concurrent.atomic.AtomicLong()
     private val writer = Executors.newSingleThreadExecutor { task ->
-        Thread(task, "aether-diagnostics").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
+        Thread(task, "aether-diagnostics").apply {
+            isDaemon = true
+            priority = Thread.MIN_PRIORITY
+        }
     }
     @Volatile private var closed = false
 
