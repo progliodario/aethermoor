@@ -333,8 +333,8 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
 - **Fatto in parte (28 dicembre 2026).** Il pack base usa `data/base/document-index.json`, generato da `tools/make_pack_index.py` dai
   campi `id` effettivi e verificato in CI. Desktop e Android caricano l'indice, con fallback allo scan per pack senza indice o con indice
   non valido. I test prestazionali confrontano la mediana di cinque caricamenti indicizzati con cinque caricamenti via scan sugli stessi
-  documenti e controllano che entrambe le mappe di ID coincidano; i tempi effettivi sono stampati dalla CI, non sono misurabili su questa
-  macchina senza compilatori C++ e Kotlin.
+  documenti e controllano che entrambe le mappe di ID coincidano. La CI ha misurato 15,108 ms contro 279,107 ms su Windows MSVC e
+  5,139 ms contro 86,508 ms sul JVM Android; il confronto completo è in `docs/design/performance.md`. Non sono misure di un telefono reale.
 
 #### C5 Una settimana di gioco
 

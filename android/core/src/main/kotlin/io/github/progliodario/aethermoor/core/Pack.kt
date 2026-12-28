@@ -212,8 +212,16 @@ private fun loadDocumentIndex(source: PackSource): Map<String, String>? {
 }
 
 private fun safeDocumentPath(path: String): Boolean {
-    if (path.isBlank() || path.startsWith('/') || '\\' in path || ':' in path || !path.endsWith(".json")) return false
+    if (
+        path.isBlank() ||
+        path.startsWith('/') ||
+        '\\' in path ||
+        ':' in path ||
+        !path.endsWith(".json")
+    ) return false
     val parts = path.split('/')
     return parts.none { it.isEmpty() || it == "." || it == ".." } &&
-        !path.startsWith("i18n/") && path != "pack.json" && path != DOCUMENT_INDEX
+        !path.startsWith("i18n/") &&
+        path != "pack.json" &&
+        path != DOCUMENT_INDEX
 }

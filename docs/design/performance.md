@@ -46,6 +46,18 @@ The test on the emulator of that pull request passed on API 30 and API 34 (one t
 The textures of all the art of the base pack at the largest bucket of each level: about 12 MiB at 64 (low), 49 MiB at 128 (normal) and
 196 MiB at 256 (high), counted by the same tests (Android keeps a copy of every picture on the CPU, so up to twice that).
 
+### Pack loading comparison
+
+The first same-run comparison, five-load medians from pull request #290 on 28 December 2026:
+
+| Client | Indexed | Legacy scan | Scan / indexed |
+|---|---:|---:|---:|
+| Desktop, Windows MSVC | 15.108 ms | 279.107 ms | 18.5× |
+| Android core on the JVM (Ubuntu 24.04, JDK 17) | 5.139 ms | 86.508 ms | 16.8× |
+
+Both clients loaded the same document IDs. The index cut measured pack loading by about 94% on these CI runners. These are comparisons
+inside CI, not Android phone frame times; Linux GCC had not yet reported a result at the time of this measurement.
+
 ## On the emulator, every night
 
 `.github/workflows/nightly.yml` runs the game on an Android emulator of API 30 and of API 34 (`android/app/src/androidTest/.../LifecycleTest.kt`):
