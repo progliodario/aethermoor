@@ -474,6 +474,9 @@ Ogni voce dice la regola (con la sua specifica) e da quando c'è. Tutto ciò che
 - **Misure** (dal 25 novembre, C4.2, `docs/design/performance.md`): un test di prestazione nei due client con budget ampi per un chunk
   del mondo (25 ms) e un tick (4 ms), i cui numeri la CI stampa; un workflow notturno che prova il gioco su un emulatore Android di API 30 e
   34 (avvio, rotazione, pausa e ripresa, la stessa partita dopo). Mancano i numeri del telefono del proprietario.
+- **Avvio del pack** (dal 28 dicembre, spec 00): un indice generato associa ogni ID reale del pack al suo percorso. Desktop e Android
+  saltano l'analisi dei documenti all'avvio, mentre i pack vecchi o senza indice conservano il caricamento via scan. Il test prestazionale
+  confronta i due percorsi sugli stessi contenuti e stampa le mediane; la verifica della CI deve ancora fornire i primi numeri compilati.
 - **Il mondo davanti su un thread** (dal 25 novembre, C4.1, spec 09 "Streaming"): i due client generano su un thread l'anello di
   chunk appena fuori dalla finestra, che la finestra prende quando sono pronti; la simulazione li carica sempre nello stesso punto del
   tick, quindi il gioco non cambia (un test di ogni client confronta un archivio con il thread e uno senza, chunk per chunk). Un job

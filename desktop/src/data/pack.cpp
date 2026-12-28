@@ -14,6 +14,7 @@ namespace fs = std::filesystem;
 using Json = nlohmann::json;
 
 constexpr std::string_view kI18nPrefix = "$i18n:";
+constexpr std::string_view kDocumentIndex = "document-index.json";
 
 std::optional<Json> read_json(const fs::path& path, std::vector<std::string>& errors) {
     std::ifstream stream(path, std::ios::binary);
@@ -55,6 +56,48 @@ std::vector<std::string> string_array(const Json& object, const char* key) {
         }
     }
     return out;
+}
+
+bool safe_document_path(std::string_view value) {
+    const fs::path path{std::string(value)};
+    if (path.empty() || path.is_absolute() || path.extension() != ".json") {
+        return false;
+    }
+    for (const auto& part : path) {
+        if (part == ".." || part == ".") {
+            return false;
+        }
+    }
+    const std::string normalized = path.generic_string();
+    return normalized.rfind("i18n/", 0) != 0 && normalized != "pack.json" && normalized != kDocumentIndex;
+}
+
+bool load_document_index(const fs::path& dir, Pack& pack) {
+    std::error_code ec;
+    const fs::path path = dir / kDocumentIndex;
+    if (!fs::is_regular_file(path, ec)) {
+        return false;
+    }
+    std::vector<std::string> ignored_errors;
+    const auto json = read_json(path, ignored_errors);
+    if (!json || !json->is_object() || !json->contains("documents") || !(*json)["documents"].is_object()) {
+        return false;
+    }
+    std::map<std::string, std::string, std::less<>> indexed;
+    for (const auto& [id, value] : (*json)["documents"].items()) {
+        if (!value.is_string()) {
+            return false;
+        }
+        const std::string relative = value.get<std::string>();
+        if (!safe_document_path(relative) || !indexed.emplace(id, relative).second) {
+            return false;
+        }
+    }
+    if (indexed.empty()) {
+        return false;
+    }
+    pack.document_paths = std::move(indexed);
+    return true;
 }
 
 }  // namespace
@@ -174,18 +217,20 @@ std::optional<Pack> load_pack(const fs::path& dir, std::vector<std::string>& err
         pack.int_tables[json->value("id", "")] = std::move(table);
     }
 
-    for (const fs::path& file : json_files(dir)) {
-        const std::string relative = fs::relative(file, dir).generic_string();
-        if (relative == "pack.json" || relative.rfind("i18n/", 0) == 0) {
-            continue;
-        }
-        const auto json = read_json(file, errors);
-        if (!json || !json->is_object() || !json->contains("id") || !(*json)["id"].is_string()) {
-            continue;
-        }
-        const std::string id = (*json)["id"].get<std::string>();
-        if (!pack.document_paths.emplace(id, relative).second) {
-            errors.push_back(relative + ": duplicate id '" + id + "'");
+    if (!load_document_index(dir, pack)) {
+        for (const fs::path& file : json_files(dir)) {
+            const std::string relative = fs::relative(file, dir).generic_string();
+            if (relative == "pack.json" || relative == kDocumentIndex || relative.rfind("i18n/", 0) == 0) {
+                continue;
+            }
+            const auto json = read_json(file, errors);
+            if (!json || !json->is_object() || !json->contains("id") || !(*json)["id"].is_string()) {
+                continue;
+            }
+            const std::string id = (*json)["id"].get<std::string>();
+            if (!pack.document_paths.emplace(id, relative).second) {
+                errors.push_back(relative + ": duplicate id '" + id + "'");
+            }
         }
     }
 

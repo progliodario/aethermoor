@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aethermoor.invalid/schemas/document-index.schema.json",
+  "title": "Generated content pack document index",
+  "type": "object",
+  "required": ["$schema", "documents"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "const": "../../schemas/document-index.schema.json" },
+    "documents": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*:[a-z][a-z0-9_/-]*$" },
+      "additionalProperties": { "type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+\\.json$" }
+    }
+  }
+}

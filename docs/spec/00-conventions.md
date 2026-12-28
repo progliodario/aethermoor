@@ -48,3 +48,12 @@ JSON, UTF-8 without BOM, LF line endings, two-space indent, `snake_case` keys, `
 | `save_version` | save files | Version of the save format |
 
 A client refuses a pack whose `data_format_version` is greater than it supports.
+
+## Pack document index
+
+A pack may contain a generated `document-index.json` with a `documents` object mapping each document's exact `id` to its pack-relative
+JSON path. The index is an acceleration hint: it does not change document IDs or pack semantics. The base pack index is written by
+`tools/make_pack_index.py`, in sorted ID order, from the `id` fields in the documents; clients must not infer IDs from filenames. A
+client uses a valid index without opening every document at startup. If the file is absent or invalid, the client scans the pack and
+reads IDs from documents, preserving compatibility with older packs and third-party packs. The index file itself and `i18n/` documents
+are never entries of the map. CI checks the committed index against the source documents.

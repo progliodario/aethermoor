@@ -13,6 +13,7 @@ their speed changes from run to run, so a budget is tens of times the time measu
 
 | What | How it is measured | Budget |
 |---|---|---|
+| Loading the base pack | Median of five complete loads, once through the generated document index and once through the compatible document scan on the same JSON files | The indexed load must be faster; both times are printed by the desktop and Android CI performance tests |
 | Generating a chunk of the world (spec 09) | 300 chunks generated anew, in windows of 5 x 5 chunks far from each other, after 100 chunks to warm up | 25 ms a chunk |
 | A tick of the simulation (spec 03) | 600 ticks of Ren walking east through the streamed world (seed 42), after 120 ticks to warm up | 4 ms a tick |
 | The textures of a level of quality (spec 13, "Quality") | every recipe of the art of the pack baked once at the largest bucket of the level, four bytes a pixel | low 32 MiB, normal 128 MiB, high 512 MiB |
@@ -21,6 +22,10 @@ The tests are `desktop/tests/performance_test.cpp` (Catch2, run by `ctest` with 
 `android/core/src/test/.../core/PerformanceTest.kt` (JUnit, run by `gradle :core:test` on the JVM); the budget of the textures is also
 checked in the reference (`tools/tests/test_content.py`). Each writes a line of numbers to `performance.txt` in the folder of its build,
 and the CI prints it in the step "The numbers of the performance test" of `ci-desktop` and `ci-android`.
+
+The pack measurement compares the generated index with the legacy scan in the same run. Both paths load the same localization and
+numeric tables and produce the same document map; the scan path exists for older and third-party packs. The reported medians provide a
+direct comparison without treating software-rendered emulator frame times as phone performance.
 
 ## The numbers of the CI
 

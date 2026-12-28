@@ -27,7 +27,7 @@ progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni PR che fa u
 | C2.1 | Compagni scelti (il gruppo) | fatta | #267 | #237 |
 | C3.1 | Dungeon di Gideon, forma ridotta | fatta | #268 (spec), #269 | #238 |
 | C4.1 | Streaming con thread | **fatta** | batch 14 | #239 chiusa |
-| C4.2 | Misure su Android | **quasi fatta**: mancano i numeri del telefono del proprietario | batch 13 | #240 aperta |
+| C4.2 | Misure su Android | **quasi fatta**: benchmark comparativo del caricamento pack aggiunto; mancano i numeri del telefono del proprietario | batch 13 | #240 aperta |
 | C5.1 | Una settimana di gioco | fatta | #264 | #241 |
 | C6.1 | Sintetizzatore | **bloccata**: solo con il sì del proprietario | | #242 aperta |
 | D1-D4 | Storie laterali degli otto protagonisti | fatte | #261, #262, #263 | #243-#246 |
@@ -330,6 +330,11 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
   dalla schermata del titolo) ma controlla che attività e gioco restino gli stessi e che le texture siano gestite. (c) Le texture dell'arte
   e del font sono gestite (`PixmapTextureData` con il pixmap tenuto). (d) Manca: i numeri del telefono del proprietario, in
   `docs/design/performance.md`.
+- **Fatto in parte (28 dicembre 2026).** Il pack base usa `data/base/document-index.json`, generato da `tools/make_pack_index.py` dai
+  campi `id` effettivi e verificato in CI. Desktop e Android caricano l'indice, con fallback allo scan per pack senza indice o con indice
+  non valido. I test prestazionali confrontano la mediana di cinque caricamenti indicizzati con cinque caricamenti via scan sugli stessi
+  documenti e controllano che entrambe le mappe di ID coincidano; i tempi effettivi sono stampati dalla CI, non sono misurabili su questa
+  macchina senza compilatori C++ e Kotlin.
 
 #### C5 Una settimana di gioco
 

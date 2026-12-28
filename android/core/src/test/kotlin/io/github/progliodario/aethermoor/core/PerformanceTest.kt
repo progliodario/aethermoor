@@ -27,6 +27,12 @@ class PerformanceTest {
 
     @Test
     fun theWorldAndTheTicksStayWithinTheirBudgets() {
+        val source = FileSystemPackSource(File(repoRoot, "data/base"))
+        val indexedSamples = measurePackLoads(source)
+        val scanSamples = measurePackLoads(WithoutDocumentIndex(source))
+        val indexedPackMs = indexedSamples.sorted()[PACK_LOAD_SAMPLES / 2]
+        val scanPackMs = scanSamples.sorted()[PACK_LOAD_SAMPLES / 2]
+        assertTrue(indexedPackMs < scanPackMs, "indexed pack load $indexedPackMs ms is not faster than scan $scanPackMs ms")
         val pack = loadBasePack(repoRoot)
         val params = loadWorldParams(pack, "base:world/overworld").getOrThrow()
         val tileset = parseTileset(requireNotNull(pack.readDocument("base:tileset/overworld"))).getOrThrow()
@@ -47,7 +53,15 @@ class PerformanceTest {
         repeat(TICKS) { sim.tick(1f, 0f, false) }
         val tickMs = (System.nanoTime() - tickStart) / 1e6 / TICKS
 
-        val line = "jvm: %.3f ms a chunk (%d chunks), %.3f ms a tick (%d ticks walking)".format(chunkMs, WINDOWS * CHUNKS_PER_WINDOW, tickMs, TICKS)
+        val line = "jvm: pack %.3f ms indexed / %.3f ms scan (median %d), %.3f ms a chunk (%d chunks), %.3f ms a tick (%d ticks walking)".format(
+            indexedPackMs,
+            scanPackMs,
+            PACK_LOAD_SAMPLES,
+            chunkMs,
+            WINDOWS * CHUNKS_PER_WINDOW,
+            tickMs,
+            TICKS,
+        )
         println(line)
         File("build").mkdirs()
         File("build/performance.txt").writeText(line + "\n")
@@ -116,12 +130,29 @@ class PerformanceTest {
         }
     }
 
+    private fun measurePackLoads(source: PackSource): List<Double> = List(PACK_LOAD_SAMPLES) {
+        val errors = ArrayList<String>()
+        val start = System.nanoTime()
+        val pack = loadPack(source, errors)
+        val elapsed = (System.nanoTime() - start) / 1e6
+        assertTrue(pack != null && errors.isEmpty(), "pack failed to load: $errors")
+        elapsed
+    }
+
+    private class WithoutDocumentIndex(private val delegate: PackSource) : PackSource {
+        override fun listJson(dir: String): List<String> = delegate.listJson(dir)
+
+        override fun readText(path: String): String? =
+            if (path == "document-index.json") null else delegate.readText(path)
+    }
+
     private companion object {
         const val WARM_UP_WINDOWS = 4
         const val WINDOWS = 12
         const val CHUNKS_PER_WINDOW = 25
         const val WARM_UP_TICKS = 120
         const val TICKS = 600
+        const val PACK_LOAD_SAMPLES = 5
 
         /** Wide budgets (docs/design/performance.md): a frame of 60 Hz is 16.7 ms. */
         const val CHUNK_BUDGET_MS = 25.0

@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <optional>
 #include <string>
 #include <utility>
@@ -31,12 +32,49 @@ TEST_CASE("performance: the world and the ticks stay within their budgets", "[pe
     constexpr int kChunksPerWindow = 25;
     constexpr int kWarmUpTicks = 120;
     constexpr int kTicks = 600;
+    constexpr int kPackLoadSamples = 5;
     constexpr double kChunkBudgetMs = 25.0;  // wide budgets: a frame of 60 Hz is 16.7 ms
     constexpr double kTickBudgetMs = 4.0;
 
     const std::filesystem::path root = AETHER_REPO_ROOT;
+    const std::filesystem::path base_pack = root / "data" / "base";
+
+    // Compare the generated index with the compatible legacy scan on the exact same pack contents.
+    const auto temp_root = std::filesystem::temp_directory_path() /
+                           ("aethermoor-pack-index-" + std::to_string(Clock::now().time_since_epoch().count()));
+    const auto scan_pack = temp_root / "base";
+    std::filesystem::create_directories(temp_root);
+    std::filesystem::copy(base_pack, scan_pack, std::filesystem::copy_options::recursive);
+    std::filesystem::remove(scan_pack / "document-index.json");
+    std::vector<double> indexed_samples;
+    std::vector<double> scan_samples;
+    std::map<std::string, std::string, std::less<>> indexed_documents;
+    for (int sample = 0; sample < kPackLoadSamples; ++sample) {
+        for (const auto& [path, samples] :
+             {std::pair{base_pack, &indexed_samples}, std::pair{scan_pack, &scan_samples}}) {
+            std::vector<std::string> load_errors;
+            const auto start = Clock::now();
+            const auto loaded = aether::load_pack(path, load_errors);
+            const double elapsed = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+            REQUIRE(load_errors.empty());
+            REQUIRE(loaded.has_value());
+            samples->push_back(elapsed);
+            if (sample == 0 && path == base_pack) {
+                indexed_documents = loaded->document_paths;
+            } else if (sample == 0) {
+                REQUIRE(loaded->document_paths == indexed_documents);
+            }
+        }
+    }
+    std::filesystem::remove_all(temp_root);
+    std::sort(indexed_samples.begin(), indexed_samples.end());
+    std::sort(scan_samples.begin(), scan_samples.end());
+    const double indexed_pack_ms = indexed_samples[kPackLoadSamples / 2];
+    const double scan_pack_ms = scan_samples[kPackLoadSamples / 2];
+    REQUIRE(indexed_pack_ms < scan_pack_ms);
+
     std::vector<std::string> errors;
-    auto pack = aether::load_pack(root / "data" / "base", errors);
+    auto pack = aether::load_pack(base_pack, errors);
     REQUIRE(errors.empty());
     REQUIRE(pack.has_value());
     std::string error;
@@ -79,9 +117,12 @@ TEST_CASE("performance: the world and the ticks stay within their budgets", "[pe
     const double tick_ms =
         std::chrono::duration<double, std::milli>(Clock::now() - tick_start).count() / static_cast<double>(kTicks);
 
-    char line[160];
-    std::snprintf(line, sizeof(line), "desktop: %.3f ms a chunk (%d chunks), %.3f ms a tick (%d ticks walking)",
-                  chunk_ms, kWindows * kChunksPerWindow, tick_ms, kTicks);
+    char line[256];
+    std::snprintf(line, sizeof(line),
+                  "desktop: pack %.3f ms indexed / %.3f ms scan (median %d), %.3f ms a chunk (%d chunks), %.3f ms a "
+                  "tick (%d ticks walking)",
+                  indexed_pack_ms, scan_pack_ms, kPackLoadSamples, chunk_ms, kWindows * kChunksPerWindow, tick_ms,
+                  kTicks);
     std::ofstream out("performance.txt");
     out << line << "\n";
     INFO(line);
