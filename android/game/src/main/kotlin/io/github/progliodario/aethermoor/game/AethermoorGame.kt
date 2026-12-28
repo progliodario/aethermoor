@@ -83,6 +83,8 @@ import io.github.progliodario.aethermoor.core.vector.parseRig
 import io.github.progliodario.aethermoor.core.vector.qualityIndex
 import io.github.progliodario.aethermoor.core.worldEnemyIds
 import java.util.Locale
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -107,6 +109,11 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     private var diagnosticTicks = 0
     private var diagnosticTickNanos = 0L
     private var diagnosticMaxTickNanos = 0L
+    private var diagnosticUpdateNanos = 0L
+    private var diagnosticMaxUpdateNanos = 0L
+    private var diagnosticDrawNanos = 0L
+    private var diagnosticMaxDrawNanos = 0L
+    private var diagnosticMaxSaveNanos = 0L
 
     private class Assets(
         val pack: Pack,
@@ -137,8 +144,6 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     private lateinit var font: BitmapFont
     private var packFont: PackFont? = null
 
-    /** Frames in which every picture in view is baked at once (a new game, a loaded one, a new size). */
-    private var warmFrames = 3
     private val sound = SoundBoard()
     private val soundDirector = SoundDirector()
     private var musicDirector: MusicDirector? = null
@@ -150,6 +155,13 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     private lateinit var camera: OrthographicCamera
     private lateinit var cache: TextureCache
     private val input = InputController()
+    private val saveExecutor = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "aether-saves").apply {
+            isDaemon = true
+            priority = Thread.MIN_PRIORITY
+        }
+    }
+    private var pendingSave: Future<*>? = null
 
     /** A game controller, with the buttons of the gamepad of the desktop (spec 16, "Android"). */
     private val pad = GamePad()
@@ -266,7 +278,13 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     override fun create() {
         diagnostics = DiagnosticLog(Gdx.files.local("diagnostics.log").file(), info.version)
-        diagnostics.event("startup", "begin", "platform" to Gdx.app.type, "density" to Gdx.graphics.density)
+        diagnostics.event(
+            "startup",
+            "begin",
+            "platform" to Gdx.app.type,
+            "density" to Gdx.graphics.density,
+            "heap_max_mib" to Runtime.getRuntime().maxMemory() / (1024 * 1024),
+        )
         batch = SpriteBatch()
         shapes = ShapeRenderer()
         font = BitmapFont(true) // flipped: the projection has y pointing down
@@ -281,7 +299,9 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         cache = TextureCache(loaded.pack)
         sound.open(loaded.pack)
         loadVolumes()
+        val fontStarted = System.nanoTime()
         buildFont(loaded.pack)
+        diagnostics.timing("startup", "build_font", System.nanoTime() - fontStarted, thresholdMillis = 8)
         migrateLegacySaves()
         titleSlots = readSlots()
         titleNotice = crashNotice(loaded) // the crash log of the last time (spec 12, "The crash log")
@@ -292,6 +312,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     /** Saves the game and goes back to the title screen; the world is built again when a game is chosen. */
     private fun returnToTitle() {
         sim?.let { saveGame(it) }
+        awaitPendingSave() // do not let title-screen slot actions race the saved state
         sim = null
         titleCursor = (currentSlot - 1).coerceIn(0, SLOT_COUNT - 1)
         titlePendingDelete = -1
@@ -357,6 +378,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     /** Builds the world of a game (spec 12, "Slots") and continues its autosave. */
     private fun startGame(slot: Int) {
+        awaitPendingSave()
         val startNanos = System.nanoTime()
         diagnostics.event("game", "start_begin", "slot" to slot)
         val loaded = assets ?: return
@@ -367,7 +389,10 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         hasAnalyze = protagonistDef?.startingSkills?.contains("base:skill/ren/analyze") ?: true
         loadGoal() // the goal marked in this game
         titleSlots = null
+        val seedStarted = System.nanoTime()
         seed = chooseSeed()
+        diagnostics.timing("game", "read_seed", System.nanoTime() - seedStarted, thresholdMillis = 8)
+        val setupStarted = System.nanoTime()
         val combat = loadCombatSetup(loaded.pack, loaded.map, protagonistId, seed, worldEnemyIds(loaded.worldParams), loaded.worldParams.enemyHpPct, loaded.worldParams.enemyAtkPct)
             .getOrElse {
                 error = it.message
@@ -375,10 +400,15 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                 return
             }
         combat.echoPct = echoPercent(readProfile()) // the echoes of past games, lives and deeds (spec 11)
+        diagnostics.timing("game", "prepare_setup", System.nanoTime() - setupStarted, thresholdMillis = 8)
+        val worldStarted = System.nanoTime()
         val world = WorldSim(loaded.map, loaded.tileset, 0f, combat, StreamConfig(loaded.worldParams, seed))
+        diagnostics.timing("game", "build_world", System.nanoTime() - worldStarted, thresholdMillis = 8)
         world.chunks?.startPrefetch() // the chunks ahead of the player on a thread (spec 09, "Streaming")
         sim = world
+        val restoreStarted = System.nanoTime()
         loadAutosave(world, loaded.pack)
+        diagnostics.timing("game", "restore_save", System.nanoTime() - restoreStarted, thresholdMillis = 8)
         diagnostics.timing("game", "start_complete", System.nanoTime() - startNanos)
     }
 
@@ -394,7 +424,9 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     private fun loadAssets(): Assets? {
         val errors = ArrayList<String>()
+        val packStarted = System.nanoTime()
         val pack = loadPack(GdxPackSource(), errors)
+        diagnostics.timing("startup", "load_pack", System.nanoTime() - packStarted, thresholdMillis = 8)
         errors.forEach { Gdx.app.error(TAG, it) }
         if (pack == null) {
             error = "pack"
@@ -596,27 +628,57 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         }
 
     /** Adds what the game in progress has reached to the profile (spec 12, "Profile"), whenever the game is saved. */
-    private fun updateProfile(world: WorldSim) {
-        try {
-            val before = readProfile()
-            val merged = mergeProfile(before, world.bestiary, world.earnedTitles())
-            profileFile().writeString(profileToJson(merged), false, "UTF-8")
-            val deeds = assets?.deeds ?: emptyList() // the deeds this save has done (spec 11, "Deeds")
-            val had = profileDeeds(before, deeds)
-            newDeeds.addAll(profileDeeds(merged, deeds).filter { it !in had })
-        } catch (e: com.badlogic.gdx.utils.GdxRuntimeException) {
-            Gdx.app.error(TAG, "Cannot write the profile: ${e.message}")
-        }
+    private fun updateProfile(world: WorldSim): Profile {
+        val before = readProfile()
+        val merged = mergeProfile(before, world.bestiary, world.earnedTitles())
+        val deeds = assets?.deeds ?: emptyList() // the deeds this save has done (spec 11, "Deeds")
+        val had = profileDeeds(before, deeds)
+        newDeeds.addAll(profileDeeds(merged, deeds).filter { it !in had })
+        return merged
     }
 
     private fun saveGame(world: WorldSim) {
-        updateProfile(world)
+        val captureStarted = System.nanoTime()
+        val profile = updateProfile(world)
+        val state = world.capture()
+        val meta = SaveMeta(info.version, 1, protagonistId, seed, MAP_WORLD)
+        diagnostics.timing("save", "capture", System.nanoTime() - captureStarted, thresholdMillis = 8)
+
+        val profileTemp = Gdx.files.local("profile.json.tmp")
+        val profileTarget = profileFile()
+        val saveTemp = Gdx.files.local("saves/slot$currentSlot/auto.json.tmp")
+        val saveTarget = saveFile()
+        pendingSave = saveExecutor.submit {
+            val writeStarted = System.nanoTime()
+            try {
+                try {
+                    profileTemp.writeString(profileToJson(profile), false, "UTF-8")
+                    profileTemp.moveTo(profileTarget)
+                } catch (error: Exception) {
+                    diagnostics.event("save", "profile_write_failed", "reason" to (error.message ?: error.javaClass.simpleName))
+                }
+                try {
+                    saveTemp.writeString(saveToJson(state, meta), false, "UTF-8")
+                    saveTemp.moveTo(saveTarget)
+                } catch (error: Exception) {
+                    diagnostics.event("save", "write_failed", "reason" to (error.message ?: error.javaClass.simpleName))
+                }
+            } finally {
+                diagnostics.timing("save", "serialize_write", System.nanoTime() - writeStarted, thresholdMillis = 8)
+            }
+        }
+    }
+
+    private fun awaitPendingSave() {
+        val pending = pendingSave ?: return
+        val waitStarted = System.nanoTime()
         try {
-            val temp = Gdx.files.local("saves/slot$currentSlot/auto.json.tmp")
-            temp.writeString(saveToJson(world.capture(), SaveMeta(info.version, 1, protagonistId, seed, MAP_WORLD)), false, "UTF-8")
-            temp.moveTo(saveFile())
-        } catch (e: com.badlogic.gdx.utils.GdxRuntimeException) {
-            Gdx.app.error(TAG, "Cannot write the save: ${e.message}")
+            pending.get()
+        } catch (error: Exception) {
+            diagnostics.event("save", "wait_failed", "reason" to (error.message ?: error.javaClass.simpleName))
+        } finally {
+            pendingSave = null
+            diagnostics.timing("save", "wait", System.nanoTime() - waitStarted, thresholdMillis = 8)
         }
     }
 
@@ -1010,6 +1072,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     override fun pause() {
         sim?.let { saveGame(it) }
+        awaitPendingSave()
     }
 
     override fun resize(width: Int, height: Int) {
@@ -1061,6 +1124,8 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             if (handleBack(world)) return
             handleStoryInput(world)
         }
+        val updateStarted = System.nanoTime()
+        var saveNanos = 0L
         val frame = input.read(pad)
         if (panelOpen(world)) {
             accumulator = 0f // the bag, the map, the journal, the shop, the board and the stones pause the game
@@ -1108,7 +1173,9 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         }
         if (sinceAutosave >= AUTOSAVE_SECONDS) {
             sinceAutosave = 0f
+            val saveStarted = System.nanoTime()
             saveGame(world)
+            saveNanos = System.nanoTime() - saveStarted
         }
 
         for (e in world.takeEvents()) {
@@ -1121,12 +1188,18 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val tilePx = max(16, (VIEW_TILE_PX[view] * Gdx.graphics.density).roundToInt()) // the view distance (spec 16, "Settings")
         cache.bucketCap = gfx.bucketCap // spec 13, "Quality"
         cache.releaseOtherBuckets(tilePx)
-        // The first frames bake all they show (the world appears whole); after them a frame bakes for a few milliseconds
-        // at most, so that walking into new things never stops the game (spec 13, "Scale buckets").
-        cache.setBudget(if (warmFrames > 0) -1 else 8)
-        if (warmFrames > 0) warmFrames--
+        // Rasterization is asynchronous; limit render-thread texture uploads on every frame, including the first.
+        cache.setBudget(TEXTURE_UPLOAD_BUDGET_MS)
+        val drawStarted = System.nanoTime()
         draw(world, data, tilePx)
-        recordFrameDiagnostics(world, System.nanoTime() - frameStarted)
+        val drawNanos = System.nanoTime() - drawStarted
+        recordFrameDiagnostics(
+            world,
+            System.nanoTime() - frameStarted,
+            drawStarted - updateStarted,
+            drawNanos,
+            saveNanos,
+        )
     }
 
     /** The sounds: a snapshot of the game for the director (spec 14, "What plays when"). */
@@ -1346,9 +1419,20 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         drawSettings(world, data)
     }
 
-    private fun recordFrameDiagnostics(world: WorldSim, frameNanos: Long) {
+    private fun recordFrameDiagnostics(
+        world: WorldSim,
+        frameNanos: Long,
+        updateNanos: Long,
+        drawNanos: Long,
+        saveNanos: Long,
+    ) {
         diagnosticFrames++
+        diagnosticUpdateNanos += updateNanos
+        diagnosticDrawNanos += drawNanos
         if (frameNanos > diagnosticMaxFrameNanos) diagnosticMaxFrameNanos = frameNanos
+        if (updateNanos > diagnosticMaxUpdateNanos) diagnosticMaxUpdateNanos = updateNanos
+        if (drawNanos > diagnosticMaxDrawNanos) diagnosticMaxDrawNanos = drawNanos
+        if (saveNanos > diagnosticMaxSaveNanos) diagnosticMaxSaveNanos = saveNanos
         if (frameNanos >= 33_000_000L) diagnosticSlowFrames++
         if (diagnosticFrames >= 300) {
             diagnostics.event(
@@ -1356,11 +1440,42 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                 "summary",
                 "frames" to diagnosticFrames,
                 "slow_over_33ms" to diagnosticSlowFrames,
-                "max_ms" to "%.2f".format(java.util.Locale.ROOT, diagnosticMaxFrameNanos / 1_000_000.0),
-                "fps" to Gdx.graphics.framesPerSecond, "loaded_chunks" to (world.chunks?.loaded ?: 0),
-                "enemies" to world.enemies.size, "ticks" to diagnosticTicks,
-                "tick_avg_ms" to if (diagnosticTicks == 0) 0 else "%.3f".format(java.util.Locale.ROOT, diagnosticTickNanos / diagnosticTicks / 1_000_000.0),
-                "tick_max_ms" to "%.3f".format(java.util.Locale.ROOT, diagnosticMaxTickNanos / 1_000_000.0),
+                "max_ms" to "%.2f".format(Locale.ROOT, diagnosticMaxFrameNanos / 1_000_000.0),
+                "fps" to Gdx.graphics.framesPerSecond,
+                "loaded_chunks" to (world.chunks?.loaded ?: 0),
+                "enemies" to world.enemies.size,
+                "ticks" to diagnosticTicks,
+                "tick_avg_ms" to if (diagnosticTicks == 0) 0 else "%.3f".format(Locale.ROOT, diagnosticTickNanos / diagnosticTicks / 1_000_000.0),
+                "tick_max_ms" to "%.3f".format(Locale.ROOT, diagnosticMaxTickNanos / 1_000_000.0),
+                "update_avg_ms" to "%.3f".format(Locale.ROOT, diagnosticUpdateNanos / diagnosticFrames / 1_000_000.0),
+                "update_max_ms" to "%.2f".format(Locale.ROOT, diagnosticMaxUpdateNanos / 1_000_000.0),
+                "draw_avg_ms" to "%.3f".format(Locale.ROOT, diagnosticDrawNanos / diagnosticFrames / 1_000_000.0),
+                "draw_max_ms" to "%.2f".format(Locale.ROOT, diagnosticMaxDrawNanos / 1_000_000.0),
+                "save_capture_max_ms" to "%.2f".format(Locale.ROOT, diagnosticMaxSaveNanos / 1_000_000.0),
+            )
+            val texture = cache.takeStats()
+            diagnostics.event(
+                "texture",
+                "summary",
+                "entries" to texture.entries,
+                "pending" to texture.pending,
+                "estimated_mib" to "%.1f".format(Locale.ROOT, texture.estimatedBytes / (1024.0 * 1024.0)),
+                "raster_jobs" to texture.rasterJobs,
+                "raster_avg_ms" to if (texture.rasterJobs == 0L) 0 else "%.3f".format(Locale.ROOT, texture.rasterNanos / texture.rasterJobs / 1_000_000.0),
+                "raster_max_ms" to "%.2f".format(Locale.ROOT, texture.rasterMaxNanos / 1_000_000.0),
+                "upload_jobs" to texture.uploadJobs,
+                "upload_avg_ms" to if (texture.uploadJobs == 0L) 0 else "%.3f".format(Locale.ROOT, texture.uploadNanos / texture.uploadJobs / 1_000_000.0),
+                "upload_max_ms" to "%.2f".format(Locale.ROOT, texture.uploadMaxNanos / 1_000_000.0),
+                "failed_jobs" to texture.failedJobs,
+                "rejected_jobs" to texture.rejectedJobs,
+            )
+            val runtime = Runtime.getRuntime()
+            val heapUsed = (runtime.totalMemory() - runtime.freeMemory()) / (1024 * 1024)
+            diagnostics.event(
+                "memory",
+                "summary",
+                "heap_used_mib" to heapUsed,
+                "heap_max_mib" to runtime.maxMemory() / (1024 * 1024),
             )
             diagnostics.flush()
             diagnosticFrames = 0
@@ -1369,6 +1484,11 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             diagnosticTicks = 0
             diagnosticTickNanos = 0
             diagnosticMaxTickNanos = 0
+            diagnosticUpdateNanos = 0
+            diagnosticMaxUpdateNanos = 0
+            diagnosticDrawNanos = 0
+            diagnosticMaxDrawNanos = 0
+            diagnosticMaxSaveNanos = 0
         }
     }
 
@@ -5163,6 +5283,9 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     }
 
     override fun dispose() {
+        awaitPendingSave()
+        saveExecutor.shutdown()
+        if (::cache.isInitialized) cache.dispose()
         if (::diagnostics.isInitialized) {
             diagnostics.event("lifecycle", "dispose")
             diagnostics.close()
@@ -5170,7 +5293,6 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         batch.dispose()
         shapes.dispose()
         packFont?.dispose() ?: font.dispose()
-        if (::cache.isInitialized) cache.dispose()
         sound.dispose()
     }
 
@@ -5200,7 +5322,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         private const val LAYOUT_STEP_PCT = 10
 
         /** The memory the system gives the app for each level of quality proposed the first time (spec 13, "Quality"). */
-        private const val HIGH_QUALITY_MIB = 256L
+        private const val HIGH_QUALITY_MIB = 384L
         private const val NORMAL_QUALITY_MIB = 160L
 
         /** Colors of the world map by biome code: water, beach, mountain, snow, desert, forest, plains. */
@@ -5222,5 +5344,6 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         private const val LARGE_TEXT = 1.3f
         private const val FLOATING_TEXT_FRAMES = 50
         private const val AUTOSAVE_SECONDS = 30f
+        private const val TEXTURE_UPLOAD_BUDGET_MS = 3
     }
 }

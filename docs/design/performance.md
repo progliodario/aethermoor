@@ -19,6 +19,20 @@ their speed changes from run to run, so a budget is tens of times the time measu
 | A tick of the simulation (spec 03) | 600 ticks of Ren walking east through the streamed world (seed 42), after 120 ticks to warm up | 4 ms a tick |
 | The textures of a level of quality (spec 13, "Quality") | every recipe of the art of the pack baked once at the largest bucket of the level, four bytes a pixel | low 32 MiB, normal 128 MiB, high 512 MiB |
 
+### Android frame and resource pipeline
+
+Android parses and rasterizes art recipes on one low-priority worker, not on the render thread. At most three recipes may be running,
+queued or waiting for their texture upload at once, bounding the intermediate bitmap memory. OpenGL textures are still created on the
+render thread, as required by the graphics context; uploads share a 3 ms per-frame admission budget. A single upload is indivisible and
+may exceed that budget, so the diagnostic records its maximum separately. Newly needed art can appear progressively while its recipe is
+being baked; the initial frames no longer bypass the budget to bake the whole screen synchronously.
+
+Autosaves capture the world state on the game thread, then serialize and write the profile and save files on a single background worker.
+Pause, disposal and switching save slots wait for the pending write, preserving the existing atomic temporary-file-and-move behaviour.
+The default Android quality heuristic now requires a 384 MiB Java heap before selecting high automatically; players may still choose
+another quality in Settings. This is a conservative default because the high art set alone is about 196 MiB at 256, before accounting
+for the retained pixmap and GPU texture copies and the rest of the app.
+
 The tests are `desktop/tests/performance_test.cpp` (Catch2, run by `ctest` with the other unit tests) and
 `android/core/src/test/.../core/PerformanceTest.kt` (JUnit, run by `gradle :core:test` on the JVM); the budget of the textures is also
 checked in the reference (`tools/tests/test_content.py`). Each writes a line of numbers to `performance.txt` in the folder of its build,
@@ -82,8 +96,9 @@ graphics that was used. The numbers go in the table below.
 ## Diagnostic logs
 
 Both clients write a private local `diagnostics.log` beside their save data. Writes are asynchronous, capped at 2 MiB, and rotate to
-`diagnostics.previous.log`; no log data is uploaded. Android emits startup and game-start timings plus five-second summaries of frame
-and simulation-tick time, slow frames, loaded chunks and enemy count. Desktop emits the same runtime summaries and individual frames
+`diagnostics.previous.log`; no log data is uploaded. Android emits startup and per-stage game-start timings plus five-second summaries of frame, update, draw and simulation-tick time,
+slow frames, loaded chunks and enemy count; texture summaries separate background rasterization from render-thread uploads, and memory
+summaries report Java heap use. Desktop emits the same runtime summaries and individual frames
 over 100 ms. The existing `crash.txt` remains the crash report; it is separate from the performance trace.
 
 To capture a useful trace, start the game, load a save, reproduce one stall or slow area for at least 30 seconds, then export:
