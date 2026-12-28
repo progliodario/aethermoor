@@ -29,6 +29,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Changed
 
+- **Simpler Android combat flow**: split hit targeting and kill-drop resolution into small helpers, preserving the existing combat
+  and loot order while removing four old Detekt findings across the two methods from the baseline.
+
 - **Far more detail everywhere**, and a closer view on the desktop.
   - **The view:** the desktop shows the world closer, a tile is 80 pixels instead of 64 (spec 13, new scale bucket 80, in both
     clients), so every detail has more pixels; Android, already close, does not change.

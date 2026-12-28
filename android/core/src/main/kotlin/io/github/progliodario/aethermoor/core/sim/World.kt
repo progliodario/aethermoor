@@ -1828,55 +1828,65 @@ class WorldSim(
         val whirl = if (p.usingStrike) talentPower("whirl") else 0L // spec 11, "Abilities": the power strike hits all around, and farther
         val reachX100 = s.radiusX100 * (100 + whirl) / 100
         for ((index, enemy) in enemies.withIndex()) {
-            val dx = enemy.position.x - p.position.x
-            val dy = enemy.position.y - p.position.y
-            val dist = sqrt(dx * dx + dy * dy)
-            val behind = dist > 0f && whirl == 0L && (dx * p.facing.x + dy * p.facing.y) / dist < cosHalf // the swing is in front
-            if (enemy.state == EnemyState.DEAD || hitSet[index] || dist > reachX100.toFloat() / 100f + enemy.radius || behind) continue
-            hitSet[index] = true
-            for (other in enemies) other.marked = other === enemy // the companion's next target (spec 10, "Teamwork")
-            val variance = 950L + combatRng.nextBounded(101)
-            val crit = combatRng.nextBounded(1000) < derived.critChancePm
-            val rawAmount = damage(
-                DamageInput(
-                    atk = ((if (s.magical) derived.matk else derived.atk) * (100 + titleAttackPct() + (if (p.fortify > 0) p.fortifyPct else 0L)) / 100).let { if (p.weaken > 0) it * 75 / 100 else it }, // titles (spec 11), then weaken
-                    powerPct = s.powerPct,
-                    defTarget = enemy.def.def,
-                    elemMultPm = elementMultiplier(enemy.def),
-                    lvlAttacker = p.level,
-                    lvlTarget = enemy.def.level,
-                    variancePm = variance,
-                    crit = crit,
-                    critMultPm = derived.critMultPm,
-                ),
-            )
-            val amount = if (enemy.broken > 0) rawAmount * STAGGER_DAMAGE_PCT / 100 else rawAmount
-            enemy.hp -= amount
-            val drain = flatBonuses().sumOf { it.drainPm } // an accessory or an affix that drains (spec 06)
-            if (drain > 0 && p.hp > 0 && p.hp < derived.maxHp) p.hp = minOf(derived.maxHp, p.hp + maxOf(1L, amount * drain / 1000))
-            enemy.hitFlash = HIT_FLASH_TICKS
-            events.add(DamageEvent(enemy.position, amount, crit, false, weak = elementMultiplier(enemy.def) > 1000))
-            cues.add(SimCue("hit", enemy.def.sound, enemy.position, crit, elementMultiplier(enemy.def) > 1000))
-            duoHit(enemy) // the companion joins a power strike (spec 10, "Duo strike")
-            if (enemy.hp > 0) {
-                applyStatus(enemy)
-                if (enemy.def.staggerPct > 0 && enemy.broken == 0) { // the stagger bar (spec 05, "Stagger")
-                    enemy.stagger += amount * (if (p.usingStrike) 2 else 1)
-                    if (enemy.stagger >= maxOf(1L, enemy.def.hp * enemy.def.staggerPct / 100)) {
-                        enemy.stagger = 0
-                        enemy.broken = STAGGER_TICKS
-                        enemy.stun = maxOf(enemy.stun, STAGGER_TICKS)
-                        cues.add(SimCue("parry", enemy.def.sound, enemy.position)) // the same clang as a parry
-                    }
-                }
-            }
-            if (enemy.hp <= 0) {
-                enemy.hp = 0
-                enemy.state = EnemyState.DEAD
-                cues.add(SimCue("die", enemy.def.sound, enemy.position))
-                onKill(enemy)
-            }
+            if (canHit(index, enemy, cosHalf, whirl, reachX100)) hitEnemy(index, enemy, s)
         }
+    }
+
+    private fun canHit(index: Int, enemy: Enemy, cosHalf: Float, whirl: Long, reachX100: Long): Boolean {
+        val p = player
+        val dx = enemy.position.x - p.position.x
+        val dy = enemy.position.y - p.position.y
+        val dist = sqrt(dx * dx + dy * dy)
+        val behind = dist > 0f && whirl == 0L && (dx * p.facing.x + dy * p.facing.y) / dist < cosHalf // the swing is in front
+        return enemy.state != EnemyState.DEAD && !hitSet[index] && dist <= reachX100.toFloat() / 100f + enemy.radius && !behind
+    }
+
+    private fun hitEnemy(index: Int, enemy: Enemy, skill: SkillDef) {
+        val p = player
+        hitSet[index] = true
+        for (other in enemies) other.marked = other === enemy // the companion's next target (spec 10, "Teamwork")
+        val variance = 950L + combatRng.nextBounded(101)
+        val crit = combatRng.nextBounded(1000) < derived.critChancePm
+        val rawAmount = damage(
+            DamageInput(
+                atk = ((if (skill.magical) derived.matk else derived.atk) * (100 + titleAttackPct() + (if (p.fortify > 0) p.fortifyPct else 0L)) / 100).let { if (p.weaken > 0) it * 75 / 100 else it }, // titles (spec 11), then weaken
+                powerPct = skill.powerPct,
+                defTarget = enemy.def.def,
+                elemMultPm = elementMultiplier(enemy.def),
+                lvlAttacker = p.level,
+                lvlTarget = enemy.def.level,
+                variancePm = variance,
+                crit = crit,
+                critMultPm = derived.critMultPm,
+            ),
+        )
+        val amount = if (enemy.broken > 0) rawAmount * STAGGER_DAMAGE_PCT / 100 else rawAmount
+        enemy.hp -= amount
+        val drain = flatBonuses().sumOf { it.drainPm } // an accessory or an affix that drains (spec 06)
+        if (drain > 0 && p.hp > 0 && p.hp < derived.maxHp) p.hp = minOf(derived.maxHp, p.hp + maxOf(1L, amount * drain / 1000))
+        enemy.hitFlash = HIT_FLASH_TICKS
+        val weak = elementMultiplier(enemy.def) > 1000
+        events.add(DamageEvent(enemy.position, amount, crit, false, weak = weak))
+        cues.add(SimCue("hit", enemy.def.sound, enemy.position, crit, weak))
+        duoHit(enemy) // the companion joins a power strike (spec 10, "Duo strike")
+        if (enemy.hp > 0) applyStatusAndStagger(enemy, amount, p.usingStrike)
+        if (enemy.hp <= 0) {
+            enemy.hp = 0
+            enemy.state = EnemyState.DEAD
+            cues.add(SimCue("die", enemy.def.sound, enemy.position))
+            onKill(enemy)
+        }
+    }
+
+    private fun applyStatusAndStagger(enemy: Enemy, amount: Long, usingStrike: Boolean) {
+        applyStatus(enemy)
+        if (enemy.def.staggerPct <= 0 || enemy.broken != 0) return // the stagger bar (spec 05, "Stagger")
+        enemy.stagger += amount * (if (usingStrike) 2 else 1)
+        if (enemy.stagger < maxOf(1L, enemy.def.hp * enemy.def.staggerPct / 100)) return
+        enemy.stagger = 0
+        enemy.broken = STAGGER_TICKS
+        enemy.stun = maxOf(enemy.stun, STAGGER_TICKS)
+        cues.add(SimCue("parry", enemy.def.sound, enemy.position)) // the same clang as a parry
     }
 
     /** The element multiplier of a hit of the equipped weapon against [target] (spec 05, "Elements"). */
@@ -1932,26 +1942,7 @@ class WorldSim(
         val p = player
         p.kills++
         if (enemy.def.id.isNotEmpty()) bestiary[enemy.def.id] = (bestiary[enemy.def.id] ?: 0) + 1
-        for (drop in enemy.def.drops) {
-            if (lootRng.nextBounded(1000) < drop.weightPm * rules[Rule.DROP] / 100) { // the rule of the loot (spec 04)
-                var quantity = drop.qtyMin
-                if (drop.qtyMax > drop.qtyMin) quantity += lootRng.nextBounded(drop.qtyMax - drop.qtyMin + 1)
-                if (drop.pick.isEmpty()) quantity += enemy.def.seasonBonus[seasonId()] ?: 0 // the season of the creature (spec 05, "Loot")
-                var item = drop.item
-                if (drop.pick.isNotEmpty()) { // one of a list (spec 05, "Loot"): the item, or one of `pick`
-                    val index = lootRng.nextBounded((drop.pick.size + 1).toLong()).toInt()
-                    if (index > 0) item = drop.pick[index - 1]
-                }
-                inventory[item] = (inventory[item] ?: 0L) + quantity
-                val roll = combat.items[item]?.affixRoll
-                if (roll != null) { // a piece with an affix found on a creature: how strong its affix came out (spec 06, "Rolled affixes")
-                    var pct = roll.first.toLong()
-                    if (roll.second > roll.first) pct += lootRng.nextBounded((roll.second - roll.first + 1).toLong())
-                    rolls[item] = maxOf(rollOf(item), pct) // the better of the two is kept
-                    if (item == equippedWeapon || item == equippedArmor || item == equippedAccessory) recomputeDerived()
-                }
-            }
-        }
+        for (drop in enemy.def.drops) resolveDrop(enemy, drop)
         grantXp(xpGain(enemy.def.xp, enemy.def.level, p.level) * (100 + titleXpPct()) / 100) // a veteran's titles (spec 11)
         story.onKill(enemy.def.id)
         // A kill gives back health and mana (spec 11, "Abilities").
@@ -1959,6 +1950,24 @@ class WorldSim(
         if (heal > 0 && p.hp > 0 && p.hp < derived.maxHp) p.hp = minOf(derived.maxHp, p.hp + maxOf(1L, derived.maxHp * heal / 100))
         val mana = talentPower("kill_mana")
         if (mana > 0) p.mpU = minOf(derived.maxMp * 6000L, p.mpU + derived.maxMp * 60L * mana)
+    }
+
+    private fun resolveDrop(enemy: Enemy, drop: DropDef) {
+        if (lootRng.nextBounded(1000) >= drop.weightPm * rules[Rule.DROP] / 100) return // the rule of the loot (spec 04)
+        var quantity = drop.qtyMin
+        if (drop.qtyMax > drop.qtyMin) quantity += lootRng.nextBounded(drop.qtyMax - drop.qtyMin + 1)
+        if (drop.pick.isEmpty()) quantity += enemy.def.seasonBonus[seasonId()] ?: 0 // the season of the creature (spec 05, "Loot")
+        var item = drop.item
+        if (drop.pick.isNotEmpty()) { // one of a list (spec 05, "Loot"): the item, or one of `pick`
+            val index = lootRng.nextBounded((drop.pick.size + 1).toLong()).toInt()
+            if (index > 0) item = drop.pick[index - 1]
+        }
+        inventory[item] = (inventory[item] ?: 0L) + quantity
+        val roll = combat.items[item]?.affixRoll ?: return
+        var pct = roll.first.toLong()
+        if (roll.second > roll.first) pct += lootRng.nextBounded((roll.second - roll.first + 1).toLong())
+        rolls[item] = maxOf(rollOf(item), pct) // the better of the two is kept
+        if (item == equippedWeapon || item == equippedArmor || item == equippedAccessory) recomputeDerived()
     }
 
     /** The ids of the titles whose condition holds, in the order of the data (spec 11). */
