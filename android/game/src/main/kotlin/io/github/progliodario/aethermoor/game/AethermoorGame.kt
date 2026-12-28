@@ -654,13 +654,17 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                 try {
                     profileTemp.writeString(profileToJson(profile), false, "UTF-8")
                     profileTemp.moveTo(profileTarget)
-                } catch (error: Exception) {
+                } catch (error: com.badlogic.gdx.utils.GdxRuntimeException) {
+                    diagnostics.event("save", "profile_write_failed", "reason" to (error.message ?: error.javaClass.simpleName))
+                } catch (error: kotlinx.serialization.SerializationException) {
                     diagnostics.event("save", "profile_write_failed", "reason" to (error.message ?: error.javaClass.simpleName))
                 }
                 try {
                     saveTemp.writeString(saveToJson(state, meta), false, "UTF-8")
                     saveTemp.moveTo(saveTarget)
-                } catch (error: Exception) {
+                } catch (error: com.badlogic.gdx.utils.GdxRuntimeException) {
+                    diagnostics.event("save", "write_failed", "reason" to (error.message ?: error.javaClass.simpleName))
+                } catch (error: kotlinx.serialization.SerializationException) {
                     diagnostics.event("save", "write_failed", "reason" to (error.message ?: error.javaClass.simpleName))
                 }
             } finally {
@@ -674,8 +678,13 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val waitStarted = System.nanoTime()
         try {
             pending.get()
-        } catch (error: Exception) {
-            diagnostics.event("save", "wait_failed", "reason" to (error.message ?: error.javaClass.simpleName))
+        } catch (error: java.util.concurrent.ExecutionException) {
+            diagnostics.event("save", "wait_failed", "reason" to (error.cause?.message ?: error.message ?: error.javaClass.simpleName))
+        } catch (error: InterruptedException) {
+            Thread.currentThread().interrupt()
+            diagnostics.event("save", "wait_interrupted", "reason" to (error.message ?: error.javaClass.simpleName))
+        } catch (error: java.util.concurrent.CancellationException) {
+            diagnostics.event("save", "wait_cancelled", "reason" to (error.message ?: error.javaClass.simpleName))
         } finally {
             pendingSave = null
             diagnostics.timing("save", "wait", System.nanoTime() - waitStarted, thresholdMillis = 8)

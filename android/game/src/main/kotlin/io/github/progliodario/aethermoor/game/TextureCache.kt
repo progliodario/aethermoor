@@ -144,8 +144,6 @@ class TextureCache(private val pack: Pack) {
             val text = pack.readDocument(recipeId) ?: throw IllegalArgumentException("missing art recipe")
             val recipe = parseRecipe(text).getOrThrow()
             return BakedRecipe(recipe, rasterize(recipe, bucket / 32f, variant))
-        } catch (error: Exception) {
-            throw error
         } finally {
             val elapsed = System.nanoTime() - started
             rasterJobs.incrementAndGet()
@@ -187,12 +185,19 @@ class TextureCache(private val pack: Pack) {
             )
             pixmap = null
             texture = null
-        } catch (error: Exception) {
-            texture?.dispose()
-            pixmap?.dispose()
-            entry.failed = true
-            failedJobs.incrementAndGet()
-            Gdx.app.error(TAG, "Cannot bake art recipe '$recipeId': ${error.cause?.message ?: error.message}")
+        } catch (error: java.util.concurrent.ExecutionException) {
+            markUploadFailed(entry, recipeId, error.cause ?: error, pixmap, texture)
+        } catch (error: InterruptedException) {
+            Thread.currentThread().interrupt()
+            markUploadFailed(entry, recipeId, error, pixmap, texture)
+        } catch (error: java.util.concurrent.CancellationException) {
+            markUploadFailed(entry, recipeId, error, pixmap, texture)
+        } catch (error: com.badlogic.gdx.utils.GdxRuntimeException) {
+            markUploadFailed(entry, recipeId, error, pixmap, texture)
+        } catch (error: IllegalArgumentException) {
+            markUploadFailed(entry, recipeId, error, pixmap, texture)
+        } catch (error: IllegalStateException) {
+            markUploadFailed(entry, recipeId, error, pixmap, texture)
         } finally {
             entry.future = null
             releaseReservation(entry)
@@ -203,6 +208,20 @@ class TextureCache(private val pack: Pack) {
             updateMax(uploadMaxNanos, elapsed)
         }
         return entry.sprite
+    }
+
+    private fun markUploadFailed(
+        entry: Entry,
+        recipeId: String,
+        error: Throwable,
+        pixmap: Pixmap?,
+        texture: Texture?,
+    ) {
+        texture?.dispose()
+        pixmap?.dispose()
+        entry.failed = true
+        failedJobs.incrementAndGet()
+        Gdx.app.error(TAG, "Cannot bake art recipe '$recipeId': ${error.message}")
     }
 
     private fun releaseReservation(entry: Entry) {
@@ -221,25 +240,25 @@ class TextureCache(private val pack: Pack) {
     }
 
     /** Disposes textures and cancels pending work from other scale buckets than the one in use. */
+    private fun releaseOtherBucketEntries(buckets: Array<Entry?>, keepIndex: Int) {
+        buckets.forEachIndexed { index, entry ->
+            if (index != keepIndex && entry != null) {
+                release(entry)
+                buckets[index] = null
+            }
+        }
+    }
+
     fun releaseOtherBuckets(tilePx: Int) {
         val bucket = min(bucketFor(tilePx), bucketCap)
         val bucketIndex = BUCKETS.indexOf(bucket)
-        val recipes = entries.entries.iterator()
-        while (recipes.hasNext()) {
-            val variants = recipes.next().value
-            val variantIterator = variants.entries.iterator()
-            while (variantIterator.hasNext()) {
-                val buckets = variantIterator.next().value
-                for (index in buckets.indices) {
-                    if (index == bucketIndex) continue
-                    val entry = buckets[index] ?: continue
-                    release(entry)
-                    buckets[index] = null
-                }
-                if (buckets.all { it == null }) variantIterator.remove()
-            }
-            if (variants.isEmpty()) recipes.remove()
+        entries.values.asSequence()
+            .flatMap { variants -> variants.values.asSequence() }
+            .forEach { buckets -> releaseOtherBucketEntries(buckets, bucketIndex) }
+        entries.values.forEach { variants ->
+            variants.entries.removeAll { (_, buckets) -> buckets.all { it == null } }
         }
+        entries.entries.removeAll { (_, variants) -> variants.isEmpty() }
     }
 
     private fun release(entry: Entry) {
@@ -252,20 +271,17 @@ class TextureCache(private val pack: Pack) {
 
     /** Resets interval counters and reports the current retained cache footprint. */
     fun takeStats(): TextureCacheStats {
-        var retainedEntries = 0
-        var retainedBytes = 0L
-        for (variants in entries.values) {
-            for (buckets in variants.values) {
-                for (entry in buckets) {
-                    if (entry == null) continue
-                    retainedEntries++
-                    val pixmap = entry.pixmap ?: continue
-                    retainedBytes += pixmap.width.toLong() * pixmap.height.toLong() * 8L
-                }
-            }
+        val retained = entries.values.asSequence()
+            .flatMap { variants -> variants.values.asSequence() }
+            .flatMap { buckets -> buckets.asSequence() }
+            .filterNotNull()
+            .toList()
+        val retainedBytes = retained.sumOf { entry ->
+            val pixmap = entry.pixmap
+            if (pixmap == null) 0L else pixmap.width.toLong() * pixmap.height.toLong() * 8L
         }
         return TextureCacheStats(
-            entries = retainedEntries,
+            entries = retained.size,
             pending = outstanding.get(),
             estimatedBytes = retainedBytes,
             rasterJobs = rasterJobs.getAndSet(0),
