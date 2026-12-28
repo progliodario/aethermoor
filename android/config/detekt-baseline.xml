@@ -5,7 +5,6 @@
     <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$override fun render()</ID>
     <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun draw(world: WorldSim, data: Assets, tilePx: Int)</ID>
     <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun drawAnalyze(world: WorldSim, data: Assets)</ID>
-    <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun drawAtmosphere(world: WorldSim)</ID>
     <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun drawBagAndNotice(world: WorldSim, data: Assets)</ID>
     <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun drawCraft(world: WorldSim, data: Assets)</ID>
     <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun drawJournal(world: WorldSim, data: Assets)</ID>

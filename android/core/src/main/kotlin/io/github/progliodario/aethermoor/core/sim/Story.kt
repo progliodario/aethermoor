@@ -172,6 +172,8 @@ data class NpcDef(
     val route: List<Pair<Float, Float>> = emptyList(),
     /** How it walks between its stops (spec 07, "Travellers walk"); a speed of 0: it does not. */
     val walk: TravellerWalk = TravellerWalk(),
+    /** The vehicle drawn with this traveller (spec 07). */
+    val vehicleArt: String = "",
 )
 
 class StorySetup(
@@ -383,6 +385,7 @@ fun parseStorySetup(element: JsonElement): StorySetup {
                 whenCond = n["when"]?.let { w -> parseCondition(w) },
                 route = (n["route"] as? JsonArray)?.map { stop -> Pair(stop.jsonArray[0].f(), stop.jsonArray[1].f()) } ?: emptyList(),
                 walk = parseTravellerWalk(n["walk"] as? JsonObject),
+                vehicleArt = n["vehicle_art"]?.jsonPrimitive?.content ?: "",
             )
         },
     )

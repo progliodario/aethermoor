@@ -394,7 +394,8 @@ std::optional<WorldParams> parse_world_params(std::string_view json_text, std::s
                               n.at("dy").get<int>(),
                               n.contains("when") ? n.at("when").dump() : std::string(),
                               {},
-                              {}});
+                              {},
+                              n.value("vehicle_art", std::string())});
             if (n.contains("route")) {  // a traveller (spec 07, "Travellers")
                 for (const Json& stop : n.at("route")) {
                     p.npcs.back().route.emplace_back(stop.at(0).get<int>(), stop.at(1).get<int>());

@@ -592,6 +592,11 @@
           "variant": {
             "type": "string"
           },
+          "vehicle_art": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*:[a-z][a-z0-9_]*(/[a-z0-9_]+)+$",
+            "description": "A presentation-only art recipe drawn beside this NPC, such as a traveller's wagon (spec 07)."
+          },
           "dx": {
             "type": "integer"
           },

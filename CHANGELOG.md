@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Added
 
+- **Odo's visible wagon** (spec 07): the generated prop travels beside Odo on desktop and Android. The optional `vehicle_art` field
+  is presentation only and does not change routes, positions, collision or saved state.
 - **Faster texture-cache lookups** (spec 13): Desktop and Android use structured recipe, variant and size-bucket keys instead of
   building a joined string for every lookup. The two clients test that all dimensions stay distinct and print a five-run lookup
   benchmark alongside the existing performance measurements.
@@ -29,6 +31,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Changed
 
+- **Smaller Android weather renderer**: split atmosphere grading, precipitation, fog and lightning into focused drawing functions,
+  removing one old Detekt complexity finding.
 - **Simpler Android combat flow**: split hit targeting and kill-drop resolution into small helpers, preserving the existing combat
   and loot order while removing four old Detekt findings across the two methods from the baseline.
 

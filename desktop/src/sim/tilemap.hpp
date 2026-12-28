@@ -46,6 +46,7 @@ struct NpcPoint {
     std::string when;  // a resident (spec 07, "Residents"): the JSON of its condition; empty: always there
     std::vector<std::pair<float, float>> route;  // a traveller (spec 07, "Travellers"): its stops in tiles
     TravellerWalk walk;                          // and how it walks between them (spec 07, "Travellers walk")
+    std::string vehicle_art;                     // the vehicle drawn with this traveller (spec 07)
 };
 
 struct TileMap {

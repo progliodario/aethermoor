@@ -339,6 +339,9 @@ generated quest (see "Guild") appears like any other. With no quest it shows the
 The dialogue box shows the speaker (`speaker.<key>` text), the text and the visible choices. The quest tracker shows the quest name, the
 stage journal text and kill/collect progress as `current/total`.
 
+A traveller may name a prop in `vehicle_art`. The clients draw that prop beside the traveller, on the side behind its facing direction.
+This is presentation only: it does not change the traveller's route, position, collision, or saved state.
+
 ## Places
 
 Every quest stage sends the player somewhere. This is not a rule of the simulation (nothing here changes the state or the vectors): it is how the clients guide, and both find the place the same way,

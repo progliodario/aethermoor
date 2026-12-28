@@ -4545,8 +4545,14 @@ void render(SDL_Renderer* renderer, aether::TextureCache& cache, const Assets& a
         } else if (item.kind == 3) {
             const float fx = (item.npc->x - cam.x) * tile;
             const float fy = (item.npc->y - cam.y) * tile;
-            draw_character(renderer, cache, assets, false, sim.player().position.x < item.npc->x,
-                           static_cast<int>(now_ms / 16), false, item.npc->variant, fx, fy, k, tile_px);
+            const bool faces_left = sim.player().position.x < item.npc->x;
+            if (!item.npc->vehicle_art.empty()) {
+                if (const aether::Sprite* wagon = cache.get(item.npc->vehicle_art, tile_px)) {
+                    draw_sprite(renderer, *wagon, fx + (faces_left ? 0.8F : -0.8F) * tile, fy, k);
+                }
+            }
+            draw_character(renderer, cache, assets, false, faces_left, static_cast<int>(now_ms / 16), false,
+                           item.npc->variant, fx, fy, k, tile_px);
         } else if (item.kind == 1) {
             draw_enemy(renderer, cache, *item.enemy, (item.enemy->position.x - cam.x) * tile,
                        (item.enemy->position.y - cam.y) * tile, k, tile_px, now_ms, sim.player().position.x);

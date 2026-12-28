@@ -773,8 +773,8 @@ GeneratedWorld generate_world(std::uint64_t seed, const WorldParams& p) {
     world.spawn_x256 = cx * 256 + 128;
     world.spawn_y256 = cy * 256 + 128;
     for (const WorldNpc& npc : p.npcs) {
-        world.npcs.push_back(
-            {npc.key, npc.dialogue, npc.variant, (cx + npc.dx) * 256 + 128, (cy + npc.dy) * 256 + 128});
+        world.npcs.push_back({npc.key, npc.dialogue, npc.variant, (cx + npc.dx) * 256 + 128, (cy + npc.dy) * 256 + 128,
+                              npc.vehicle_art});
     }
     return world;
 }

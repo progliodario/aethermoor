@@ -1128,6 +1128,30 @@ def dungeon_core() -> Recipe:
     return r
 
 
+def odo_wagon() -> Recipe:
+    """The covered wagon that follows Odo between the outposts (spec 07, "The caravan wagon")."""
+    r = prop("odo_wagon", 74, 46, (37, 41), {"wood": "#8A5732", "cloth": "#C48A42", "iron": "#56505A"})
+    r.shadow(37, 40, 31, 4.2, 0.3)
+    for x in (19, 55):
+        r.ellipse(x, 34, 8.5, 7.8, "#302522", stroke=INK, width=0.55)
+        r.ellipse(x, 34, 5.2, 4.7, "$p.wood", stroke="#3A2820", width=0.45)
+        r.ellipse(x, 34, 1.4, 1.4, "$p.iron", stroke=INK, width=0.3)
+        for spoke in (-1, 0, 1):
+            r.path(f"M {x + spoke * 3.2:.1f} 30 L {x + spoke * 3.2:.1f} 38", None, stroke="#4A3024", width=0.5)
+    r.path("M 8 25 L 66 25 L 63 31 L 11 31 Z", "$p.wood", stroke=INK, width=0.55)
+    r.rect(10, 23, 54, 2.4, "#B47A40", stroke=INK, width=0.4)
+    r.path("M 13 22 L 15 10 Q 17 5 23 5 L 50 5 Q 57 7 60 15 L 62 22 Z",
+           linear(14, 6, 60, 6, (0, "#D6A85C"), (0.55, "$p.cloth"), (1, "#96602F")), stroke=INK, width=0.65)
+    r.path("M 15 17 Q 20 19 25 17 Q 30 15 35 17 Q 40 19 45 17 Q 51 15 58 17", None, stroke="#E2B96E", width=0.55, alpha=0.85)
+    r.path("M 16 22 L 17 14 M 59 22 L 58 15", None, stroke="#704526", width=0.55)
+    r.rect(23, 19, 10, 4, "$p.wood", stroke=INK, width=0.35)
+    r.rect(35, 18, 12, 5, "#A86A38", stroke=INK, width=0.35)
+    r.path("M 24 19 L 32 19 M 36 18 L 46 18", None, stroke="#D8A06A", width=0.35, alpha=0.75)
+    r.path("M 6 24 L 2 21 L 1 22 L 7 27", "$p.wood", stroke=INK, width=0.45)
+    r.lit("M 18 8 Q 26 3 35 4", 0.4, "#FFF0C8")
+    return r
+
+
 def build_props() -> list[Recipe]:
     props = [tree_oak(), pine(), dead_tree(), bush(), rock(), cactus(), campfire(), crate(), barrel(), bones(), lamp(), signpost(),
              statue(), tent(), banner(), well(), threshold_stone(), stall(), haybale(), anvil(), reeds(), mushrooms(),
@@ -1136,7 +1160,7 @@ def build_props() -> list[Recipe]:
              garden_bench(), scarecrow(), archery_target(), stone_lantern(),
              room_spot("workshop", "#9A7A58", "#5E4630", "#D8C0A0", 981), room_spot("study", "#4A6A9A", "#2A3E62", "#C8D4E8", 982),
              room_spot("greenhouse", "#C8B070", "#7A6A3A", "#F0E4B8", 983), grindstone(), writing_desk(), planter(),
-             trap_spikes(), trap_tar(), dungeon_core()]
+             trap_spikes(), trap_tar(), dungeon_core(), odo_wagon()]
     sway = {"tree_oak": 1.8, "pine": 1.1, "dead_tree": 0.5, "bush": 0.7, "reeds": 1.4, "banner": 0.5, "campfire": 0.6, "flowers": 0.9, "fern": 0.8, "dry_shrub": 0.6}  # what the wind moves
     for r in props:
         r.sway = sway.get(r.id.rsplit("/", 1)[1], 0.0)
