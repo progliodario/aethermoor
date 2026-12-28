@@ -27,6 +27,7 @@
 #include "core/rules.hpp"
 #include "core/version.hpp"
 #include "data/crash_log.hpp"
+#include "data/diagnostic_log.hpp"
 #include "data/pack.hpp"
 #include "data/protagonist.hpp"
 #include "sim/combat_loader.hpp"
@@ -5451,6 +5452,10 @@ int run_game(int argc, char** argv) {
             }
 
             bool running = true;
+            aether::DiagnosticLog diagnostics(save_dir().parent_path() / "diagnostics.log");
+            diagnostics.event(
+                "startup", "world_ready",
+                "map=" + g_map_name + " chunks=" + std::to_string(sim.chunks() ? sim.chunks()->loaded() : 0));
             bool debug = false;
             int frames = 0;
             bool captured_choice = false;
@@ -5459,8 +5464,16 @@ int run_game(int argc, char** argv) {
             double accumulator = 0.0;
             double fps = 0.0;
             Uint64 last = SDL_GetTicksNS();
+            Uint64 diagnostic_window = last;
+            Uint64 diagnostic_max_frame = 0;
+            Uint64 diagnostic_tick_total = 0;
+            Uint64 diagnostic_tick_max = 0;
+            int diagnostic_frames = 0;
+            int diagnostic_slow_frames = 0;
+            int diagnostic_ticks = 0;
             while (running) {
                 const Uint64 now = SDL_GetTicksNS();
+                const Uint64 frame_started = now;
                 const double frame_seconds = std::min(static_cast<double>(now - last) / 1.0e9, kMaxFrameSeconds);
                 last = now;
                 if (frame_seconds > 0.0) {
@@ -5798,7 +5811,12 @@ int run_game(int argc, char** argv) {
                     accumulator += frame_seconds;
                     int ticks = 0;
                     while (accumulator >= static_cast<double>(aether::kTickDt) && ticks < kMaxTicksPerFrame) {
+                        const Uint64 tick_started = SDL_GetTicksNS();
                         sim.tick(input.x, input.y, input.attack, input.dodge, input.strike, input.parry);
+                        const Uint64 tick_elapsed = SDL_GetTicksNS() - tick_started;
+                        diagnostic_tick_total += tick_elapsed;
+                        diagnostic_tick_max = std::max(diagnostic_tick_max, tick_elapsed);
+                        ++diagnostic_ticks;
                         accumulator -= static_cast<double>(aether::kTickDt);
                         ++ticks;
                     }
@@ -6043,6 +6061,31 @@ int run_game(int argc, char** argv) {
                     }
                 }
                 render(renderer, cache, assets, sim, ui, floating, tile_px, density, debug, fps, capture);
+                const Uint64 frame_elapsed = SDL_GetTicksNS() - frame_started;
+                diagnostic_max_frame = std::max(diagnostic_max_frame, frame_elapsed);
+                if (frame_elapsed >= 33'000'000) ++diagnostic_slow_frames;
+                ++diagnostic_frames;
+                if (frame_elapsed >= 100'000'000) {
+                    diagnostics.event("frame", "slow",
+                                      "ms=" + std::to_string(frame_elapsed / 1'000'000) +
+                                          " chunks=" + std::to_string(sim.chunks() ? sim.chunks()->loaded() : 0) +
+                                          " cache=" + std::to_string(cache.size()));
+                }
+                if (frame_elapsed >= 5'000'000'000ULL || now - diagnostic_window >= 5'000'000'000ULL) {
+                    diagnostics.event(
+                        "frame", "summary",
+                        "frames=" + std::to_string(diagnostic_frames) +
+                            " slow33=" + std::to_string(diagnostic_slow_frames) +
+                            " max_ms=" + std::to_string(diagnostic_max_frame / 1'000'000) +
+                            " ticks=" + std::to_string(diagnostic_ticks) + " tick_avg_us=" +
+                            std::to_string(diagnostic_ticks ? diagnostic_tick_total / diagnostic_ticks / 1000 : 0) +
+                            " tick_max_ms=" + std::to_string(diagnostic_tick_max / 1'000'000) +
+                            " enemies=" + std::to_string(sim.enemies().size()) +
+                            " chunks=" + std::to_string(sim.chunks() ? sim.chunks()->loaded() : 0));
+                    diagnostic_frames = diagnostic_slow_frames = diagnostic_ticks = 0;
+                    diagnostic_tick_total = diagnostic_tick_max = diagnostic_max_frame = 0;
+                    diagnostic_window = SDL_GetTicksNS();
+                }
 
                 if (smoke_test && ++frames >= kSmokeTestFrames) {
                     running = false;

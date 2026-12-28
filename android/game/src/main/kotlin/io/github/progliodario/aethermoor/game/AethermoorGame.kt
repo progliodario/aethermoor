@@ -12,6 +12,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import io.github.progliodario.aethermoor.core.CrashLog
 import io.github.progliodario.aethermoor.core.CreditLine
+import io.github.progliodario.aethermoor.core.DiagnosticLog
 import io.github.progliodario.aethermoor.core.GameInfo
 import io.github.progliodario.aethermoor.core.HintDef
 import io.github.progliodario.aethermoor.core.MAP_CELL
@@ -99,6 +100,13 @@ import kotlin.math.sin
 class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     /** The last notices, for the crash log (spec 12, "The crash log"). */
     private val crashLog = CrashLog()
+    private lateinit var diagnostics: DiagnosticLog
+    private var diagnosticFrames = 0
+    private var diagnosticSlowFrames = 0
+    private var diagnosticMaxFrameNanos = 0L
+    private var diagnosticTicks = 0
+    private var diagnosticTickNanos = 0L
+    private var diagnosticMaxTickNanos = 0L
 
     private class Assets(
         val pack: Pack,
@@ -257,6 +265,8 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     private var titlePendingRebirth = -1
 
     override fun create() {
+        diagnostics = DiagnosticLog(Gdx.files.local("diagnostics.log").file(), info.version)
+        diagnostics.event("startup", "begin", "platform" to Gdx.app.type, "density" to Gdx.graphics.density)
         batch = SpriteBatch()
         shapes = ShapeRenderer()
         font = BitmapFont(true) // flipped: the projection has y pointing down
@@ -264,7 +274,9 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         camera = OrthographicCamera()
         language = savedLanguage() ?: if (Locale.getDefault().language == "it") "it" else "en"
 
+        val loadStarted = System.nanoTime()
         val loaded = loadAssets() ?: return
+        diagnostics.timing("startup", "load_assets", System.nanoTime() - loadStarted)
         assets = loaded
         cache = TextureCache(loaded.pack)
         sound.open(loaded.pack)
@@ -345,6 +357,8 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     /** Builds the world of a game (spec 12, "Slots") and continues its autosave. */
     private fun startGame(slot: Int) {
+        val startNanos = System.nanoTime()
+        diagnostics.event("game", "start_begin", "slot" to slot)
         val loaded = assets ?: return
         currentSlot = slot
         protagonistId = keptProtagonist(slot) ?: PROTAGONIST_ID
@@ -365,6 +379,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         world.chunks?.startPrefetch() // the chunks ahead of the player on a thread (spec 09, "Streaming")
         sim = world
         loadAutosave(world, loaded.pack)
+        diagnostics.timing("game", "start_complete", System.nanoTime() - startNanos)
     }
 
     /** The seed of the last session of this game on the generated world (so the same world comes back), else a new one. */
@@ -1003,6 +1018,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     }
 
     override fun render() {
+        val frameStarted = System.nanoTime()
         Gdx.gl.glClearColor(0.043f, 0.122f, 0.227f, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
         val world = sim
@@ -1052,7 +1068,12 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             accumulator += min(Gdx.graphics.deltaTime, MAX_FRAME_SECONDS)
             var ticks = 0
             while (accumulator >= TICK_DT && ticks < MAX_TICKS_PER_FRAME) {
+                val tickStarted = System.nanoTime()
                 world.tick(frame.x, frame.y, frame.attack, frame.dodge, frame.strike, frame.parry)
+                val tickNanos = System.nanoTime() - tickStarted
+                diagnosticTickNanos += tickNanos
+                diagnosticTicks++
+                if (tickNanos > diagnosticMaxTickNanos) diagnosticMaxTickNanos = tickNanos
                 accumulator -= TICK_DT
                 ticks++
             }
@@ -1105,6 +1126,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         cache.setBudget(if (warmFrames > 0) -1 else 8)
         if (warmFrames > 0) warmFrames--
         draw(world, data, tilePx)
+        recordFrameDiagnostics(world, System.nanoTime() - frameStarted)
     }
 
     /** The sounds: a snapshot of the game for the director (spec 14, "What plays when"). */
@@ -1322,6 +1344,32 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         drawGuardianBar(world, data)
         drawStick()
         drawSettings(world, data)
+    }
+
+    private fun recordFrameDiagnostics(world: WorldSim, frameNanos: Long) {
+        diagnosticFrames++
+        if (frameNanos > diagnosticMaxFrameNanos) diagnosticMaxFrameNanos = frameNanos
+        if (frameNanos >= 33_000_000L) diagnosticSlowFrames++
+        if (diagnosticFrames >= 300) {
+            diagnostics.event(
+                "frame",
+                "summary",
+                "frames" to diagnosticFrames,
+                "slow_over_33ms" to diagnosticSlowFrames,
+                "max_ms" to "%.2f".format(java.util.Locale.ROOT, diagnosticMaxFrameNanos / 1_000_000.0),
+                "fps" to Gdx.graphics.framesPerSecond, "loaded_chunks" to (world.chunks?.loaded ?: 0),
+                "enemies" to world.enemies.size, "ticks" to diagnosticTicks,
+                "tick_avg_ms" to if (diagnosticTicks == 0) 0 else "%.3f".format(java.util.Locale.ROOT, diagnosticTickNanos / diagnosticTicks / 1_000_000.0),
+                "tick_max_ms" to "%.3f".format(java.util.Locale.ROOT, diagnosticMaxTickNanos / 1_000_000.0),
+            )
+            diagnostics.flush()
+            diagnosticFrames = 0
+            diagnosticSlowFrames = 0
+            diagnosticMaxFrameNanos = 0
+            diagnosticTicks = 0
+            diagnosticTickNanos = 0
+            diagnosticMaxTickNanos = 0
+        }
     }
 
     /** The rows of the options of the last frame: the touches act on what was shown. */
@@ -5091,6 +5139,10 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     }
 
     override fun dispose() {
+        if (::diagnostics.isInitialized) {
+            diagnostics.event("lifecycle", "dispose")
+            diagnostics.close()
+        }
         batch.dispose()
         shapes.dispose()
         packFont?.dispose() ?: font.dispose()
