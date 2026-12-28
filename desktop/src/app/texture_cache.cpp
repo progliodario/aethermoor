@@ -1,6 +1,7 @@
 #include "app/texture_cache.hpp"
 
 #include <array>
+#include <utility>
 
 #include "vector/raster.hpp"
 #include "vector/recipe.hpp"
@@ -34,7 +35,7 @@ int TextureCache::bucket_for(int tile_px) {
 
 const Sprite* TextureCache::get(const std::string& recipe_id, int tile_px, std::string_view variant) {
     const int bucket = capped_bucket(tile_px);
-    const std::string key = recipe_id + "|" + std::string(variant) + "|" + std::to_string(bucket);
+    const TextureCacheKeyView key{recipe_id, variant, bucket};
     const auto found = m_entries_.find(key);
     if (found != m_entries_.end()) {
         return found->second.failed ? nullptr : &found->second.sprite;
@@ -79,8 +80,9 @@ const Sprite* TextureCache::get(const std::string& recipe_id, int tile_px, std::
         SDL_Log("Cannot bake art recipe '%s' %s", recipe_id.c_str(), error.c_str());
     }
     m_spent_ns_ += static_cast<Sint64>(SDL_GetTicksNS() - bake_start);
-    const auto inserted = m_entries_.emplace(key, entry);
-    return entry.failed ? nullptr : &inserted.first->second.sprite;
+    const auto inserted =
+        m_entries_.emplace(TextureCacheKey{recipe_id, std::string(variant), bucket}, std::move(entry));
+    return inserted.first->second.failed ? nullptr : &inserted.first->second.sprite;
 }
 
 void TextureCache::release_other_buckets(int tile_px) {

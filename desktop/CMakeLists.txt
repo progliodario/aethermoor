@@ -102,6 +102,7 @@ add_executable(aether_tests
   tests/combat_test.cpp
   tests/crash_log_test.cpp
   tests/performance_test.cpp)
+target_sources(aether_tests PRIVATE tests/texture_cache_key_test.cpp)
 target_link_libraries(aether_tests PRIVATE aether_core aether_data aether_vector aether_audio aether_sim
                                            nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
 target_compile_definitions(aether_tests PRIVATE AETHER_REPO_ROOT="${AETHER_REPO_ROOT}")

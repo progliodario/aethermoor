@@ -8,6 +8,7 @@ import io.github.progliodario.aethermoor.core.sim.loadCombatSetup
 import io.github.progliodario.aethermoor.core.sim.makeStreamMap
 import io.github.progliodario.aethermoor.core.sim.parseTileset
 import io.github.progliodario.aethermoor.core.vector.QUALITY_LEVELS
+import io.github.progliodario.aethermoor.core.vector.TextureCacheKey
 import io.github.progliodario.aethermoor.core.vector.parseRecipe
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -33,6 +34,7 @@ class PerformanceTest {
         val indexedPackMs = indexedSamples.sorted()[PACK_LOAD_SAMPLES / 2]
         val scanPackMs = scanSamples.sorted()[PACK_LOAD_SAMPLES / 2]
         assertTrue(indexedPackMs < scanPackMs, "indexed pack load $indexedPackMs ms is not faster than scan $scanPackMs ms")
+        val (structuredKeyMs, legacyKeyMs) = measureTextureCacheKeys()
         val pack = loadBasePack(repoRoot)
         val params = loadWorldParams(pack, "base:world/overworld").getOrThrow()
         val tileset = parseTileset(requireNotNull(pack.readDocument("base:tileset/overworld"))).getOrThrow()
@@ -53,10 +55,14 @@ class PerformanceTest {
         repeat(TICKS) { sim.tick(1f, 0f, false) }
         val tickMs = (System.nanoTime() - tickStart) / 1e6 / TICKS
 
-        val line = "jvm: pack %.3f ms indexed / %.3f ms scan (median %d), %.3f ms a chunk (%d chunks), %.3f ms a tick (%d ticks walking)".format(
+        val line = "jvm: pack %.3f ms indexed / %.3f ms scan (median %d), cache keys %.3f ms structured / %.3f ms string (%d lookups, median %d), %.3f ms a chunk (%d chunks), %.3f ms a tick (%d ticks walking)".format(
             indexedPackMs,
             scanPackMs,
             PACK_LOAD_SAMPLES,
+            structuredKeyMs,
+            legacyKeyMs,
+            CACHE_KEY_LOOKUPS,
+            CACHE_KEY_SAMPLES,
             chunkMs,
             WINDOWS * CHUNKS_PER_WINDOW,
             tickMs,
@@ -139,6 +145,37 @@ class PerformanceTest {
         elapsed
     }
 
+    private fun measureTextureCacheKeys(): Pair<Double, Double> {
+        val recipes = List(256) { "base:art/recipe-$it" }
+        val variants = List(256) { if (it % 2 == 0) "" else "winter" }
+        val legacy = recipes.indices.associate { recipes[it] + "|" + variants[it] + "|128" to it }
+        val structured = recipes.indices.associate { TextureCacheKey(recipes[it], variants[it], 128) to it }
+        var sink = 0
+        val legacySamples = ArrayList<Double>()
+        val structuredSamples = ArrayList<Double>()
+        repeat(CACHE_KEY_LOOKUPS) { i ->
+            val index = i % recipes.size
+            sink += legacy.getValue(recipes[index] + "|" + variants[index] + "|128")
+            sink += structured.getValue(TextureCacheKey(recipes[index], variants[index], 128))
+        }
+        repeat(CACHE_KEY_SAMPLES) {
+            var start = System.nanoTime()
+            repeat(CACHE_KEY_LOOKUPS) { i ->
+                val index = i % recipes.size
+                sink += legacy.getValue(recipes[index] + "|" + variants[index] + "|128")
+            }
+            legacySamples += (System.nanoTime() - start) / 1e6
+            start = System.nanoTime()
+            repeat(CACHE_KEY_LOOKUPS) { i ->
+                val index = i % recipes.size
+                sink += structured.getValue(TextureCacheKey(recipes[index], variants[index], 128))
+            }
+            structuredSamples += (System.nanoTime() - start) / 1e6
+        }
+        check(sink >= 0)
+        return structuredSamples.sorted()[CACHE_KEY_SAMPLES / 2] to legacySamples.sorted()[CACHE_KEY_SAMPLES / 2]
+    }
+
     private class WithoutDocumentIndex(private val delegate: PackSource) : PackSource {
         override fun listJson(dir: String): List<String> = delegate.listJson(dir)
 
@@ -153,6 +190,8 @@ class PerformanceTest {
         const val WARM_UP_TICKS = 120
         const val TICKS = 600
         const val PACK_LOAD_SAMPLES = 5
+        const val CACHE_KEY_SAMPLES = 5
+        const val CACHE_KEY_LOOKUPS = 200_000
 
         /** Wide budgets (docs/design/performance.md): a frame of 60 Hz is 16.7 ms. */
         const val CHUNK_BUDGET_MS = 25.0

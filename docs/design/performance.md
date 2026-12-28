@@ -14,6 +14,7 @@ their speed changes from run to run, so a budget is tens of times the time measu
 | What | How it is measured | Budget |
 |---|---|---|
 | Loading the base pack | Median of five complete loads, once through the generated document index and once through the compatible document scan on the same JSON files | The indexed load must be faster; both times are printed by the desktop and Android CI performance tests |
+| Looking up a baked texture | Median of five runs of 200,000 lookups in a 256-entry cache, comparing the former concatenated string identity with the structured recipe, variant and bucket identity | Informational; printed by the desktop and Android CI performance tests |
 | Generating a chunk of the world (spec 09) | 300 chunks generated anew, in windows of 5 x 5 chunks far from each other, after 100 chunks to warm up | 25 ms a chunk |
 | A tick of the simulation (spec 03) | 600 ticks of Ren walking east through the streamed world (seed 42), after 120 ticks to warm up | 4 ms a tick |
 | The textures of a level of quality (spec 13, "Quality") | every recipe of the art of the pack baked once at the largest bucket of the level, four bytes a pixel | low 32 MiB, normal 128 MiB, high 512 MiB |
@@ -23,7 +24,8 @@ The tests are `desktop/tests/performance_test.cpp` (Catch2, run by `ctest` with 
 checked in the reference (`tools/tests/test_content.py`). Each writes a line of numbers to `performance.txt` in the folder of its build,
 and the CI prints it in the step "The numbers of the performance test" of `ci-desktop` and `ci-android`.
 
-The pack measurement compares the generated index with the legacy scan in the same run. Both paths load the same localization and
+The cache-key measurement isolates map lookup and key construction from rasterization and GPU upload; it is a comparison of the two
+client implementations, not a frame-time estimate. The pack measurement compares the generated index with the legacy scan in the same run. Both paths load the same localization and
 numeric tables and produce the same document map; the scan path exists for older and third-party packs. The reported medians provide a
 direct comparison without treating software-rendered emulator frame times as phone performance.
 

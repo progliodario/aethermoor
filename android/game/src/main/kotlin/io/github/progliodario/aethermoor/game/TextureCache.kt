@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.graphics.glutils.PixmapTextureData
 import io.github.progliodario.aethermoor.core.Pack
+import io.github.progliodario.aethermoor.core.vector.TextureCacheKey
 import io.github.progliodario.aethermoor.core.vector.parseRecipe
 import io.github.progliodario.aethermoor.core.vector.rasterize
 import kotlin.math.min
@@ -30,7 +31,7 @@ class Sprite(
 class TextureCache(private val pack: Pack) {
     private class Entry(val bucket: Int, val sprite: Sprite?, val texture: Texture?, val pixmap: Pixmap?)
 
-    private val entries = HashMap<String, Entry>()
+    private val entries = HashMap<TextureCacheKey, Entry>()
 
     val size: Int get() = entries.size
 
@@ -52,7 +53,7 @@ class TextureCache(private val pack: Pack) {
 
     fun get(recipeId: String, tilePx: Int, variant: String? = null): Sprite? {
         val bucket = min(bucketFor(tilePx), bucketCap)
-        val key = "$recipeId|${variant ?: ""}|$bucket"
+        val key = TextureCacheKey(recipeId, variant.orEmpty(), bucket)
         entries[key]?.let { return it.sprite }
         if (budgetNanos >= 0 && spentNanos > budgetNanos) return null // not this frame: the picture appears in one of the next
         val bakeStart = System.nanoTime()
