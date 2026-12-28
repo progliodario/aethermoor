@@ -77,8 +77,14 @@ class ChunkStore(val params: WorldParams, val seed: ULong, private val tileset: 
      * takes a chunk from it when it is ready and generates it at once when it is not: the chunks the simulation sees, and the tick in
      * which it sees them, are the same with or without the thread. The thread only runs [generateChunk], which shares nothing.
      */
+    private var centerX: Int? = null
+    private var centerY: Int? = null
+
     fun startPrefetch() {
         prefetching = true
+        val cx = centerX
+        val cy = centerY
+        if (cx != null && cy != null) askRing(cx, cy)
     }
 
     /** Waits until the thread has generated every chunk asked of it (for the tests). */
@@ -137,6 +143,8 @@ class ChunkStore(val params: WorldParams, val seed: ULong, private val tileset: 
             for (i in cx - ACTIVE_RADIUS..cx + ACTIVE_RADIUS) load(i, j)
         }
         chunks.values.removeAll { max(abs(it.cx - cx), abs(it.cy - cy)) > KEEP_RADIUS }
+        centerX = cx
+        centerY = cy
         askRing(cx, cy)
     }
 

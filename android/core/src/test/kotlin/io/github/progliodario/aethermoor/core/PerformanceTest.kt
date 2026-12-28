@@ -101,6 +101,22 @@ class PerformanceTest {
      * with the thread and one without walk the same way, and every chunk of every window is the same.
      */
     @Test
+    fun startingPrefetchAfterTheInitialWindowPreparesTheFirstBorder() {
+        val pack = loadBasePack(repoRoot)
+        val params = loadWorldParams(pack, "base:world/overworld").getOrThrow()
+        val tileset = parseTileset(requireNotNull(pack.readDocument("base:tileset/overworld"))).getOrThrow()
+        val store = ChunkStore(params, 42uL, tileset)
+
+        // WorldSim builds its first active window before the Android launcher starts prefetch.
+        store.keepAround(250, 250)
+        store.startPrefetch()
+        store.awaitPrefetched()
+        store.keepAround(251, 250)
+
+        assertTrue(store.prefetchedTaken >= 5, "the first neighbouring window was generated synchronously")
+    }
+
+    @Test
     fun theChunksMadeAheadOnAThreadAreTheChunksMadeAtOnce() {
         val pack = loadBasePack(repoRoot)
         val params = loadWorldParams(pack, "base:world/overworld").getOrThrow()

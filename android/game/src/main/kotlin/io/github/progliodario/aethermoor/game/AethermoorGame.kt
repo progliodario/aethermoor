@@ -404,11 +404,11 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val worldStarted = System.nanoTime()
         val world = WorldSim(loaded.map, loaded.tileset, 0f, combat, StreamConfig(loaded.worldParams, seed))
         diagnostics.timing("game", "build_world", System.nanoTime() - worldStarted, thresholdMillis = 8)
-        world.chunks?.startPrefetch() // the chunks ahead of the player on a thread (spec 09, "Streaming")
         sim = world
         val restoreStarted = System.nanoTime()
         loadAutosave(world, loaded.pack)
         diagnostics.timing("game", "restore_save", System.nanoTime() - restoreStarted, thresholdMillis = 8)
+        world.chunks?.startPrefetch() // prepare the ring around the restored position, not the unused spawn
         diagnostics.timing("game", "start_complete", System.nanoTime() - startNanos)
     }
 
