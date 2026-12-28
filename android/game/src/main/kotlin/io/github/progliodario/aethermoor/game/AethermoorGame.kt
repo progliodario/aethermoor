@@ -656,7 +656,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                     profileTemp.moveTo(profileTarget)
                 } catch (error: com.badlogic.gdx.utils.GdxRuntimeException) {
                     diagnostics.event("save", "profile_write_failed", "reason" to (error.message ?: error.javaClass.simpleName))
-                } catch (error: kotlinx.serialization.SerializationException) {
+                } catch (error: IllegalArgumentException) {
                     diagnostics.event("save", "profile_write_failed", "reason" to (error.message ?: error.javaClass.simpleName))
                 }
                 try {
@@ -664,7 +664,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                     saveTemp.moveTo(saveTarget)
                 } catch (error: com.badlogic.gdx.utils.GdxRuntimeException) {
                     diagnostics.event("save", "write_failed", "reason" to (error.message ?: error.javaClass.simpleName))
-                } catch (error: kotlinx.serialization.SerializationException) {
+                } catch (error: IllegalArgumentException) {
                     diagnostics.event("save", "write_failed", "reason" to (error.message ?: error.javaClass.simpleName))
                 }
             } finally {
