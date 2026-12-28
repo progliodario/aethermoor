@@ -20,6 +20,7 @@ class DiagnosticLog(
             priority = Thread.MIN_PRIORITY
         }
     }
+
     @Volatile private var closed = false
 
     init {
