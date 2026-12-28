@@ -58,7 +58,7 @@ aether_target_options(aether_core)
 
 # Content packs: JSON loading. Still headless.
 add_library(aether_data STATIC src/data/pack.cpp src/data/protagonist.cpp src/data/world_data.cpp src/data/lights.cpp src/data/font.cpp src/data/hints.cpp
-  src/data/crash_log.cpp)
+  src/data/crash_log.cpp src/data/diagnostic_log.cpp)
 target_link_libraries(aether_data PUBLIC aether_core PRIVATE nlohmann_json::nlohmann_json)
 aether_target_options(aether_data)
 

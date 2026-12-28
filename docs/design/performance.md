@@ -79,6 +79,17 @@ The CI cannot measure a phone. The owner writes down, with the [release checklis
 a second on a phone in three places: the start in Fenwick, a village of the world, a fight with many creatures; and the quality of the
 graphics that was used. The numbers go in the table below.
 
+## Diagnostic logs
+
+Both clients write a private local `diagnostics.log` beside their save data. Writes are asynchronous, capped at 2 MiB, and rotate to
+`diagnostics.previous.log`; no log data is uploaded. Android emits startup and game-start timings plus five-second summaries of frame
+and simulation-tick time, slow frames, loaded chunks and enemy count. Desktop emits the same runtime summaries and individual frames
+over 100 ms. The existing `crash.txt` remains the crash report; it is separate from the performance trace.
+
+To capture a useful trace, start the game, load a save, reproduce one stall or slow area for at least 30 seconds, then exit normally.
+Keep both diagnostics files and `crash.txt` if one exists. Include device model, OS version, selected graphics quality, save slot, and
+what action caused the stall. Redact save contents before sharing; diagnostics contain timings and counts, not player names or save data.
+
 | Date | Phone | Android | Quality | Fenwick | A village | A big fight |
 |---|---|---|---|---|---|---|
 | (none yet) | | | | | | |
