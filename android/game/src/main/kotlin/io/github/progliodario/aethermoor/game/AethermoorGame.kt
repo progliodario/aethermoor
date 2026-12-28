@@ -16,8 +16,8 @@ import io.github.progliodario.aethermoor.core.GameInfo
 import io.github.progliodario.aethermoor.core.HintDef
 import io.github.progliodario.aethermoor.core.MAP_CELL
 import io.github.progliodario.aethermoor.core.Pack
-import io.github.progliodario.aethermoor.core.TouchLayout
 import io.github.progliodario.aethermoor.core.TimeSample
+import io.github.progliodario.aethermoor.core.TouchLayout
 import io.github.progliodario.aethermoor.core.WorldParams
 import io.github.progliodario.aethermoor.core.audio.MusicContext
 import io.github.progliodario.aethermoor.core.audio.MusicDirector
@@ -1821,13 +1821,13 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         val grade = grading ?: io.github.progliodario.aethermoor.core.Grading()
-        drawWorldGrade(time, grade, w, h)
+        drawWorldGrade(world, time, grade, w, h)
         drawPrecipitation(world, time, grade, w, h)
         drawFog(time, w, h)
         drawLightning(world, time, w, h)
     }
 
-    private fun drawWorldGrade(time: TimeSample, grade: io.github.progliodario.aethermoor.core.Grading, w: Float, h: Float) {
+    private fun drawWorldGrade(world: WorldSim, time: TimeSample, grade: io.github.progliodario.aethermoor.core.Grading, w: Float, h: Float) {
         val dark = 1000 - time.effectiveLightPm
         // The colour of the hour (spec 08): the world is multiplied by the blue of the night, then by the warm light
         // of dawn and dusk, so that colours keep their hue instead of going grey.
