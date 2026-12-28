@@ -218,7 +218,9 @@ private fun safeDocumentPath(path: String): Boolean {
         '\\' in path ||
         ':' in path ||
         !path.endsWith(".json")
-    ) return false
+    ) {
+        return false
+    }
     val parts = path.split('/')
     return parts.none { it.isEmpty() || it == "." || it == ".." } &&
         !path.startsWith("i18n/") &&
