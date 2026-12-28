@@ -45,10 +45,8 @@
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$fun useAbility(kind: String): Boolean</ID>
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$fun useItem(itemId: String): Boolean</ID>
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun behaveEnemy(enemy: Enemy)</ID>
-    <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun doHits()</ID>
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun hurtPlayer(enemy: Enemy)</ID>
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun lightning()</ID>
-    <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun onKill(enemy: Enemy)</ID>
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun recomputeDerived()</ID>
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun updateCompanion()</ID>
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun updateFriend()</ID>
@@ -70,8 +68,6 @@
     <ID>NestedBlockDepth:Raster.kt$private fun coverage(polys: List&lt;List&lt;Pt&gt;&gt;, mask: Mask)</ID>
     <ID>NestedBlockDepth:Raster.kt$private fun parsePath(d: String, scale: Float): List&lt;Subpath&gt;</ID>
     <ID>NestedBlockDepth:Synth.kt$fun synthesize(recipe: SfxRecipe): ShortArray</ID>
-    <ID>NestedBlockDepth:World.kt$WorldSim$private fun doHits()</ID>
-    <ID>NestedBlockDepth:World.kt$WorldSim$private fun onKill(enemy: Enemy)</ID>
     <ID>NestedBlockDepth:WorldGenTest.kt$WorldGenTest$@Test fun chunkWindowSuite()</ID>
     <ID>NestedBlockDepth:WorldGenTest.kt$WorldGenTest$@Test fun guildSuite()</ID>
     <ID>NestedBlockDepth:WorldGenTest.kt$WorldGenTest$@Test fun theOverworldIsStreamedFromTheContentPackAndIsPlayable()</ID>

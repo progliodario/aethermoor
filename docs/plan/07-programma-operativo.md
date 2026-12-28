@@ -11,7 +11,7 @@ progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni PR che fa u
 
 | Voce | Che cosa | Stato | PR | Issue |
 |---|---|---|---|---|
-| B1.1 | Baseline di detekt a zero | **in corso**: da 104 a 73 | #258, #265, #268, #271, batch 14 | #224 aperta |
+| B1.1 | Baseline di detekt a zero | **in corso**: da 104 a 69 | #258, #265, #268, #271, #293 | #224 aperta |
 | B1.2 | Spec 15 e ADR 0014 | fatta | #258 | #225 |
 | B1.3 | Licenze in CI | fatta | #258 | #226 |
 | B1.4 | Matrice di parità | fatta | #258 | #227 |
@@ -135,6 +135,9 @@ Batch unico con le voci B1.1-B1.6, più il lavoro di G1 che serve a sbloccare le
 - **Accettazione:** `kotlin-style` verde; la baseline ha meno voci a ogni batch (il numero va nella descrizione della PR); a zero il file è cancellato.
 - **Rischi:** senza compilatore locale ogni estrazione può rompere la build. Si fa un file alla volta. I test JVM (`:core:test`) coprono la logica del simulatore; il modulo `game` non ha test, quindi lì si fanno solo estrazioni meccaniche.
 - **Taglia:** L, su più batch. **Dipende da:** niente. Issue: [progliodario/aethermoor#224](https://github.com/progliodario/aethermoor/issues/224).
+- **Fatto in parte (28 dicembre 2026, PR #293).** In `World.kt` la logica di selezione del bersaglio e di risoluzione dei drop ? stata estratta da
+  `doHits` e `onKill`; il flusso casuale e l'ordine degli effetti restano invariati. La baseline scende da 73 a 69 segnalazioni: 52
+  di complessita ciclomatica, 16 di annidamento e una di uscite dai cicli.
 
 ##### B1.2 Spec 15 e ADR 0014
 - **Cosa:** scrivere `docs/spec/15-ui-layout.md`, cioè le regole di layout che entrambi i client seguono (pannelli, margini, dimensioni del testo, i valori del tema "Finestra di sistema"). E l'ADR 0014: le schermate restano nel codice di ogni client fino alla 1.0; la UI dichiarativa dell'ADR 0008 è rinviata. L'ADR 0008 riceve la nota di stato.
