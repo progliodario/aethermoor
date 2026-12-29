@@ -1566,7 +1566,7 @@ class WorldSim(
         return found
     }
 
-    private fun consumeRecipeInputs(inputs: Map<String, Long>) {
+    private fun consumeRecipeInputs(inputs: List<Pair<String, Long>>) {
         for ((item, qty) in inputs) {
             val left = (inventory[item] ?: 0L) - qty
             if (left == 0L) inventory.remove(item) else inventory[item] = left
