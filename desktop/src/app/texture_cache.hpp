@@ -61,6 +61,9 @@ public:
     // Queue important art before drawing the first frame (normally the current protagonist's rig).
     void prefetch(const std::vector<std::string>& recipe_ids, int tile_px, std::string_view variant = {});
 
+    // Uploads completed prefetched textures while a loading screen is shown; call only on the SDL thread.
+    void prepare_frame() { upload_ready(); }
+
     // How long the render thread may spend uploading ready textures in this frame, in milliseconds.
     void set_budget(int milliseconds) {
         m_budget_ns_ = milliseconds < 0 ? -1 : static_cast<Sint64>(milliseconds) * 1000000;

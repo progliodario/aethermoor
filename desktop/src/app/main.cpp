@@ -2379,8 +2379,9 @@ std::future<bool> save_game_async(const aether::WorldSim& sim, const fs::path& f
     return std::async(std::launch::async,
                       [profile = std::move(profile), state = std::move(state), meta = std::move(meta),
                        profile_path, file]() mutable {
-                          return write_text_atomic(profile_path, aether::profile_to_json(profile)) &&
-                                 write_text_atomic(file, aether::save_to_json(state, meta));
+                          const bool profile_written = write_text_atomic(profile_path, aether::profile_to_json(profile));
+                          const bool save_written = write_text_atomic(file, aether::save_to_json(state, meta));
+                          return profile_written && save_written;
                       });
 }
 
@@ -5436,6 +5437,16 @@ int run_game(int argc, char** argv) {
         }
         {
             aether::TextureCache cache(renderer, assets.pack);
+            const float warm_density = std::max(0.1F, SDL_GetWindowPixelDensity(window));
+            const int warm_tile_px =
+                std::max(16, static_cast<int>(std::lround(kViewTilePx[static_cast<std::size_t>(g_view)] * warm_density)));
+            std::vector<std::string> character_art;
+            for (const aether::RigPart& part : assets.rig.parts) {
+                if (!part.art_side.empty()) character_art.push_back(part.art_side);
+                if (!part.art_back.empty()) character_art.push_back(part.art_back);
+                if (!part.art.empty()) character_art.push_back(part.art);
+            }
+            cache.prefetch(character_art, warm_tile_px, g_art_variant);
 
             struct WorldLoadResult {
                 std::unique_ptr<aether::WorldSim> world;
@@ -5545,6 +5556,8 @@ int run_game(int argc, char** argv) {
                         quit_during_loading = true;
                     }
                 }
+                cache.set_budget(3);
+                cache.prepare_frame();
                 SDL_SetRenderDrawColor(renderer, 11, 31, 58, 255);
                 SDL_RenderClear(renderer);
                 SDL_SetRenderDrawColor(renderer, 210, 225, 245, 255);
@@ -5576,16 +5589,6 @@ int run_game(int argc, char** argv) {
             const float spawn_x = loaded_world.spawn_x;
             const aether::SaveState initial_state = std::move(*loaded_world.initial_state);
 
-            const float warm_density = std::max(0.1F, SDL_GetWindowPixelDensity(window));
-            const int warm_tile_px =
-                std::max(16, static_cast<int>(std::lround(kViewTilePx[static_cast<std::size_t>(g_view)] * warm_density)));
-            std::vector<std::string> character_art;
-            for (const aether::RigPart& part : assets.rig.parts) {
-                if (!part.art_side.empty()) character_art.push_back(part.art_side);
-                if (!part.art_back.empty()) character_art.push_back(part.art_back);
-                if (!part.art.empty()) character_art.push_back(part.art);
-            }
-            cache.prefetch(character_art, warm_tile_px, g_art_variant);
             double since_autosave = 0.0;
             std::future<bool> pending_save;
             InputDevices devices;

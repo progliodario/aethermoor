@@ -501,6 +501,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val selectedSeed = seed
         val selectedProtagonist = protagonistId
         val echo = echoPercent(readProfile())
+        prefetchCharacterArt(loaded)
         gameLoading = true
         sinceAutosave = 0f
         diagnostics.timing("game", "prepare_job", System.nanoTime() - started, thresholdMillis = 8)
@@ -575,7 +576,6 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             payload.restored && loaded != null -> showNotice(loaded.pack.text(language, "\$i18n:ui.loaded"))
             payload.error != null -> Gdx.app.error(TAG, "Cannot load the save: ${payload.error}")
         }
-        prefetchCharacterArt(loaded)
     }
 
     private fun showWorldLoadFailure(reason: String) {
@@ -1269,6 +1269,8 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         if (gameLoading) {
             finishGameLoading()
             if (gameLoading) {
+                cache.setBudget(TEXTURE_UPLOAD_BUDGET_MS)
+                cache.uploadReady()
                 drawLoadingScreen("Preparing the world...")
                 return
             }

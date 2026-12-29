@@ -156,6 +156,18 @@ class TextureCache(private val pack: Pack) {
         buckets[bucketIndex] = Entry(future, true)
     }
 
+    /** Uploads completed prefetched recipes while a loading screen is shown; call only on the GL thread. */
+    fun uploadReady() {
+        for ((recipeId, variants) in entries) {
+            for (buckets in variants.values) {
+                for (entry in buckets) {
+                    if (budgetNanos >= 0L && spentNanos >= budgetNanos) return
+                    if (entry != null) uploadWhenReady(entry, recipeId)
+                }
+            }
+        }
+    }
+
     private fun reserveBake(): Boolean {
         while (true) {
             val current = outstanding.get()
