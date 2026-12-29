@@ -18,6 +18,12 @@ on:
       - "android/gradle/**"
       - "THIRD_PARTY_NOTICES.md"
       - "docs/design/parity.md"
+      - "docs/**"
+      - "CLAUDE.md"
+      - "AGENTS.md"
+      - "CHANGELOG.md"
+      - "README.md"
+      - "CONTRIBUTING.md"
       - ".github/workflows/**"
 
 permissions:
