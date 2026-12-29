@@ -421,21 +421,25 @@ class WorldSim(
     }
 
     /** Taming (spec 18, the gift `tame_hp_pct`): the nearest hurt creature in reach leaves in peace, which counts as a kill, and the bond grows. */
-    fun tame(): Boolean {
-        val gift = combat.gift
-        val p = player
-        if (gift.tameHpPct <= 0 || story.dialogueActive || p.stun > 0) return false
+    private fun findTameable(hpPct: Int, rangeX100: Int, x: Float, y: Float): Enemy? {
         var best: Enemy? = null
         var bestDist = 0f
         for (enemy in enemies) {
-            if (enemy.state == EnemyState.DEAD || enemy.hp * 100 > enemy.def.hp * gift.tameHpPct) continue
-            val dist = distance(enemy.position.x, enemy.position.y, p.position.x, p.position.y)
-            if (dist <= gift.tameRangeX100.toFloat() / 100f + enemy.radius && (best == null || dist < bestDist)) {
+            if (enemy.state == EnemyState.DEAD || enemy.hp * 100 > enemy.def.hp * hpPct) continue
+            val dist = distance(enemy.position.x, enemy.position.y, x, y)
+            if (dist <= rangeX100.toFloat() / 100f + enemy.radius && (best == null || dist < bestDist)) {
                 best = enemy
                 bestDist = dist
             }
         }
-        val tamed = best ?: return false
+        return best
+    }
+
+    fun tame(): Boolean {
+        val gift = combat.gift
+        val p = player
+        if (gift.tameHpPct <= 0 || story.dialogueActive || p.stun > 0) return false
+        val tamed = findTameable(gift.tameHpPct, gift.tameRangeX100, p.position.x, p.position.y) ?: return false
         tamed.hp = 0
         tamed.state = EnemyState.DEAD
         count("tamed")
@@ -634,22 +638,8 @@ class WorldSim(
     fun abilityCooldown(kind: String): Int = player.abilityCd[kind] ?: 0
 
     /** Uses the active ability of [kind]; false, changing nothing, when it is refused. */
-    fun useAbility(kind: String): Boolean {
+    private fun resolveBurst(power: Long, reach: Float) {
         val p = player
-        if (story.dialogueActive || p.stun > 0 || (kind != "burst" && kind != "mend")) return false
-        val talent = abilityTalent(kind) ?: return false
-        if (abilityCooldown(kind) > 0) return false
-        val power = talentPower(kind)
-        val full = derived.maxHp
-        if (p.mpU < talent.activeMp * 6000L || (kind == "mend" && !(p.hp > 0L && p.hp < full))) return false
-        p.mpU -= talent.activeMp * 6000L
-        p.abilityCd[kind] = talent.activeCooldown
-        if (kind == "mend") {
-            p.hp = minOf(full, p.hp + maxOf(1L, full * power / 100))
-            cues.add(SimCue("craft", "", p.position))
-            return true
-        }
-        val reach = talent.activeRadiusX100.toFloat() / 100f
         for (enemy in enemies) { // burst: every creature around, in order, with no roll
             if (enemy.state == EnemyState.DEAD || distance(enemy.position.x, enemy.position.y, p.position.x, p.position.y) > reach + enemy.radius) continue
             val amount = damage(
@@ -675,6 +665,24 @@ class WorldSim(
                 onKill(enemy)
             }
         }
+    }
+
+    fun useAbility(kind: String): Boolean {
+        val p = player
+        if (story.dialogueActive || p.stun > 0 || (kind != "burst" && kind != "mend")) return false
+        val talent = abilityTalent(kind) ?: return false
+        if (abilityCooldown(kind) > 0) return false
+        val power = talentPower(kind)
+        val full = derived.maxHp
+        if (p.mpU < talent.activeMp * 6000L || (kind == "mend" && !(p.hp > 0L && p.hp < full))) return false
+        p.mpU -= talent.activeMp * 6000L
+        p.abilityCd[kind] = talent.activeCooldown
+        if (kind == "mend") {
+            p.hp = minOf(full, p.hp + maxOf(1L, full * power / 100))
+            cues.add(SimCue("craft", "", p.position))
+            return true
+        }
+        resolveBurst(power, talent.activeRadiusX100.toFloat() / 100f)
         return true
     }
 
@@ -1558,16 +1566,14 @@ class WorldSim(
         return found
     }
 
-    fun craft(recipeId: String): Boolean {
-        if (story.dialogueActive) return false
-        val recipe = combat.recipes.firstOrNull { it.id == recipeId } ?: return false
-        if (recipe.inputs.any { (item, qty) -> (inventory[item] ?: 0L) < qty }) return false
-        if (!nearStation(recipe.station)) return false // cooking needs a fire (spec 06, "Stations")
-        if (!recipeKnown(recipe)) return false // a recipe that must be taught first (spec 06, "Recipe book")
-        for ((item, qty) in recipe.inputs) {
+    private fun consumeRecipeInputs(inputs: Map<String, Long>) {
+        for ((item, qty) in inputs) {
             val left = (inventory[item] ?: 0L) - qty
             if (left == 0L) inventory.remove(item) else inventory[item] = left
         }
+    }
+
+    private fun craftOutput(recipe: RecipeDef): Pair<String, Long> {
         var made = recipe.output
         var qty = recipe.outputQty + titleBonus(gather = false) // the titles of an artisan (spec 11)
         var fine = false
@@ -1580,6 +1586,17 @@ class WorldSim(
             count("crafted_fine")
         }
         lastCraftFine = fine
+        return Pair(made, qty)
+    }
+
+    fun craft(recipeId: String): Boolean {
+        if (story.dialogueActive) return false
+        val recipe = combat.recipes.firstOrNull { it.id == recipeId } ?: return false
+        if (recipe.inputs.any { (item, qty) -> (inventory[item] ?: 0L) < qty }) return false
+        if (!nearStation(recipe.station)) return false // cooking needs a fire (spec 06, "Stations")
+        if (!recipeKnown(recipe)) return false // a recipe that must be taught first (spec 06, "Recipe book")
+        consumeRecipeInputs(recipe.inputs)
+        val (made, qty) = craftOutput(recipe)
         inventory[made] = (inventory[made] ?: 0L) + qty
         count("crafted")
         cues.add(SimCue("craft", "", player.position))
