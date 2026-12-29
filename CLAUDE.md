@@ -34,7 +34,7 @@ Full plan: `docs/plan/README.md` (Italian). Decisions: `docs/adr/`. Index of all
 ## How to work
 
 - **Full autonomy.** The owner has delegated every design decision (story, tone, balance, content) and wants Claude to do all the work without asking: decide, implement, ship, and keep going down the roadmap (`docs/plan/06-roadmap-rischi-backlog.md`, section 8). A question now and then is fine when a choice is truly the owner's taste, but never wait on one: pick the best option, say what was chosen, go on. Only publishing and governance stay with the owner (a public release, branch protection, repository settings, licenses of outside material, code signing).
-- **Big PRs, many roadmap items each.** At every prompt of the owner, do a lot: several roadmap items (features, content, fixes, docs) in one branch and one PR, shipped with `tools/ship.py` when CI is green. The owner explicitly does not want small PRs.
+- **Large direct-to-main batches.** At every prompt of the owner, do a lot: several roadmap items (features, content, fixes, docs) together. Keep exactly one branch, `main`; never create feature, temporary or documentation branches, and never open PRs for ordinary work. Commit and push directly to `main`, autonomously, after appropriate checks. Do not use `tools/ship.py`, because it creates branches and PRs. If branch protection or permissions prevent a direct push, report the blocker; do not work around it with another branch.
 - **Fights must be too easy.** The protagonist is overpowered, as in every isekai: this is a core theme, not a balance bug. Tune the creatures and the world so that ordinary fights are won in a blow or two and guardians are a show, not a wall. Never make the game harder to make it "balanced".
 - **Music and ambience stay off** (no `music_rules.json`, empty `ambience.regions` in `events.json`): the owner found them unpleasant. Do not turn them back on, and do not run `tools/compose.py`, without asking.
 - **Who tests what.** This machine has no C++ or Kotlin compiler: CI is the only build. The owner play-tests every change in depth on Windows, Linux and Android and reports what is wrong; the owner never edits files or runs tools. Report honestly what was run and what was not (e.g. "desktop not built locally", "not seen on screen").
@@ -43,16 +43,14 @@ Full plan: `docs/plan/README.md` (Italian). Decisions: `docs/adr/`. Index of all
 
 ## A session, from start to end
 
-1. **Start clean.** `git checkout main && git pull`; `git status` is clean and `gh pr list` shows no open pull request (if one is open, finish
-   it first: read its checks, fix, ship). Read the notes of [`docs/plan/06-roadmap-rischi-backlog.md`](docs/plan/06-roadmap-rischi-backlog.md),
-   section 8.4: the first items of "A breve" are the next work.
-2. **One branch for the whole batch** (`feat/...`, `content/...`, `chore/...`). Do several items of 8.4, each the whole way (spec, reference,
-   vectors, both clients, data, texts in `it` and `en`, client tests that count the data).
-3. **Before shipping:** run the generators the change needs (see "Generated files"), then `make_catalog.py` and `make_facts.py`; add the change
-   to `CHANGELOG.md` (section `[Unreleased]`), take the items done out of 8.4 "A breve" and add them to 8.3, in Italian.
-4. **Ship:** `python tools/ship.py "<title>" --body-file <body> --trailer "Co-Authored-By: ..."`. It runs the checks, opens the pull request,
-   waits for CI, squash merges, deletes the branch (local and remote), prunes the old CI caches and copies the Windows build into the
-   play folder (`../aethermoor-play`, when it exists). If CI fails, fix on the same branch and run it again (`--skip-checks` when only CI failed).
+1. **Start clean.** `git checkout main && git pull`; `git status` is clean and `git branch --list` contains only `main`. Read the notes of
+   [`docs/plan/06-roadmap-rischi-backlog.md`](docs/plan/06-roadmap-rischi-backlog.md), section 8.4: the first items of "A breve" are next.
+2. **Work directly on `main`.** Do several items of 8.4 together, each the whole way (spec, reference, vectors, both clients, data, texts
+   in `it` and `en`, client tests that count the data). Never create or switch to another branch; no ordinary PRs.
+3. **Before committing:** run the generators the change needs (see "Generated files"), then `make_catalog.py` and `make_facts.py`; add
+   the change to `CHANGELOG.md` (section `[Unreleased]`), take completed items out of 8.4 "A breve" and add them to 8.3, in Italian.
+4. **Commit and push:** run the appropriate checks, commit directly on `main` with a Conventional Commit and DCO sign-off, then push
+   `main`. Watch the resulting CI; if it fails, fix on `main` and push a follow-up commit. Never force-push or create a workaround branch.
 5. **Tell the owner** what changed in the game, what was checked (CI, tests) and what was not (nothing is seen on screen from here).
 
 ## Pitfalls already met
@@ -137,9 +135,8 @@ python tools/check_translations.py       # docs/design/translations.md: texts le
 python tools/make_art.py tiles props     # also art_chars.py (people), art_creatures.py then make_echoes.py, make_font.py
 python tools/art_preview.py --scene --out sheet.html   # PNG pictures drawn by the reference rasterizer; --figures, or a pattern
 
-# Ship a change in one go: checks, signed-off commit, push, PR, wait for CI, squash merge, tidy branch and CI caches, refresh the play build
-python tools/ship.py "feat: title" --body-file body.md --trailer "Co-Authored-By: ..."   # --play DIR, default ../aethermoor-play
-#   --skip-checks after a fix to a CI-only failure (the local checks already passed)
+# Commit directly to the only branch; monitor the push-triggered CI and fix failures with follow-up commits
+# git add <files> && git commit -s -m "refactor(android): split simulation flow" && git push origin main
 
 # Desktop (needs CMake >= 3.28, Ninja, vcpkg; see docs/dev/setup.md)
 cmake --preset windows-release     # or linux-release
@@ -156,8 +153,8 @@ cd android && gradle :core:test :app:assembleDebug
 - A script whose strings hold a backslash (such as `\n`): create it with the Write tool, not with a shell heredoc (the heredoc loses the backslash).
 - A generator may stop with `OSError: [Errno 22] Invalid argument` on a file it has just written (the system holds it for a moment): run it again.
 - Every printable character of the stamp legend (`tools/make_stamps.py`) is taken, the Echoes' too: a new meaning goes in the `local` legend of the stamps that use it (`stamp(..., local=...)`), never in the common one (an assert and a test catch a clash).
-- The C++ is formatted by `ship.py` (clang-format) before it commits; long comments may be wrapped onto a second line.
-- If vcpkg fails to download in CI (a flake), rerun the failed job (`gh run rerun <id> --failed`) and `ship.py --skip-checks`.
+- Format C++ with clang-format before committing; long comments may be wrapped onto a second line.
+- If vcpkg fails to download in CI (a flake), rerun the failed job (`gh run rerun <id> --failed`); no new branch is needed.
 - Keep the CI fast: the vcpkg cache key ends with `github.run_id` so that every run saves what it built (an exact key that never changes keeps a stale cache forever and rebuilds SDL3 on every run); if a desktop Configure step takes minutes, look for `Restored 0 package(s)` in its log.
 - A new person or prop near the start (Fenwick) shows in the smoke-test frames and moves them: put people where the start view does not
   reach (the cottage, Aldermere, the outposts) unless the change means to move the frames.
@@ -172,7 +169,7 @@ cd android && gradle :core:test :app:assembleDebug
 - [ ] Desktop and Android implemented, or `parity-debt` issue linked and feature gated
 - [ ] Generated documents refreshed (`make_catalog.py`, `make_facts.py`) and `pytest` green
 - [ ] `CHANGELOG.md` updated for user-visible changes
-- [ ] Docs updated in the same PR (spec, `tools/README.md` for a new tool, this file for a new rule of work)
+- [ ] Docs updated in the same direct-to-main batch (spec, `tools/README.md` for a new tool, this file for a new rule of work)
 
 ## Style
 
@@ -182,7 +179,7 @@ cd android && gradle :core:test :app:assembleDebug
 - JSON: 2 spaces, `snake_case` keys, `$schema` in every file, fractional values as integers (`_x100`, `_pm`).
 - Docs: plain English (Italian for `docs/plan/` and `README.md`), short sentences; no numbers that can go stale outside the facts blocks.
 - Commits: Conventional Commits, scope per area, `Signed-off-by` (DCO).
-- Branches: `feat/...`, `fix/...`, `docs/...`, `content/...`, `chore/...`. Squash merge.
+- Branch policy for this project: exactly one branch, `main`; direct commits only, no ordinary PRs or temporary branches.
 
 ## Common tasks
 

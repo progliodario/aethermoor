@@ -2,16 +2,16 @@
 
 > **Stato:** scritto il 23 novembre 2026, dopo una verifica completa di repository, documenti, CI e impostazioni di GitHub (sezione 2). È il programma da seguire. La [roadmap](06-roadmap-rischi-backlog.md) (sezione 8) dice **dove siamo**; questo documento dice **che cosa si fa**, in quale ordine, con quali file, con quali criteri di accettazione, e quali decisioni servono al proprietario.
 >
-> Ogni voce ha una issue su GitHub, nella milestone del suo periodo (sezione 9). Quando un batch è fatto, questo documento, la roadmap e le issue si aggiornano nella stessa PR (sezione 11). **Dove siamo adesso: la [sezione 0](#0-stato-delle-voci).** Le sezioni 2 e 3 descrivono lo stato di partenza del 23 novembre e restano come storia.
+> Ogni voce ha una issue su GitHub, nella milestone del suo periodo (sezione 9). Quando un batch è fatto, questo documento, la roadmap e le issue si aggiornano nei commit diretti su `main` (sezione 11). **Dove siamo adesso: la [sezione 0](#0-stato-delle-voci).** Le sezioni 2 e 3 descrivono lo stato di partenza del 23 novembre e restano come storia.
 
 ## 0. Stato delle voci
 
-Aggiornato al 28 dicembre 2026. Una voce fatta ha la nota "Fatto" sotto la sua descrizione, con ciò che differisce dal
-progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni PR che fa una voce (sezione 11).
+Aggiornato al 29 dicembre 2026. Una voce fatta ha la nota "Fatto" sotto la sua descrizione, con ciò che differisce dal
+progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni batch su `main` (sezione 11).
 
 | Voce | Che cosa | Stato | PR | Issue |
 |---|---|---|---|---|
-| B1.1 | Baseline di detekt a zero | **in corso**: da 104 a 68 | #258, #265, #268, #271, #293, batch corrente | #224 aperta |
+| B1.1 | Baseline di detekt a zero | **in corso**: da 104 a 65 | #258, #265, #268, #271, #293, commit diretti su `main` | #224 aperta |
 | B1.2 | Spec 15 e ADR 0014 | fatta | #258 | #225 |
 | B1.3 | Licenze in CI | fatta | #258 | #226 |
 | B1.4 | Matrice di parità | fatta | #258 | #227 |
@@ -27,7 +27,7 @@ progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni PR che fa u
 | C2.1 | Compagni scelti (il gruppo) | fatta | #267 | #237 |
 | C3.1 | Dungeon di Gideon, forma ridotta | fatta | #268 (spec), #269 | #238 |
 | C4.1 | Streaming con thread | **fatta** | batch 14 | #239 chiusa |
-| C4.2 | Misure e pipeline prestazioni Android/desktop | **quasi fatta**: pipeline asincrona e diagnostica per fase estese ai due client; CI e test da verificare; mancano i numeri FPS del telefono del proprietario | batch 13-15, batch corrente | #240 aperta |
+| C4.2 | Misure e pipeline prestazioni Android/desktop | **quasi fatta**: pipeline asincrona e diagnostica per fase estese ai due client; CI, test JVM, emulatori API 30/34 e ThreadSanitizer verificati; mancano gli FPS del telefono del proprietario | batch 13-15, commit su `main` | #240 aperta |
 | C5.1 | Una settimana di gioco | fatta | #264 | #241 |
 | C6.1 | Sintetizzatore | **bloccata**: solo con il sì del proprietario | | #242 aperta |
 | D1-D4 | Storie laterali degli otto protagonisti | fatte | #261, #262, #263 | #243-#246 |
@@ -48,7 +48,7 @@ Le voci bloccate o del proprietario aspettano la sua risposta e non fermano le a
 
 ## 1. Come leggere questo programma
 
-- **Batch**: un ramo e una PR grande, spedita con `tools/ship.py`. Il proprietario non vuole PR piccole (`CLAUDE.md`, "Big PRs"): ogni batch porta più voci insieme. La descrizione della PR dice `Closes #N` per ogni issue delle sue voci, così le issue si chiudono da sole al merge.
+- **Batch**: un insieme ampio di voci correlate, sviluppato e committato direttamente su `main`. Per il progetto esiste un solo ramo; non si creano rami temporanei e non si aprono PR ordinarie. Le issue si aggiornano esplicitamente quando i criteri di accettazione sono verificati.
 - **Voce**: un pezzo di lavoro con un ID (B1.1, C2.1, D1...), una taglia e criteri di accettazione. Ogni voce ha la sua issue, con lo stesso ID nel titolo.
 - **Taglie**: relative, non di calendario (come nella roadmap). S piccola, M media, L grande, XL più batch.
 - **Fatta**: una voce è fatta quando rispetta la *Definition of Done* di `CLAUDE.md`, i suoi criteri di accettazione qui sotto, e la CI è verde su Windows, Linux e Android.
@@ -105,8 +105,8 @@ Questo batch porta il documento e sistema quello che i documenti dicevano e non 
 5. **Combattimenti facili.** `balance_report` deve restare a zero valori anomali. Non si alza mai la difficoltà per bilanciare (`CLAUDE.md`, "Fights must be too easy").
 6. **Musica e ambiente restano spenti** finché il proprietario non dice sì (C6.1).
 7. **Niente compilatore qui.** C++ e Kotlin si scrivono con cura e si verificano in CI. Si fanno passi piccoli, un file alla volta, con i conteggi dei test aggiornati nello stesso commit dei dati.
-8. **Il proprietario prova ogni batch** su Windows, Linux e Android. La descrizione della PR dice che cosa guardare e che cosa non si è potuto verificare (il suono, le prestazioni su telefono, ciò che si vede solo giocando a lungo).
-9. **Un batch = un ramo, una PR, `tools/ship.py`.** CHANGELOG in inglese; le voci fatte passano da 06 §8.4 a 06 §8.3 in italiano; le issue si chiudono con `Closes`.
+8. **Il proprietario prova ogni batch** su Windows, Linux e Android e dice che cosa non va; l'aggiornamento al proprietario dice che cosa guardare e che cosa non si è potuto verificare (il suono, le prestazioni su telefono, ciò che si vede solo giocando a lungo).
+9. **Un batch = modifiche e commit diretti su `main`**, con CI verde. CHANGELOG in inglese; le voci fatte passano da 06 §8.4 a 06 §8.3 in italiano; le issue si aggiornano esplicitamente dopo aver verificato i criteri di accettazione. Non si creano rami temporanei e non si aprono PR ordinarie.
 10. **Ci si ferma solo per le decisioni della sezione 8.** Una voce bloccata non blocca il resto del batch.
 
 ## 5. Le voci
@@ -138,6 +138,10 @@ Batch unico con le voci B1.1-B1.6, più il lavoro di G1 che serve a sbloccare le
 - **Fatto in parte (28 dicembre 2026, PR #293).** In `World.kt` la logica di selezione del bersaglio e di risoluzione dei drop è stata estratta da
   `doHits` e `onKill`; il flusso casuale e l'ordine degli effetti restano invariati. La baseline scende da 73 a 69 segnalazioni: 52
   di complessità ciclomatica, 16 di annidamento e una di uscite dai cicli.
+- **Fatto in parte (29 dicembre 2026, commit diretti su `main`).** In `World.kt` sono state estratte la ricerca della creatura addomesticabile,
+  la risoluzione dell'attacco ad area e la preparazione degli ingredienti/risultato della creazione. Ordine dei nemici, consumi, tiri di
+  qualità e conseguenze restano invariati. La baseline scende da 68 a 65 segnalazioni: 48 di complessità ciclomatica, 16 di annidamento
+  e una di uscite dai cicli.
 
 ##### B1.2 Spec 15 e ADR 0014
 - **Cosa:** scrivere `docs/spec/15-ui-layout.md`, cioè le regole di layout che entrambi i client seguono (pannelli, margini, dimensioni del testo, i valori del tema "Finestra di sistema"). E l'ADR 0014: le schermate restano nel codice di ogni client fino alla 1.0; la UI dichiarativa dell'ADR 0008 è rinviata. L'ADR 0008 riceve la nota di stato.
@@ -680,7 +684,7 @@ Tutte le decisioni sono raccolte in [progliodario/aethermoor#234](https://github
 
 ## 11. Come si aggiorna questo documento
 
-- **A ogni batch:** ogni voce fatta resta qui con una nota **"Fatto"** sotto la sua descrizione (la data, e ciò che differisce dal progetto) e cambia stato nella [sezione 0](#0-stato-delle-voci) (con il numero della PR); si toglie da [06, sezione 8.4](06-roadmap-rischi-backlog.md#84-che-cosa-resta-da-fare-in-ordine) e si aggiunge alla sezione giusta di [06, sezione 8.3](06-roadmap-rischi-backlog.md#83-che-cosa-è-stato-fatto-per-area); le issue si chiudono con `Closes`; si rigenerano i fatti (`tools/make_facts.py`); il CHANGELOG si aggiorna.
+- **A ogni batch su `main`:** ogni voce fatta resta qui con una nota **"Fatto"** sotto la sua descrizione (la data e ciò che differisce dal progetto) e cambia stato nella [sezione 0](#0-stato-delle-voci) (con il commit di riferimento); si toglie da [06, sezione 8.4](06-roadmap-rischi-backlog.md#84-che-cosa-resta-da-fare-in-ordine) e si aggiunge alla sezione giusta di [06, sezione 8.3](06-roadmap-rischi-backlog.md#83-che-cosa-è-stato-fatto-per-area); si verificano e si aggiornano esplicitamente le issue; si rigenerano i fatti (`tools/make_facts.py`); il CHANGELOG si aggiorna. Niente rami temporanei o PR ordinarie.
 - **Quando arriva una decisione del proprietario:** si aggiorna la sezione 8 e la issue [progliodario/aethermoor#234](https://github.com/progliodario/aethermoor/issues/234).
 - **Ogni tre batch:** si rilegge la sezione 7 (ciò che manca) e si corregge.
-- **Quando un'ipotesi di questo documento si rivela falsa** (un file che non c'è, un numero che non torna): si corregge qui e nel documento che la contiene, nella stessa PR.
+- **Quando un'ipotesi di questo documento si rivela falsa** (un file che non c'è, un numero che non torna): si corregge qui e nel documento che la contiene, nello stesso batch su `main`.

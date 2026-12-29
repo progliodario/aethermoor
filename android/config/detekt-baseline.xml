@@ -37,11 +37,11 @@
     <ID>CyclomaticComplexMethod:Story.kt$Story$fun holds(c: Condition): Boolean</ID>
     <ID>CyclomaticComplexMethod:Story.kt$private fun parseCondition(element: JsonElement): Condition</ID>
     <ID>CyclomaticComplexMethod:Synth.kt$fun synthesize(recipe: SfxRecipe): ShortArray</ID>
-    <ID>CyclomaticComplexMethod:World.kt$WorldSim$fun craft(recipeId: String): Boolean</ID>
+    
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$fun restore(saved: SaveState): Result&lt;Unit&gt;</ID>
-    <ID>CyclomaticComplexMethod:World.kt$WorldSim$fun tame(): Boolean</ID>
+    
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$fun tick(rawXIn: Float, rawYIn: Float, attackIn: Boolean = false, dodgeIn: Boolean = false, strikeIn: Boolean = false, parryIn: Boolean = false)</ID>
-    <ID>CyclomaticComplexMethod:World.kt$WorldSim$fun useAbility(kind: String): Boolean</ID>
+    
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$fun useItem(itemId: String): Boolean</ID>
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun behaveEnemy(enemy: Enemy)</ID>
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun hurtPlayer(enemy: Enemy)</ID>

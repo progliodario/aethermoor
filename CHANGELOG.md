@@ -46,6 +46,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   removing one old Detekt complexity finding.
 - **Simpler Android combat flow**: split hit targeting and kill-drop resolution into small helpers, preserving the existing combat
   and loot order while removing four old Detekt findings across the two methods from the baseline.
+- **Smaller Android simulation methods**: extract the taming target search, area-burst resolution and crafting input/output steps into
+  focused helpers. Preserve enemy order, ingredient consumption, deterministic quality rolls and all gameplay effects; remove three
+  obsolete `World.kt` complexity entries from the Detekt baseline.
 
 - **Far more detail everywhere**, and a closer view on the desktop.
   - **The view:** the desktop shows the world closer, a tile is 80 pixels instead of 64 (spec 13, new scale bucket 80, in both

@@ -499,11 +499,11 @@ L'ordine tiene conto di quanto ogni pezzo cambia l'esperienza di chi gioca, di q
 Che cosa è entrato, PR per PR, lo dice il [`CHANGELOG.md`](../../CHANGELOG.md) (sezione `[Unreleased]`, in inglese) e la storia di `main`
 su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è fatta, si toglie da qui e si aggiunge all'area giusta di 8.3. Ogni voce ha il suo dettaglio (file, criteri, rischi, batch) nel [programma operativo](07-programma-operativo.md) e la sua issue su GitHub.
 
-**A breve (le prossime PR)**
+**A breve (i prossimi batch su main)**
 
 1. **Ridurre la baseline di detekt** (B1.1, issue #224; ktlint e detekt in CI ci sono): le segnalazioni del codice vecchio restano in
-   `android/config/detekt-baseline.xml`, 68 (51 di complessità, 16 di annidamento, una di uscite dai cicli): 23 in `AethermoorGame.kt`,
-   16 in `World.kt`, le altre in 14 file. Si spezzano a poco a poco le funzioni più complesse, qualche voce in ogni batch.
+   `android/config/detekt-baseline.xml`, 65 (48 di complessità, 16 di annidamento, una di uscite dai cicli): 23 in `AethermoorGame.kt`,
+   9 in `World.kt`, le altre in 14 file. Si spezzano a poco a poco le funzioni più complesse, qualche voce in ogni batch.
 2. **I numeri del telefono** (C4.2, #240): il proprietario misura i fotogrammi al secondo su un telefono con la lista di rilascio e li
    scrive in `docs/design/performance.md` (rischio R4); il resto di C4.2 è fatto.
 
@@ -525,19 +525,18 @@ su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è 
 
 ### 8.5 Come si lavora
 
-1. **PR grandi**: a ogni richiesta del proprietario si portano avanti molte voci della roadmap insieme, in un ramo e una PR sola, unita con la CI verde (il proprietario non vuole PR piccole).
-2. Ogni PR aggiorna nella stessa modifica le specifiche, il changelog, i README, il catalogo e questa sezione.
-3. Ogni PR unita produce una build di prova (artefatto della CI), che viene copiata nella cartella di gioco del proprietario.
-4. I passi di una sessione di lavoro, dall'inizio alla fine, e gli errori già incontrati sono in [`CLAUDE.md`](../../CLAUDE.md) ("A session, from
-   start to end", "Pitfalls already met").
+1. **Batch ampi direttamente su `main`**: a ogni richiesta del proprietario si portano avanti molte voci della roadmap insieme. Esiste un solo ramo, `main`: niente rami temporanei e niente PR per il lavoro ordinario.
+2. Ogni batch aggiorna nella stessa modifica le specifiche, il changelog, i README, il catalogo e questa sezione.
+3. Ogni push su `main` avvia la CI; gli artefatti di prova restano disponibili nei workflow. Non si forza mai il push.
+4. I passi di una sessione di lavoro, dall'inizio alla fine, e gli errori già incontrati sono in [`CLAUDE.md`](../../CLAUDE.md) ("A session, from start to end", "Pitfalls already met").
 
 ### 8.6 Chi decide che cosa
 
-- **Claude** decide e fa tutto il resto: design (storia, tono, bilanciamento, contenuti), codice, dati, documenti, PR e merge con la CI verde. Il 5 e il 10 novembre 2026 il proprietario ha affidato a Claude la **piena autonomia**.
+- **Claude** decide e fa tutto il resto: design (storia, tono, bilanciamento, contenuti), codice, dati, documenti, commit e push diretti su `main`, verificando la CI. Il proprietario ha affidato a Claude la **piena autonomia**.
 - **Il proprietario** prova ogni modifica a fondo su Windows, Linux e Android e dice che cosa non va; non modifica file né usa strumenti. Decide su governance e pubblicazione: la release pubblica (Alpha 0.1), la protezione del ramo `main`, le impostazioni del repository, le licenze di materiale esterno, la firma del codice.
 
 ### 8.7 Che cosa è verificato e che cosa no
 
 - **Verificato a ogni modifica:** i dati contro gli schemi, i testi nelle due lingue, tutti i casi di conformità sui due client, la compilazione di Windows, Linux e Android, un test di fumo del desktop con fotogrammi reali.
 - **Verificato dal proprietario:** come appare e come si gioca, sulle tre piattaforme.
-- **Non verificabile da qui:** il suono (non si ascolta), le prestazioni su un telefono reale, ciò che si vede solo giocando a lungo. Ogni PR lo dice esplicitamente.
+- **Non verificabile da qui:** il suono (non si ascolta), le prestazioni su un telefono reale, ciò che si vede solo giocando a lungo. Ogni aggiornamento al proprietario lo dichiara esplicitamente.

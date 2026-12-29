@@ -36,24 +36,25 @@ Nothing about the state of the project is kept in one's memory: it is all in the
 | Fights too hard or too slow | [`docs/design/balance.md`](../design/balance.md) (there must be none) |
 | Texts left in the other language, or terms of the glossary not kept | [`docs/design/translations.md`](../design/translations.md) (there must be none) |
 
-Check the state before you trust a document: `git log --oneline -10`, `gh pr list`, `gh issue list`, and the facts.
+Check the state before you trust a document: `git log --oneline -10`, `git branch --list`, `gh issue list`, workflow runs, and the facts.
 
 ## 3. The loop of a session
 
-1. **Start clean.** `git checkout main && git pull`; `git status` is empty; `gh pr list` shows no open pull request. If one is open,
-   finish it first: read its checks (`gh pr checks <n>`), fix on its branch, ship it again.
+1. **Start clean.** `git checkout main && git pull`; `git status` is empty and `git branch --list` contains only `main`. The project
+   has no feature branches and no ordinary PR workflow.
 2. **Choose the work.** Take the first items of [8.4](../plan/06-roadmap-rischi-backlog.md#84-che-cosa-resta-da-fare-in-ordine) that do
-   not wait for the owner (`owner-decision`, `blocked`), and read their entry in the program: what, why, how, files, acceptance. The
-   owner wants **big pull requests**: several items in one branch (`CLAUDE.md`, "Big PRs").
+   not wait for the owner (`owner-decision`, `blocked`), and read their entry in the program: what, why, how, files, acceptance.
+   Work on several related items together, directly on `main`.
 3. **Plan.** Write down the files you will touch (the "File" line of the item, and [§5](#5-a-change-through-every-layer) below). Say
    the plan to the owner in one or two lines and go on: the owner delegated every design decision.
-4. **Branch.** `git checkout -b feat/<topic>` (or `content/`, `fix/`, `docs/`, `chore/`).
+4. **Stay on `main`.** Never create or switch to another branch and never open a PR for ordinary work. If direct push is blocked by
+   repository policy, report it rather than using a workaround branch.
 5. **Do the work, layer by layer** ([§5](#5-a-change-through-every-layer)), running the checks of [§6](#6-the-checks-and-the-generators)
    as you go.
 6. **Write it down**: the spec, `CHANGELOG.md`, the roadmap (take the item out of 8.4, add it to 8.3, in Italian), the program (a
    "Fatto" note under the item with what differs from the plan, and its row in section 0), `tools/README.md` for a new tool,
    `CLAUDE.md` for a new rule of work or a new pitfall.
-7. **Ship** with `tools/ship.py` ([§7](#7-shipping)).
+7. **Commit and push** directly to `main`, then watch CI. If it fails, fix on `main` and push a follow-up commit.
 8. **Tell the owner**, in Italian: what changed in the game, what was checked (CI, tests), what was not (nothing is seen on screen from
    a machine without the game), and what to look at when playing.
 
@@ -132,23 +133,18 @@ Which generator to run after which change is the table at the top of [`tools/REA
 | a text | `check_translations.py` |
 | a test of a client, or a suite | `make_parity.py` |
 
-## 7. Shipping
+## 7. Commit and CI on main
 
 ```bash
-python tools/ship.py "feat: <title>" --body-file <body.md> --trailer "Co-Authored-By: <name> <email>"
+git add <files>
+git commit -s -m "type(scope): concise description"
+git push origin main
 ```
 
-It checks, formats the C++ (clang-format), commits with a sign-off, pushes, opens the pull request, waits for CI, squash merges,
-deletes the branch on both sides, prunes the old CI caches and copies the Windows build into the play folder (`../aethermoor-play`).
-The body of the pull request says what changed in the game, how it works, what was checked and what was not, and `Closes #N` for
-every issue it finishes. CI takes about ten minutes.
-
-When CI fails, `ship.py` stops with "not merged" and leaves the pull request open:
-
-1. `gh pr checks <n>` says which job failed.
-2. `gh run list --branch <branch> --limit 5` gives the id of the run; `gh run view <id> --log-failed | grep -E "error|FAILED"` gives
-   the error.
-3. Fix it on the same branch, then ship again with `--skip-checks` (the local checks already passed).
+The only branch is `main`. Do not create a feature branch, temporary branch or pull request. The push starts the repository's CI.
+Check the run with `gh run list --branch main --limit 5`; inspect failures with
+`gh run view <id> --log-failed | grep -E "error|FAILED"`. Fix the cause directly on `main`, make a follow-up signed-off commit and push.
+Never force-push. If repository protection blocks direct pushes, stop and tell the owner rather than creating another branch.
 
 ## 8. When something breaks
 
