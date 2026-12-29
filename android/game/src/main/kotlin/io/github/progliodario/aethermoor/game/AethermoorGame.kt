@@ -1255,15 +1255,12 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         camera.update()
     }
 
-    override fun render() {
-        val frameStarted = System.nanoTime()
-        Gdx.gl.glClearColor(0.043f, 0.122f, 0.227f, 1f)
-        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+    private fun renderLoadingIfNeeded(): Boolean {
         if (!startupReady) {
             finishStartup()
             if (!startupReady) {
                 drawLoadingScreen("Loading Aethermoor...")
-                return
+                return true
             }
         }
         if (gameLoading) {
@@ -1272,14 +1269,13 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                 cache.setBudget(TEXTURE_UPLOAD_BUDGET_MS)
                 cache.uploadReady()
                 drawLoadingScreen("Preparing the world...")
-                return
+                return true
             }
         }
-        val world = sim
-        val data = assets
-        val slots = titleSlots
-        pad.update(padContext(world)) // once a frame, before any input is read
-        lastDevice = lastDeviceNow()
+        return false
+    }
+
+    private fun renderTitleIfNeeded(world: WorldSim?, data: Assets?, slots: List<SlotSummary>?): Boolean {
         if (world == null && data != null && slots != null) {
             // the title and the chooser have the music of the title and no ambience
             sound.musicRules?.let { sound.setMusic(it.title, listOf("base")) }
@@ -1288,7 +1284,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             if (chooserSlot > 0) {
                 handleChooserInput()
                 if (chooserSlot > 0) drawChooser(data)
-                return
+                return true
             }
             if (keyInput.isKeyJustPressed(Input.Keys.BACK) || keyInput.isKeyJustPressed(Input.Keys.ESCAPE)) {
                 if (showCredits) {
@@ -1298,12 +1294,26 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                 } else {
                     Gdx.app.exit() // Back closes the credits or the deeds, or the game from the title screen
                 }
-                return
+                return true
             }
             handleTitleInput(data, slots)
             titleSlots?.let { drawTitle(data, it) } // null when a game was just chosen
-            return
+            return true
         }
+        return false
+    }
+
+    override fun render() {
+        val frameStarted = System.nanoTime()
+        Gdx.gl.glClearColor(0.043f, 0.122f, 0.227f, 1f)
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+        if (renderLoadingIfNeeded()) return
+        val world = sim
+        val data = assets
+        val slots = titleSlots
+        pad.update(padContext(world)) // once a frame, before any input is read
+        lastDevice = lastDeviceNow()
+        if (renderTitleIfNeeded(world, data, slots)) return
         if (world == null || data == null) {
             drawError()
             return
