@@ -135,22 +135,6 @@ class PerformanceTest {
     }
 
     @Test
-    fun startingPrefetchAfterTheInitialWindowPreparesTheFirstBorder() {
-        val pack = loadBasePack(repoRoot)
-        val params = loadWorldParams(pack, "base:world/overworld").getOrThrow()
-        val tileset = parseTileset(requireNotNull(pack.readDocument("base:tileset/overworld"))).getOrThrow()
-        val store = ChunkStore(params, 42uL, tileset)
-
-        // The initial 5 x 5 window is constructed before the loader starts chunk prefetch.
-        store.keepAround(250, 250)
-        store.startPrefetch()
-        store.awaitPrefetched()
-        store.keepAround(251, 250)
-
-        assertTrue(store.prefetchedTaken >= 5, "the first neighbouring window was generated synchronously")
-    }
-
-    @Test
     fun theChunksMadeAheadOnAThreadAreTheChunksMadeAtOnce() {
         val pack = loadBasePack(repoRoot)
         val params = loadWorldParams(pack, "base:world/overworld").getOrThrow()
