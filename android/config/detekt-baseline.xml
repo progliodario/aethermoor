@@ -47,8 +47,8 @@
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun hurtPlayer(enemy: Enemy)</ID>
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun lightning()</ID>
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun recomputeDerived()</ID>
-    <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun updateCompanion()</ID>
-    <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun updateFriend()</ID>
+    
+    
     <ID>CyclomaticComplexMethod:WorldGen.kt$Sites$private fun compute(sx: Int, sy: Int): Settlement?</ID>
     <ID>CyclomaticComplexMethod:WorldGen.kt$private fun naturalBiomeAt(seed: ULong, p: WorldParams, x: Int, y: Int): Biome</ID>
     <ID>CyclomaticComplexMethod:WorldGenTest.kt$WorldGenTest$@Test fun chunkWindowSuite()</ID>
