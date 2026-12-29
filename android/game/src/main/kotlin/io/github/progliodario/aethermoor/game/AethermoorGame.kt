@@ -507,42 +507,42 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         diagnostics.timing("game", "prepare_job", System.nanoTime() - started, thresholdMillis = 8)
         gameFuture = gameLoader.submit(
             Callable {
-            val setupStarted = System.nanoTime()
-            val combatResult = loadCombatSetup(
-                loaded.pack,
-                loaded.map,
-                selectedProtagonist,
-                selectedSeed,
-                worldEnemyIds(loaded.worldParams),
-                loaded.worldParams.enemyHpPct,
-                loaded.worldParams.enemyAtkPct,
-            )
-            val combat = combatResult.getOrElse {
-                diagnostics.event("game", "setup_failed", "reason" to (it.message ?: "unknown"))
-                return@Callable GameLoadPayload(null, false, false, it.message)
-            }
-            combat.echoPct = echo
-            diagnostics.timing("game", "prepare_setup", System.nanoTime() - setupStarted, thresholdMillis = 8)
-
-            val worldStarted = System.nanoTime()
-            val world = WorldSim(loaded.map, loaded.tileset, 0f, combat, StreamConfig(loaded.worldParams, selectedSeed))
-            diagnostics.timing("game", "build_world", System.nanoTime() - worldStarted, thresholdMillis = 8)
-
-            var restored = false
-            var restoreError: String? = null
-            val restoreStarted = System.nanoTime()
-            if (saveText != null) {
-                val peek = savePeek(saveText).getOrNull()
-                if (peek != null && peek.map == MAP_WORLD && peek.seed == selectedSeed) {
-                    val result = saveFromJson(saveText).mapCatching { world.restore(it).getOrThrow() }
-                    restored = result.isSuccess
-                    restoreError = result.exceptionOrNull()?.message
+                val setupStarted = System.nanoTime()
+                val combatResult = loadCombatSetup(
+                    loaded.pack,
+                    loaded.map,
+                    selectedProtagonist,
+                    selectedSeed,
+                    worldEnemyIds(loaded.worldParams),
+                    loaded.worldParams.enemyHpPct,
+                    loaded.worldParams.enemyAtkPct,
+                )
+                val combat = combatResult.getOrElse {
+                    diagnostics.event("game", "setup_failed", "reason" to (it.message ?: "unknown"))
+                    return@Callable GameLoadPayload(null, false, false, it.message)
                 }
-            }
-            diagnostics.timing("game", "restore_save", System.nanoTime() - restoreStarted, thresholdMillis = 8)
-            world.chunks?.startPrefetch() // prepare the ring around the restored position, not the unused spawn
-            diagnostics.timing("game", "start_complete", System.nanoTime() - started)
-            GameLoadPayload(world, saveText == null, restored, restoreError)
+                combat.echoPct = echo
+                diagnostics.timing("game", "prepare_setup", System.nanoTime() - setupStarted, thresholdMillis = 8)
+
+                val worldStarted = System.nanoTime()
+                val world = WorldSim(loaded.map, loaded.tileset, 0f, combat, StreamConfig(loaded.worldParams, selectedSeed))
+                diagnostics.timing("game", "build_world", System.nanoTime() - worldStarted, thresholdMillis = 8)
+
+                var restored = false
+                var restoreError: String? = null
+                val restoreStarted = System.nanoTime()
+                if (saveText != null) {
+                    val peek = savePeek(saveText).getOrNull()
+                    if (peek != null && peek.map == MAP_WORLD && peek.seed == selectedSeed) {
+                        val result = saveFromJson(saveText).mapCatching { world.restore(it).getOrThrow() }
+                        restored = result.isSuccess
+                        restoreError = result.exceptionOrNull()?.message
+                    }
+                }
+                diagnostics.timing("game", "restore_save", System.nanoTime() - restoreStarted, thresholdMillis = 8)
+                world.chunks?.startPrefetch() // prepare the ring around the restored position, not the unused spawn
+                diagnostics.timing("game", "start_complete", System.nanoTime() - started)
+                GameLoadPayload(world, saveText == null, restored, restoreError)
             },
         )
     }
