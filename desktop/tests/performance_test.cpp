@@ -143,8 +143,9 @@ TEST_CASE("performance: the world and the ticks stay within their budgets", "[pe
     const double chunk_ms = std::chrono::duration<double, std::milli>(Clock::now() - chunk_start).count() /
                             static_cast<double>(kWindows * kChunksPerWindow);
 
-    // the ticks: the player walks east through the streamed world for ten seconds
+    // Combat/world setup is measured separately from the simulation ticks.
     const aether::TileMap map = aether::make_stream_map(*params);
+    const auto setup_start = Clock::now();
     auto setup = aether::load_combat_setup(*pack, map, "base:protagonist/ren", 42, error);
     INFO(error);
     REQUIRE(setup.has_value());
@@ -153,6 +154,7 @@ TEST_CASE("performance: the world and the ticks stay within their budgets", "[pe
         REQUIRE(def.has_value());
         setup->stream_enemies.emplace(enemy, std::move(*def));
     }
+    const double combat_setup_ms = std::chrono::duration<double, std::milli>(Clock::now() - setup_start).count();
     aether::WorldSim sim(map, *tileset, 0.0F, *setup, aether::StreamConfig{*params, 42});
     for (int i = 0; i < kWarmUpTicks; ++i) {
         sim.tick(1.0F, 0.0F, false);
@@ -167,9 +169,9 @@ TEST_CASE("performance: the world and the ticks stay within their budgets", "[pe
     char line[384];
     std::snprintf(line, sizeof(line),
                   "desktop: pack %.3f ms indexed / %.3f ms scan (median %d), cache keys %.3f ms structured / %.3f ms "
-                  "string (%d lookups, median %d), %.3f ms a chunk (%d chunks), %.3f ms a tick (%d ticks walking)",
+                  "string (%d lookups, median %d), combat setup %.3f ms, %.3f ms a chunk (%d chunks), %.3f ms a tick (%d ticks walking)",
                   indexed_pack_ms, scan_pack_ms, kPackLoadSamples, structured_key_median, legacy_key_median,
-                  kCacheKeyLookups, kCacheKeySamples, chunk_ms, kWindows * kChunksPerWindow, tick_ms, kTicks);
+                  kCacheKeyLookups, kCacheKeySamples, combat_setup_ms, chunk_ms, kWindows * kChunksPerWindow, tick_ms, kTicks);
     std::ofstream out("performance.txt");
     out << line << "\n";
     INFO(line);

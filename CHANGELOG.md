@@ -11,7 +11,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   render thread within a 3 ms frame budget. Pack/font preparation, combat setup, initial world/chunk construction and save restoration
   run outside the frame loop. Desktop and Android autosaves serialize and write on a background worker while preserving ordered,
   atomic save operations. Light definitions are indexed by art on both clients and desktop submits the visible light gradients in one
-  geometry batch. Frame diagnostics now separate scene, atmosphere, lights, ambience and UI costs.
+  geometry batch. Android combat setup now filters the document index before reading story files and avoids duplicate reads of
+  static tables; performance tests report the full setup time. Frame diagnostics separate scene, atmosphere, lights, ambience and UI
+  costs.
 
 - **Local performance diagnostics**: desktop and Android write bounded, asynchronous traces with frame and simulation-tick timings,
   slow-frame counts, loaded chunk counts and runtime context. Logs stay on the device and rotate at 2 MiB.

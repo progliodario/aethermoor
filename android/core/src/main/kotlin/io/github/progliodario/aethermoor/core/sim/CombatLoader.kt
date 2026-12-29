@@ -276,14 +276,20 @@ fun loadCombatSetup(
         val quests = HashMap<String, QuestDef>()
         val dialogues = HashMap<String, DialogueDef>()
         for ((id, path) in pack.documentPaths) {
+            val isQuest = path.startsWith("quests/")
+            val isDialogue = path.startsWith("dialogues/")
+            if (!isQuest && !isDialogue) continue
             val text = requireNotNull(pack.readFile(path)) { "cannot read $id" }
-            if (path.startsWith("quests/")) {
+            if (isQuest) {
                 quests[id] = parseQuest(text).getOrThrow()
-            } else if (path.startsWith("dialogues/")) {
+            } else {
                 dialogues[id] = parseDialogue(text).getOrThrow()
             }
         }
         val npcs = map.npcs.map { NpcDef(it.key, it.dialogue, it.variant, it.x, it.y, whenCond = it.whenJson.takeIf { w -> w.isNotEmpty() }?.let { w -> parseConditionText(w) }, route = it.route, walk = it.walk, vehicleArt = it.vehicleArt) }
+        val talentData = loadTalents(pack)
+        val chestData = pack.readDocument("base:storage/chests")?.let { Json.parseToJsonElement(it).jsonObject }
+        val homeData = pack.readDocument("base:home/cottage")?.let { Json.parseToJsonElement(it).jsonObject }
 
         // Items that can be used (spec 06).
         val items = HashMap<String, ItemDef>()
@@ -332,16 +338,16 @@ fun loadCombatSetup(
             items = items,
             gatherNodes = loadGatherNodes(pack),
             farming = loadFarming(pack),
-            chestArt = pack.readDocument("base:storage/chests")?.let { Json.parseToJsonElement(it).jsonObject["chest"]?.jsonPrimitive?.content } ?: "",
-            chestReachX100 = pack.readDocument("base:storage/chests")?.let { Json.parseToJsonElement(it).jsonObject["reach_x100"]?.jsonPrimitive?.int } ?: 200,
-            homeSpot = pack.readDocument("base:home/cottage")?.let { Json.parseToJsonElement(it).jsonObject["spot"]?.jsonPrimitive?.content } ?: "",
-            homeReachX100 = pack.readDocument("base:home/cottage")?.let { Json.parseToJsonElement(it).jsonObject["reach_x100"]?.jsonPrimitive?.int } ?: 200,
-            homeRooms = pack.readDocument("base:home/cottage")?.let { homeRoomsOf(Json.parseToJsonElement(it).jsonObject) } ?: emptyList(),
+            chestArt = chestData?.get("chest")?.jsonPrimitive?.content ?: "",
+            chestReachX100 = chestData?.get("reach_x100")?.jsonPrimitive?.int ?: 200,
+            homeSpot = homeData?.get("spot")?.jsonPrimitive?.content ?: "",
+            homeReachX100 = homeData?.get("reach_x100")?.jsonPrimitive?.int ?: 200,
+            homeRooms = homeData?.let(::homeRoomsOf) ?: emptyList(),
             recipes = loadRecipes(pack),
             titles = loadTitles(pack),
             tags = loadTitles(pack, "base:tags/all", "tags"),
-            talents = loadTalents(pack).first,
-            talentPointsPerLevel = loadTalents(pack).second,
+            talents = talentData.first,
+            talentPointsPerLevel = talentData.second,
             companion = loadCompanion(pack, protagonist.companion),
             companions = loadCompanions(pack),
             defense = loadDefense(pack),

@@ -15,6 +15,7 @@ their speed changes from run to run, so a budget is tens of times the time measu
 |---|---|---|
 | Loading the base pack | Median of five complete loads, once through the generated document index and once through the compatible document scan on the same JSON files | The indexed load must be faster; both times are printed by the desktop and Android CI performance tests |
 | Looking up a baked texture | Median of five runs of 200,000 lookups in a 256-entry cache, comparing the former concatenated string identity with the structured recipe, variant and bucket identity | Informational; printed by the desktop and Android CI performance tests |
+| Combat/world setup before the first frame | One complete `loadCombatSetup` for Ren in the streamed world (seed 42), including streamed enemy definitions | Informational; printed by the desktop and Android CI performance tests |
 | Generating a chunk of the world (spec 09) | 300 chunks generated anew, in windows of 5 x 5 chunks far from each other, after 100 chunks to warm up | 25 ms a chunk |
 | A tick of the simulation (spec 03) | 600 ticks of Ren walking east through the streamed world (seed 42), after 120 ticks to warm up | 4 ms a tick |
 | The textures of a level of quality (spec 13, "Quality") | every recipe of the art of the pack baked once at the largest bucket of the level, four bytes a pixel | low 32 MiB, normal 128 MiB, high 512 MiB |
@@ -38,6 +39,10 @@ data on a worker while SDL continues to pump events and present a loading screen
 save restoration use a second background task. Both clients start chunk prefetch after restoration and around the actual restored player
 position, rather than spending the first prefetch around an unused spawn.
 
+The Android combat setup filters the document index by quest/dialogue path before reading file contents, rather than reading all
+indexed documents and discarding non-story files. Static talent, chest and home tables are parsed once per setup. A regression test
+ensures unused art documents are not read during setup; both CI performance reports now print combat/setup time as well.
+
 Autosaves capture a coherent world snapshot on the main/game thread, then serialize and write the profile and save files on a worker.
 Operations that must preserve slot ordering (pause, disposal, leaving a game, switching/reusing a slot, quick load/save and final save)
 wait for the pending write. The existing atomic temporary-file-and-move behaviour is retained.
@@ -58,9 +63,11 @@ Desktop does the same lookup and batches all visible light gradients into a sing
 the lighting effect or lowers the selected graphics quality.
 
 The tests are `desktop/tests/performance_test.cpp` (Catch2, run by `ctest` with the other unit tests) and
-`android/core/src/test/.../core/PerformanceTest.kt` (JUnit, run by `gradle :core:test` on the JVM); the budget of the textures is also
-checked in the reference (`tools/tests/test_content.py`). Each writes a line of numbers to `performance.txt` in the folder of its build,
-and the CI prints it in the step "The numbers of the performance test" of `ci-desktop` and `ci-android`.
+`android/core/src/test/.../core/PerformanceTest.kt` (JUnit, run by `gradle :core:test` on the JVM); both print complete combat/setup
+time as an informational metric as well as chunk and tick time. Android also checks that combat setup does not read art documents it
+does not use. The budget of the textures is checked in the reference (`tools/tests/test_content.py`). Each writes a line of numbers to
+`performance.txt` in the folder of its build, and the CI prints it in the step "The numbers of the performance test" of `ci-desktop`
+and `ci-android`.
 
 The cache-key measurement isolates map lookup and key construction from rasterization and GPU upload; it is a comparison of the two
 client implementations, not a frame-time estimate. The pack measurement compares the generated index with the legacy scan in the same run. Both paths load the same localization and
