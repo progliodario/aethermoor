@@ -5,6 +5,7 @@
 #include <SDL3/SDL_main.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cctype>
 #include <cmath>
 #include <array>
@@ -13,6 +14,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <future>
+#include <memory>
 #include <fstream>
 #include <iterator>
 #include <map>
@@ -20,6 +23,7 @@
 #include <set>
 #include <string>
 #include <vector>
+#include <unordered_map>
 
 #include "app/texture_cache.hpp"
 #include "vector/quality.hpp"
@@ -72,7 +76,8 @@ constexpr int kFloatingTextFrames = 50;
 constexpr double kAutosaveSeconds = 30.0;
 constexpr const char* kWorldId = "base:world/overworld";
 
-std::vector<aether::LightDef> g_lights;  // the props that shine at night (spec 08, "Lights")
+std::vector<aether::LightDef> g_lights;
+std::unordered_map<std::string, std::vector<aether::LightDef>> g_lights_by_art;  // the props that shine at night (spec 08, "Lights")
 std::vector<aether::HintDef> g_hints;    // the hints of the first minutes (spec 16, "Hints")
 bool g_last_pad =
     false;  // the last device used is the gamepad, not the keyboard or the mouse (spec 16, "The last device")
@@ -244,6 +249,10 @@ bool load_assets(const fs::path& dir, Assets& out) {
     }
     out.pack = std::move(*pack);
     g_lights = aether::load_lights(out.pack);
+    g_lights_by_art.clear();
+    for (const aether::LightDef& light : g_lights) {
+        g_lights_by_art[light.art].push_back(light);
+    }
     g_hints = aether::load_hints(out.pack);
     g_credits = aether::load_credits(out.pack);
     if (const auto deeds = out.pack.read_document("base:deeds/all")) {
@@ -1750,7 +1759,7 @@ void draw_world_map(SDL_Renderer* renderer, const Assets& assets, const aether::
 void draw_lights(SDL_Renderer* renderer, const aether::WorldSim& sim, const aether::Camera& cam, float tile,
                  float view_w, float view_h, Uint64 now_ms) {
     const auto time = sim.time();
-    if (!time || g_lights.empty()) {
+    if (!time || g_lights_by_art.empty()) {
         return;
     }
     const int dark = 1000 - time->effective_light_pm;
@@ -1758,38 +1767,47 @@ void draw_lights(SDL_Renderer* renderer, const aether::WorldSim& sim, const aeth
         return;
     }
     constexpr int kSides = 24;
-    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_ADD);  // the lights are added to what the night darkened
+    constexpr float kTau = 6.28318530718F;
+    std::vector<SDL_Vertex> vertices;
+    std::vector<int> indices;
+    vertices.reserve(25 * 96);
+    indices.reserve(72 * 96);
     sim.for_each_prop(
         cam.x - 6.0F, cam.y - 6.0F, cam.x + view_w + 6.0F, cam.y + view_h + 6.0F, [&](const aether::Prop& prop) {
-            for (const aether::LightDef& light : g_lights) {
-                if (light.art != prop.art) {
-                    continue;
-                }
-                // a flicker that is the same for a prop on every frame of the same moment
+            const auto found = g_lights_by_art.find(prop.art);
+            if (found == g_lights_by_art.end()) {
+                return;
+            }
+            for (const aether::LightDef& light : found->second) {
                 const float wave = std::sin(static_cast<float>(now_ms) / 90.0F + prop.x * 3.1F + prop.y * 1.7F);
                 const float strength = static_cast<float>(light.strength_pm) / 1000.0F * static_cast<float>(dark) /
                                        1000.0F * (1.0F + wave * static_cast<float>(light.flicker_pm) / 1000.0F * 0.5F);
                 const float cx = (prop.x - cam.x) * tile;
                 const float cy = (prop.y - 0.3F - cam.y) * tile;
                 const float radius = light.radius * tile;
-                SDL_Vertex vertices[kSides + 1];
-                int indices[kSides * 3];
+                const int base = static_cast<int>(vertices.size());
                 const SDL_FColor centre{static_cast<float>(light.r) / 255.0F, static_cast<float>(light.g) / 255.0F,
                                         static_cast<float>(light.b) / 255.0F, std::min(strength, 1.0F) * 0.55F};
                 const SDL_FColor edge{centre.r, centre.g, centre.b, 0.0F};
-                vertices[0] = SDL_Vertex{{cx, cy}, centre, {0.0F, 0.0F}};
+                vertices.push_back(SDL_Vertex{{cx, cy}, centre, {0.0F, 0.0F}});
                 for (int i = 0; i < kSides; ++i) {
-                    const float angle = static_cast<float>(i) * 6.2831853F / static_cast<float>(kSides);
-                    vertices[i + 1] =
-                        SDL_Vertex{{cx + std::cos(angle) * radius, cy + std::sin(angle) * radius}, edge, {0.0F, 0.0F}};
-                    indices[i * 3] = 0;
-                    indices[i * 3 + 1] = i + 1;
-                    indices[i * 3 + 2] = (i + 1) % kSides + 1;
+                    const float angle = static_cast<float>(i) * kTau / static_cast<float>(kSides);
+                    vertices.push_back(SDL_Vertex{{cx + std::cos(angle) * radius, cy + std::sin(angle) * radius},
+                                                  edge, {0.0F, 0.0F}});
                 }
-                SDL_RenderGeometry(renderer, nullptr, vertices, kSides + 1, indices, kSides * 3);
+                for (int i = 0; i < kSides; ++i) {
+                    indices.push_back(base);
+                    indices.push_back(base + i + 1);
+                    indices.push_back(base + (i + 1) % kSides + 1);
+                }
             }
         });
-    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    if (!vertices.empty()) {
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_ADD);
+        SDL_RenderGeometry(renderer, nullptr, vertices.data(), static_cast<int>(vertices.size()), indices.data(),
+                           static_cast<int>(indices.size()));
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    }
 }
 
 // What drifts in the air and the dark edges of the screen (spec 08, "The colour of the hour"): dust in the sun by day,
@@ -2330,16 +2348,16 @@ aether::Profile read_profile() {
 }
 
 // Adds what the game in progress has reached to the profile, whenever the game is saved.
-void update_profile(const aether::WorldSim& sim) {
+aether::Profile update_profile(const aether::WorldSim& sim) {
     const aether::Profile before = read_profile();
     const aether::Profile merged = aether::merge_profile(before, sim.bestiary(), sim.earned_titles());
-    write_text_atomic(profile_file(), aether::profile_to_json(merged));
     const std::vector<std::string> had = aether::profile_deeds(before, g_deeds);  // the deeds this save has done
     for (const std::string& deed : aether::profile_deeds(merged, g_deeds)) {
         if (std::find(had.begin(), had.end(), deed) == had.end()) {
             g_new_deeds.push_back(deed);
         }
     }
+    return merged;
 }
 
 // The echoes of a profile: its titles, its past lives and its deeds (spec 11, "Echoes", "Deeds").
@@ -2348,8 +2366,22 @@ int echo_percent(const aether::Profile& profile) {
 }
 
 bool save_game(const aether::WorldSim& sim, const fs::path& file) {
-    update_profile(sim);
-    return write_text_atomic(file, aether::save_to_json(sim.capture(), save_meta(sim)));
+    const aether::Profile profile = update_profile(sim);
+    return write_text_atomic(profile_file(), aether::profile_to_json(profile)) &&
+           write_text_atomic(file, aether::save_to_json(sim.capture(), save_meta(sim)));
+}
+
+std::future<bool> save_game_async(const aether::WorldSim& sim, const fs::path& file) {
+    aether::Profile profile = update_profile(sim);
+    aether::SaveState state = sim.capture();
+    aether::SaveMeta meta = save_meta(sim);
+    const fs::path profile_path = profile_file();
+    return std::async(std::launch::async,
+                      [profile = std::move(profile), state = std::move(state), meta = std::move(meta),
+                       profile_path, file]() mutable {
+                          return write_text_atomic(profile_path, aether::profile_to_json(profile)) &&
+                                 write_text_atomic(file, aether::save_to_json(state, meta));
+                      });
 }
 
 bool load_game(aether::WorldSim& sim, const fs::path& file, std::string& error) {
@@ -4353,9 +4385,17 @@ void draw_inventory_and_notice(SDL_Renderer* renderer, const Assets& assets, con
     }
 }
 
-void render(SDL_Renderer* renderer, aether::TextureCache& cache, const Assets& assets, const aether::WorldSim& sim,
-            const Ui& ui, std::vector<FloatingText>& floating, int tile_px, float density, bool debug, double fps,
-            const std::string& capture_path = {}) {
+struct RenderTimings {
+    Uint64 scene_ns = 0;
+    Uint64 atmosphere_ns = 0;
+    Uint64 lights_ns = 0;
+    Uint64 ambience_ns = 0;
+    Uint64 ui_ns = 0;
+};
+
+RenderTimings render(SDL_Renderer* renderer, aether::TextureCache& cache, const Assets& assets, const aether::WorldSim& sim,
+                     const Ui& ui, std::vector<FloatingText>& floating, int tile_px, float density, bool debug, double fps,
+                     const std::string& capture_path = {}) {
     int out_w = 0;
     int out_h = 0;
     SDL_GetCurrentRenderOutputSize(renderer, &out_w, &out_h);
@@ -4368,6 +4408,8 @@ void render(SDL_Renderer* renderer, aether::TextureCache& cache, const Assets& a
 
     SDL_SetRenderDrawColor(renderer, 11, 31, 58, 255);
     SDL_RenderClear(renderer);
+    RenderTimings timings;
+    const Uint64 scene_started = SDL_GetTicksNS();
 
     const aether::TileMap& map = sim.map();
     const int x0 = std::max(0, static_cast<int>(std::floor(cam.x)));
@@ -4611,9 +4653,17 @@ void render(SDL_Renderer* renderer, aether::TextureCache& cache, const Assets& a
         debug_text(renderer, sx, sy, f.text.c_str());
     }
 
+    timings.scene_ns = SDL_GetTicksNS() - scene_started;
+    Uint64 stage_started = SDL_GetTicksNS();
     draw_atmosphere(renderer, assets, sim, ui, out_w, out_h, density, now_ms);
+    timings.atmosphere_ns = SDL_GetTicksNS() - stage_started;
+    stage_started = SDL_GetTicksNS();
     draw_lights(renderer, sim, cam, tile, view_w, view_h, now_ms);
+    timings.lights_ns = SDL_GetTicksNS() - stage_started;
+    stage_started = SDL_GetTicksNS();
     draw_ambience(renderer, sim, out_w, out_h, density, now_ms);
+    timings.ambience_ns = SDL_GetTicksNS() - stage_started;
+    stage_started = SDL_GetTicksNS();
     draw_hud(renderer, assets, sim, ui, density);
     draw_quest_tracker(renderer, assets, sim, ui, out_w, density);
     draw_minimap(renderer, sim, ui, density);
@@ -4705,7 +4755,9 @@ void render(SDL_Renderer* renderer, aether::TextureCache& cache, const Assets& a
             SDL_DestroySurface(surface);
         }
     }
+    timings.ui_ns = SDL_GetTicksNS() - stage_started;
     SDL_RenderPresent(renderer);
+    return timings;
 }
 
 // Saves what is on the renderer as a PNG (the smoke test looks at the screens this way).
@@ -5210,21 +5262,10 @@ int run_game(int argc, char** argv) {
         SDL_Log("SDL_Init failed: %s", SDL_GetError());
         return 1;
     }
-
-    Assets assets;
-    if (!load_assets(find_data_dir(), assets)) {
-        SDL_Quit();
-        return 1;
-    }
     if (map_choice.empty()) {
         map_choice = smoke_test ? "demo" : "world";
     }
     g_map_name = map_choice;
-    if (!smoke_test) {
-        g_sound.open(assets.pack);
-        load_volumes();
-        load_keys();
-    }
 
     const std::string title(aether::game_name());
     SDL_Window* window = nullptr;
@@ -5240,6 +5281,49 @@ int run_game(int argc, char** argv) {
         return 1;
     }
     SDL_SetRenderVSync(renderer, 1);
+
+    aether::DiagnosticLog diagnostics(save_dir().parent_path() / "diagnostics.log");
+    diagnostics.event("startup", "begin");
+    const fs::path data_dir = find_data_dir();
+    const Uint64 assets_started = SDL_GetTicksNS();
+    auto assets_future = std::async(std::launch::async, [data_dir] {
+        Assets loaded;
+        const bool ok = load_assets(data_dir, loaded);
+        return std::pair<bool, Assets>{ok, std::move(loaded)};
+    });
+    bool quit_during_assets = false;
+    while (assets_future.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready) {
+        SDL_Event loading_event;
+        while (SDL_PollEvent(&loading_event)) {
+            if (loading_event.type == SDL_EVENT_QUIT) {
+                quit_during_assets = true;
+            }
+        }
+        SDL_SetRenderDrawColor(renderer, 11, 31, 58, 255);
+        SDL_RenderClear(renderer);
+        SDL_SetRenderDrawColor(renderer, 210, 225, 245, 255);
+        debug_text(renderer, 32.0F, 32.0F, "Loading Aethermoor...");
+        SDL_RenderPresent(renderer);
+        SDL_Delay(1);
+    }
+    auto asset_result = assets_future.get();
+    diagnostics.event("startup", "load_assets",
+                      "ms=" + std::to_string((SDL_GetTicksNS() - assets_started) / 1'000'000.0));
+    if (quit_during_assets || !asset_result.first) {
+        if (!asset_result.first) {
+            SDL_Log("cannot load the game assets");
+        }
+        SDL_DestroyRenderer(renderer);
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+        return quit_during_assets ? 0 : 1;
+    }
+    Assets assets = std::move(asset_result.second);
+    if (!smoke_test) {
+        g_sound.open(assets.pack);
+        load_volumes();
+        load_keys();
+    }
 
     if (smoke_test && !screenshot_dir.empty()) {  // the screens before the game, saved for a look
         std::error_code folder_error;
@@ -5350,52 +5434,160 @@ int run_game(int argc, char** argv) {
             assets.map = aether::make_stream_map(*params);
             stream = aether::StreamConfig{*params, seed};
         }
-        std::string combat_error;
-        auto combat = aether::load_combat_setup(assets.pack, assets.map, g_protagonist_id, seed, combat_error);
-        if (combat) {
-            combat->echo_pct = echo_percent(read_profile());  // the echoes of past games (spec 11)
-        }
-        if (combat && stream) {
-            for (const std::string& enemy : aether::world_enemy_ids(stream->params)) {
-                if (combat && combat->stream_enemies.count(enemy) == 0) {
-                    if (auto def = aether::load_enemy_def(assets.pack, enemy, combat_error)) {
-                        def->hp = std::max<std::int64_t>(
-                            1, def->hp * stream->params.enemy_hp_pct / 100);  // the difficulty of the world (spec 04)
-                        def->atk = def->atk * stream->params.enemy_atk_pct / 100;
-                        combat->stream_enemies.emplace(enemy, std::move(*def));
-                    } else {
-                        combat.reset();
-                    }
-                }
-            }
-        }
-        if (!combat) {
-            SDL_Log("cannot build the combat setup: %s", combat_error.c_str());
-            SDL_Quit();
-            return 1;
-        }
-
         {
             aether::TextureCache cache(renderer, assets.pack);
-            int warm_frames = 3;  // frames in which every picture in view is baked at once
-            aether::WorldSim sim(assets.map, assets.tileset, 0.0F, std::move(*combat), stream);
-            sim.start_prefetch();  // the chunks ahead of the player on a thread (spec 09, "Streaming")
-            if (start_at && g_map_name == "world") {
-                sim.teleport(start_at->first, start_at->second);
-            }
-            if (start_hour >= 0 && sim.chunks() != nullptr) {  // --hour: the clock moves forward to that hour
-                if (const auto now = sim.time()) {
-                    const std::int64_t day = sim.chunks()->params().time.day_ticks;
-                    const std::int64_t delta_pm = ((start_hour * 1000 / 24) - now->tod_pm + 1000) % 1000;
-                    aether::SaveState moved = sim.capture();
-                    moved.world_ticks = sim.world_ticks() + delta_pm * day / 1000;
-                    std::string ignored;
-                    sim.restore(moved, ignored);
+
+            struct WorldLoadResult {
+                std::unique_ptr<aether::WorldSim> world;
+                std::optional<aether::SaveState> initial_state;
+                float spawn_x = 0.0F;
+                bool restored = false;
+                bool new_game = false;
+                std::string error;
+                std::uint64_t setup_ns = 0;
+                std::uint64_t world_ns = 0;
+                std::uint64_t restore_ns = 0;
+            };
+
+            const auto previous_save = smoke_test ? std::optional<std::string>{} :
+                                                     read_text_file(g_slot_dir / "auto.json");
+            const int echo_pct = smoke_test ? 0 : echo_percent(read_profile());
+            const std::string selected_protagonist = g_protagonist_id;
+            const std::string selected_map = g_map_name;
+            const auto selected_start = start_at;
+            const int selected_hour = start_hour;
+            auto world_future = std::async(
+                std::launch::async,
+                [&assets, stream = std::move(stream), seed, echo_pct, selected_protagonist, selected_map,
+                 selected_start, selected_hour, previous_save, smoke_test]() mutable {
+                    WorldLoadResult result;
+                    const auto setup_started = std::chrono::steady_clock::now();
+                    std::string combat_error;
+                    auto combat = aether::load_combat_setup(
+                        assets.pack, assets.map, selected_protagonist, seed, combat_error);
+                    if (combat) {
+                        combat->echo_pct = echo_pct;  // the echoes of past games (spec 11)
+                    }
+                    if (combat && stream) {
+                        for (const std::string& enemy : aether::world_enemy_ids(stream->params)) {
+                            if (combat->stream_enemies.count(enemy) != 0) {
+                                continue;
+                            }
+                            if (auto def = aether::load_enemy_def(assets.pack, enemy, combat_error)) {
+                                def->hp = std::max<std::int64_t>(
+                                    1, def->hp * stream->params.enemy_hp_pct / 100);
+                                def->atk = def->atk * stream->params.enemy_atk_pct / 100;
+                                combat->stream_enemies.emplace(enemy, std::move(*def));
+                            } else {
+                                combat.reset();
+                                break;
+                            }
+                        }
+                    }
+                    result.setup_ns = static_cast<std::uint64_t>(
+                        std::chrono::duration_cast<std::chrono::nanoseconds>(
+                            std::chrono::steady_clock::now() - setup_started).count());
+                    if (!combat) {
+                        result.error = "cannot build the combat setup: " + combat_error;
+                        return result;
+                    }
+
+                    const auto world_started = std::chrono::steady_clock::now();
+                    result.world = std::make_unique<aether::WorldSim>(
+                        assets.map, assets.tileset, 0.0F, std::move(*combat), stream);
+                    if (selected_start && selected_map == "world") {
+                        result.world->teleport(selected_start->first, selected_start->second);
+                    }
+                    if (selected_hour >= 0 && result.world->chunks() != nullptr) {
+                        if (const auto now = result.world->time()) {
+                            const std::int64_t day = result.world->chunks()->params().time.day_ticks;
+                            const std::int64_t delta_pm =
+                                ((selected_hour * 1000 / 24) - now->tod_pm + 1000) % 1000;
+                            aether::SaveState moved = result.world->capture();
+                            moved.world_ticks = result.world->world_ticks() + delta_pm * day / 1000;
+                            std::string ignored;
+                            result.world->restore(moved, ignored);
+                        }
+                    }
+                    result.spawn_x = result.world->player().position.x;
+                    result.initial_state = result.world->capture();
+                    result.world_ns = static_cast<std::uint64_t>(
+                        std::chrono::duration_cast<std::chrono::nanoseconds>(
+                            std::chrono::steady_clock::now() - world_started).count());
+
+                    const auto restore_started = std::chrono::steady_clock::now();
+                    if (previous_save) {
+                        const auto peek = aether::save_peek(*previous_save);
+                        if (peek && peek->map == selected_map && peek->seed == seed) {
+                            std::string save_error;
+                            const auto state = aether::save_from_json(*previous_save, save_error);
+                            if (state && result.world->restore(*state, save_error)) {
+                                result.restored = true;
+                            } else {
+                                result.error = save_error;
+                            }
+                        }
+                    } else if (!smoke_test && selected_map == "world") {
+                        result.new_game = true;
+                    }
+                    result.restore_ns = static_cast<std::uint64_t>(
+                        std::chrono::duration_cast<std::chrono::nanoseconds>(
+                            std::chrono::steady_clock::now() - restore_started).count());
+                    result.world->start_prefetch();  // prepare the ring around the restored position
+                    return result;
+                });
+
+            bool quit_during_loading = false;
+            while (world_future.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready) {
+                SDL_Event loading_event;
+                while (SDL_PollEvent(&loading_event)) {
+                    if (loading_event.type == SDL_EVENT_QUIT) {
+                        quit_during_loading = true;
+                    }
                 }
+                SDL_SetRenderDrawColor(renderer, 11, 31, 58, 255);
+                SDL_RenderClear(renderer);
+                SDL_SetRenderDrawColor(renderer, 210, 225, 245, 255);
+                debug_text(renderer, 32.0F, 32.0F, "Preparing the world...");
+                SDL_RenderPresent(renderer);
+                SDL_Delay(1);
             }
-            const float spawn_x = sim.player().position.x;
-            const aether::SaveState initial_state = sim.capture();
+            WorldLoadResult loaded_world = world_future.get();
+            diagnostics.event("game", "prepare_setup",
+                              "ms=" + std::to_string(loaded_world.setup_ns / 1'000'000.0));
+            diagnostics.event("game", "build_world",
+                              "ms=" + std::to_string(loaded_world.world_ns / 1'000'000.0));
+            diagnostics.event("game", "restore_save",
+                              "ms=" + std::to_string(loaded_world.restore_ns / 1'000'000.0));
+            if (quit_during_loading) {
+                SDL_DestroyRenderer(renderer);
+                SDL_DestroyWindow(window);
+                SDL_Quit();
+                return 0;
+            }
+            if (!loaded_world.world || !loaded_world.initial_state) {
+                SDL_Log("%s", loaded_world.error.empty() ? "cannot build the game world" : loaded_world.error.c_str());
+                SDL_DestroyRenderer(renderer);
+                SDL_DestroyWindow(window);
+                SDL_Quit();
+                return 1;
+            }
+            aether::WorldSim& sim = *loaded_world.world;
+            const float spawn_x = loaded_world.spawn_x;
+            const aether::SaveState initial_state = std::move(*loaded_world.initial_state);
+
+            const float warm_density = std::max(0.1F, SDL_GetWindowPixelDensity(window));
+            const int warm_tile_px =
+                std::max(16, static_cast<int>(std::lround(kViewTilePx[static_cast<std::size_t>(g_view)] * warm_density)));
+            std::vector<std::string> character_art;
+            for (const aether::RigPart& part : assets.rig.parts) {
+                if (!part.art_side.empty()) character_art.push_back(part.art_side);
+                if (!part.art_back.empty()) character_art.push_back(part.art_back);
+                if (!part.art.empty()) character_art.push_back(part.art);
+            }
+            cache.prefetch(character_art, warm_tile_px, g_art_variant);
             double since_autosave = 0.0;
+            std::future<bool> pending_save;
             InputDevices devices;
             devices.open_first_gamepad();
             std::vector<FloatingText> floating;
@@ -5406,13 +5598,9 @@ int run_game(int argc, char** argv) {
             }
 
             if (!smoke_test) {  // continue the last session, if there is one
-                std::string ignored;
-                const auto previous = read_text_file(g_slot_dir / "auto.json");
-                const auto peek = previous ? aether::save_peek(*previous) : std::nullopt;
-                if (peek && peek->map == g_map_name && peek->seed == seed &&
-                    load_game(sim, g_slot_dir / "auto.json", ignored)) {
+                if (loaded_world.restored) {
                     notify(ui, assets.pack.text(ui.lang, "$i18n:ui.loaded"));
-                } else if (!previous && g_map_name == "world") {
+                } else if (loaded_world.new_game) {
                     // A new game opens with the prologue of its protagonist: a talk with Lyra at the Threshold (spec
                     // 18).
                     const std::size_t slash = g_protagonist_id.rfind('/');
@@ -5452,7 +5640,6 @@ int run_game(int argc, char** argv) {
             }
 
             bool running = true;
-            aether::DiagnosticLog diagnostics(save_dir().parent_path() / "diagnostics.log");
             diagnostics.event(
                 "startup", "world_ready",
                 "map=" + g_map_name + " chunks=" + std::to_string(sim.chunks() ? sim.chunks()->loaded() : 0));
@@ -5471,6 +5658,16 @@ int run_game(int argc, char** argv) {
             int diagnostic_frames = 0;
             int diagnostic_slow_frames = 0;
             int diagnostic_ticks = 0;
+            Uint64 diagnostic_scene_total = 0;
+            Uint64 diagnostic_scene_max = 0;
+            Uint64 diagnostic_atmosphere_total = 0;
+            Uint64 diagnostic_atmosphere_max = 0;
+            Uint64 diagnostic_lights_total = 0;
+            Uint64 diagnostic_lights_max = 0;
+            Uint64 diagnostic_ambience_total = 0;
+            Uint64 diagnostic_ambience_max = 0;
+            Uint64 diagnostic_ui_total = 0;
+            Uint64 diagnostic_ui_max = 0;
             while (running) {
                 const Uint64 now = SDL_GetTicksNS();
                 const Uint64 frame_started = now;
@@ -5631,10 +5828,12 @@ int run_game(int argc, char** argv) {
                             save_language(ui.lang);
                             notify(ui, assets.pack.text(ui.lang, "$i18n:ui.language_set"));
                         } else if (event.key.key == SDLK_F5) {
+                            if (pending_save.valid()) pending_save.get();
                             notify(ui, save_game(sim, g_slot_dir / "quick.json")
                                            ? assets.pack.text(ui.lang, "$i18n:ui.saved")
                                            : "save failed");
                         } else if (event.key.key == SDLK_F9) {
+                            if (pending_save.valid()) pending_save.get();
                             std::string load_error;
                             notify(ui, load_game(sim, g_slot_dir / "quick.json", load_error)
                                            ? assets.pack.text(ui.lang, "$i18n:ui.loaded")
@@ -6040,8 +6239,16 @@ int run_game(int argc, char** argv) {
                     }
                 }
                 if (!smoke_test && since_autosave >= kAutosaveSeconds) {
-                    since_autosave = 0.0;
-                    save_game(sim, g_slot_dir / "auto.json");
+                    if (pending_save.valid() &&
+                        pending_save.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready) {
+                        since_autosave = kAutosaveSeconds - 1.0;  // retry next second; never block a frame
+                    } else {
+                        if (pending_save.valid() && !pending_save.get()) {
+                            SDL_Log("cannot write the autosave");
+                        }
+                        pending_save = save_game_async(sim, g_slot_dir / "auto.json");
+                        since_autosave = 0.0;
+                    }
                 }
 
                 float density = SDL_GetWindowPixelDensity(window);
@@ -6055,10 +6262,7 @@ int run_game(int argc, char** argv) {
                 // The first frames bake all they show (the world appears whole); after them a frame bakes for a few
                 // milliseconds at most, so that walking into new things never stops the game (spec 13, "Scale
                 // buckets").
-                cache.set_budget(warm_frames > 0 ? -1 : 6);
-                if (warm_frames > 0) {
-                    --warm_frames;
-                }
+                cache.set_budget(3);
                 std::string capture;
                 if (!screenshot_dir.empty() && smoke_test) {
                     std::error_code ec;
@@ -6079,7 +6283,18 @@ int run_game(int argc, char** argv) {
                         capture = (screenshot_dir / "map_world.png").string();
                     }
                 }
-                render(renderer, cache, assets, sim, ui, floating, tile_px, density, debug, fps, capture);
+                const RenderTimings draw_timings =
+                    render(renderer, cache, assets, sim, ui, floating, tile_px, density, debug, fps, capture);
+                diagnostic_scene_total += draw_timings.scene_ns;
+                diagnostic_atmosphere_total += draw_timings.atmosphere_ns;
+                diagnostic_lights_total += draw_timings.lights_ns;
+                diagnostic_ambience_total += draw_timings.ambience_ns;
+                diagnostic_ui_total += draw_timings.ui_ns;
+                diagnostic_scene_max = std::max(diagnostic_scene_max, draw_timings.scene_ns);
+                diagnostic_atmosphere_max = std::max(diagnostic_atmosphere_max, draw_timings.atmosphere_ns);
+                diagnostic_lights_max = std::max(diagnostic_lights_max, draw_timings.lights_ns);
+                diagnostic_ambience_max = std::max(diagnostic_ambience_max, draw_timings.ambience_ns);
+                diagnostic_ui_max = std::max(diagnostic_ui_max, draw_timings.ui_ns);
                 const Uint64 frame_elapsed = SDL_GetTicksNS() - frame_started;
                 diagnostic_max_frame = std::max(diagnostic_max_frame, frame_elapsed);
                 if (frame_elapsed >= 33'000'000) ++diagnostic_slow_frames;
@@ -6091,6 +6306,7 @@ int run_game(int argc, char** argv) {
                                           " cache=" + std::to_string(cache.size()));
                 }
                 if (frame_elapsed >= 5'000'000'000ULL || now - diagnostic_window >= 5'000'000'000ULL) {
+                    const aether::TextureCacheStats texture = cache.take_stats();
                     diagnostics.event(
                         "frame", "summary",
                         "frames=" + std::to_string(diagnostic_frames) +
@@ -6099,10 +6315,37 @@ int run_game(int argc, char** argv) {
                             " ticks=" + std::to_string(diagnostic_ticks) + " tick_avg_us=" +
                             std::to_string(diagnostic_ticks ? diagnostic_tick_total / diagnostic_ticks / 1000 : 0) +
                             " tick_max_ms=" + std::to_string(diagnostic_tick_max / 1'000'000) +
+                            " scene_avg_ms=" + std::to_string(diagnostic_frames ? diagnostic_scene_total / diagnostic_frames / 1'000'000.0 : 0.0) +
+                            " scene_max_ms=" + std::to_string(diagnostic_scene_max / 1'000'000.0) +
+                            " atmosphere_avg_ms=" + std::to_string(diagnostic_frames ? diagnostic_atmosphere_total / diagnostic_frames / 1'000'000.0 : 0.0) +
+                            " atmosphere_max_ms=" + std::to_string(diagnostic_atmosphere_max / 1'000'000.0) +
+                            " lights_avg_ms=" + std::to_string(diagnostic_frames ? diagnostic_lights_total / diagnostic_frames / 1'000'000.0 : 0.0) +
+                            " lights_max_ms=" + std::to_string(diagnostic_lights_max / 1'000'000.0) +
+                            " ambience_avg_ms=" + std::to_string(diagnostic_frames ? diagnostic_ambience_total / diagnostic_frames / 1'000'000.0 : 0.0) +
+                            " ambience_max_ms=" + std::to_string(diagnostic_ambience_max / 1'000'000.0) +
+                            " ui_avg_ms=" + std::to_string(diagnostic_frames ? diagnostic_ui_total / diagnostic_frames / 1'000'000.0 : 0.0) +
+                            " ui_max_ms=" + std::to_string(diagnostic_ui_max / 1'000'000.0) +
                             " enemies=" + std::to_string(sim.enemies().size()) +
                             " chunks=" + std::to_string(sim.chunks() ? sim.chunks()->loaded() : 0));
+                    diagnostics.event(
+                        "texture", "summary",
+                        "entries=" + std::to_string(texture.entries) +
+                            " pending=" + std::to_string(texture.pending) +
+                            " raster_jobs=" + std::to_string(texture.raster_jobs) +
+                            " raster_avg_ms=" + std::to_string(texture.raster_jobs ? texture.raster_nanos / texture.raster_jobs / 1'000'000.0 : 0.0) +
+                            " raster_max_ms=" + std::to_string(texture.raster_max_nanos / 1'000'000.0) +
+                            " upload_jobs=" + std::to_string(texture.upload_jobs) +
+                            " upload_avg_ms=" + std::to_string(texture.upload_jobs ? texture.upload_nanos / texture.upload_jobs / 1'000'000.0 : 0.0) +
+                            " upload_max_ms=" + std::to_string(texture.upload_max_nanos / 1'000'000.0) +
+                            " failed_jobs=" + std::to_string(texture.failed_jobs) +
+                            " deferred_keys=" + std::to_string(texture.deferred_keys));
                     diagnostic_frames = diagnostic_slow_frames = diagnostic_ticks = 0;
                     diagnostic_tick_total = diagnostic_tick_max = diagnostic_max_frame = 0;
+                    diagnostic_scene_total = diagnostic_scene_max = 0;
+                    diagnostic_atmosphere_total = diagnostic_atmosphere_max = 0;
+                    diagnostic_lights_total = diagnostic_lights_max = 0;
+                    diagnostic_ambience_total = diagnostic_ambience_max = 0;
+                    diagnostic_ui_total = diagnostic_ui_max = 0;
                     diagnostic_window = SDL_GetTicksNS();
                 }
 
@@ -6125,6 +6368,9 @@ int run_game(int argc, char** argv) {
                 }
             }
             if (!smoke_test) {
+                if (pending_save.valid() && !pending_save.get()) {
+                    SDL_Log("cannot finish the pending autosave");
+                }
                 save_game(sim, g_slot_dir / "auto.json");
             }
             if (devices.gamepad != nullptr) {

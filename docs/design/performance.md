@@ -19,19 +19,43 @@ their speed changes from run to run, so a budget is tens of times the time measu
 | A tick of the simulation (spec 03) | 600 ticks of Ren walking east through the streamed world (seed 42), after 120 ticks to warm up | 4 ms a tick |
 | The textures of a level of quality (spec 13, "Quality") | every recipe of the art of the pack baked once at the largest bucket of the level, four bytes a pixel | low 32 MiB, normal 128 MiB, high 512 MiB |
 
-### Android frame and resource pipeline
+### Android and desktop frame and resource pipeline
 
-Android parses and rasterizes art recipes on one low-priority worker, not on the render thread. At most three recipes may be running,
-queued or waiting for their texture upload at once, bounding the intermediate bitmap memory. OpenGL textures are still created on the
-render thread, as required by the graphics context; uploads share a 3 ms per-frame admission budget. A single upload is indivisible and
-may exceed that budget, so the diagnostic records its maximum separately. Newly needed art can appear progressively while its recipe is
-being baked; the initial frames no longer bypass the budget to bake the whole screen synchronously.
+Both clients now parse and rasterize vector art on two bounded background workers. At most eight recipes are queued, being rasterized,
+or waiting for texture upload; this bounds intermediate bitmap memory while allowing more than one CPU core to prepare the first scene.
+The current protagonist's rig art is prefetched before the first gameplay frame, so its body parts are not left behind the ground and
+prop textures. Newly requested art can still appear progressively while it is being baked.
 
-Autosaves capture the world state on the game thread, then serialize and write the profile and save files on a single background worker.
-Pause, disposal and switching save slots wait for the pending write, preserving the existing atomic temporary-file-and-move behaviour.
-The default Android quality heuristic now requires a 384 MiB Java heap before selecting high automatically; players may still choose
-another quality in Settings. This is a conservative default because the high art set alone is about 196 MiB at 256, before accounting
-for the retained pixmap and GPU texture copies and the rest of the app.
+Graphics objects are created only on the owning render thread: managed OpenGL textures on Android and SDL textures on desktop. Both
+clients admit uploads within a 3 ms per-frame budget; one indivisible upload can exceed that budget, and its maximum is recorded
+separately. The unlimited first-frame warm-up has been removed on both clients. The desktop cache also uses the same bounded worker,
+completion queue and deferred-key policy as Android.
+
+Startup and world preparation no longer occupy the frame loop. Android loads the pack/assets and prepares the CPU font atlas on
+a worker, then uploads the font and creates graphics resources on the render thread. Combat setup, initial chunk-window construction
+and save restoration run on a separate worker while a loading screen is drawn. Desktop creates its window first, then loads the pack and
+data on a worker while SDL continues to pump events and present a loading screen; combat setup, world creation, initial chunk window and
+save restoration use a second background task. Both clients start chunk prefetch after restoration and around the actual restored player
+position, rather than spending the first prefetch around an unused spawn.
+
+Autosaves capture a coherent world snapshot on the main/game thread, then serialize and write the profile and save files on a worker.
+Operations that must preserve slot ordering (pause, disposal, leaving a game, switching/reusing a slot, quick load/save and final save)
+wait for the pending write. The existing atomic temporary-file-and-move behaviour is retained.
+
+Android selects high quality automatically only when the maximum Java heap is at least 384 MiB; players may still choose another quality
+in Settings. This is conservative because the high art set alone is about 196 MiB at 256, before accounting for the retained pixmap and
+GPU texture copies and the rest of the app.
+
+### Frame-time breakdown
+
+Both renderers report the expensive visual stages separately: world scene (tiles, ground blending, props, characters and floating
+text), atmosphere, dynamic lights, ambience and interface. Texture summaries report raster jobs and render-thread uploads separately,
+including average and maximum duration, outstanding work, failures and deferred requests. These measurements are deliberately kept
+separate from simulation tick time: a fast tick does not imply a fast frame.
+
+The Android light renderer groups light definitions by art once, then checks only the matching definitions for each visible prop.
+Desktop does the same lookup and batches all visible light gradients into a single geometry submission. Neither optimisation removes
+the lighting effect or lowers the selected graphics quality.
 
 The tests are `desktop/tests/performance_test.cpp` (Catch2, run by `ctest` with the other unit tests) and
 `android/core/src/test/.../core/PerformanceTest.kt` (JUnit, run by `gradle :core:test` on the JVM); the budget of the textures is also
@@ -96,10 +120,11 @@ graphics that was used. The numbers go in the table below.
 ## Diagnostic logs
 
 Both clients write a private local `diagnostics.log` beside their save data. Writes are asynchronous, capped at 2 MiB, and rotate to
-`diagnostics.previous.log`; no log data is uploaded. Android emits startup and per-stage game-start timings plus five-second summaries of frame, update, draw and simulation-tick time,
-slow frames, loaded chunks and enemy count; texture summaries separate background rasterization from render-thread uploads, and memory
-summaries report Java heap use. Desktop emits the same runtime summaries and individual frames
-over 100 ms. The existing `crash.txt` remains the crash report; it is separate from the performance trace.
+`diagnostics.previous.log`; no log data is uploaded. Android emits startup and world-load timings plus five-second summaries of frame, update, world scene, atmosphere, lights,
+ambience, interface and simulation-tick time, slow frames, loaded chunks and enemy count; texture summaries separate background
+rasterization from render-thread uploads, and memory summaries report Java heap use. Desktop emits the same frame-stage and texture
+summaries plus individual frames over 100 ms. The existing `crash.txt` remains the crash report; it is separate from the performance
+trace.
 
 To capture a useful trace, start the game, load a save, reproduce one stall or slow area for at least 30 seconds, then export:
 

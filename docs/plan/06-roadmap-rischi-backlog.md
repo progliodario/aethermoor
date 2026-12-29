@@ -473,9 +473,10 @@ Ogni voce dice la regola (con la sua specifica) e da quando c'è. Tutto ciò che
 - **Una settimana di gioco** (dal 24 novembre, C5.1): lo scenario `week_of_play` dei vettori (sette giorni con campi, cucina, due mercati
   sotto la pioggia, caccia, la festa, un viaggiatore e una missione a tempo), eseguito dal riferimento e dai due client, con le sue
   invarianti in un test; `docs/design/suites.md` (`tools/make_suites_map.py`, in `ci-data`) dice dove sono le suite che il piano nomina.
-- **Misure** (dal 25 novembre, C4.2, `docs/design/performance.md`): un test di prestazione nei due client con budget ampi per un chunk
-  del mondo (25 ms) e un tick (4 ms), i cui numeri la CI stampa; un workflow notturno che prova il gioco su un emulatore Android di API 30 e
-  34 (avvio, rotazione, pausa e ripresa, la stessa partita dopo). Mancano i numeri del telefono del proprietario.
+- **Misure e pipeline delle prestazioni** (dal 25 novembre, C4.2, `docs/design/performance.md`): test di prestazione nei due
+  client con budget ampi per un chunk del mondo (25 ms) e un tick (4 ms); workflow notturno Android API 30/34; caricamento asincrono,
+  rasterizzazione e salvataggi fuori dal frame loop su Android e desktop; ricerca e batch delle luci; diagnostica per fase di rendering.
+  La CI verifica compilazione, test e confronti, ma non misura un telefono reale. Mancano ancora i numeri FPS del telefono del proprietario.
 - **Avvio del pack** (dal 28 dicembre, spec 00): un indice generato associa ogni ID reale del pack al suo percorso. Desktop e Android
   saltano l'analisi dei documenti all'avvio, mentre i pack vecchi o senza indice conservano il caricamento via scan. Il test prestazionale
   confronta i due percorsi sugli stessi contenuti e stampa le mediane; la prima misura CI ha ridotto il tempo del caricamento pack di

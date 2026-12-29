@@ -25,6 +25,9 @@ import kotlin.math.roundToInt
  * text is drawn with the top of its capitals at the y it is given, as the font this replaces.
  */
 class PackFont private constructor(val font: BitmapFont, private val atlas: Pixmap, private val texture: Texture) {
+    class Prepared internal constructor(val data: BitmapFont.BitmapFontData, val atlas: Pixmap) {
+        fun dispose() = atlas.dispose()
+    }
     fun dispose() {
         font.dispose()
         texture.dispose()
@@ -36,13 +39,28 @@ class PackFont private constructor(val font: BitmapFont, private val atlas: Pixm
         private const val COLUMNS = 16
         private const val PAD = 2
 
-        /** Null when the pack has no font or it cannot be baked: the caller keeps the font it has. */
-        fun build(pack: Pack, capPixels: Float): PackFont? {
+        /** CPU-only preparation. It is safe to run on a worker; no OpenGL object is created here. */
+        fun prepare(pack: Pack, capPixels: Float): Prepared? {
             val def = loadFont(pack) ?: return null
             return runCatching { bake(def, capPixels) }
                 .onFailure { Gdx.app.error(TAG, "cannot bake the font of the pack: ${it.message}") }
                 .getOrNull()
         }
+
+        /** Uploads the prepared atlas on the render thread, where the OpenGL context belongs. */
+        fun upload(prepared: Prepared): PackFont? =
+            runCatching {
+                val texture = Texture(PixmapTextureData(prepared.atlas, null, false, false, true))
+                texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+                val font = BitmapFont(prepared.data, TextureRegion(texture), true)
+                PackFont(font, prepared.atlas, texture)
+            }.onFailure {
+                prepared.dispose()
+                Gdx.app.error(TAG, "cannot upload the font of the pack: ${it.message}")
+            }.getOrNull()
+
+        /** Synchronous fallback for a font-size change made while the game is already running. */
+        fun build(pack: Pack, capPixels: Float): PackFont? = prepare(pack, capPixels)?.let(::upload)
 
         private fun powerOfTwo(value: Int): Int {
             var size = 64
@@ -50,7 +68,7 @@ class PackFont private constructor(val font: BitmapFont, private val atlas: Pixm
             return size
         }
 
-        private fun bake(def: FontDef, capPixels: Float): PackFont {
+        private fun bake(def: FontDef, capPixels: Float): Prepared {
             val scale = max(1f, capPixels / def.capHeight) // pixels for each font unit
             val glyphW = ceil(def.cellW * scale).toInt()
             val glyphH = ceil(def.cellH * scale).toInt()
@@ -118,10 +136,7 @@ class PackFont private constructor(val font: BitmapFont, private val atlas: Pixm
             data.missingGlyph = data.getGlyph('?')
             data.getGlyph(' ')?.let { data.spaceXadvance = it.xadvance.toFloat() }
 
-            val texture = Texture(PixmapTextureData(atlas, null, false, false, true)) // managed: loaded again after a lost context (R6)
-            texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
-            val font = BitmapFont(data, TextureRegion(texture), true)
-            return PackFont(font, atlas, texture)
+            return Prepared(data, atlas)
         }
     }
 }

@@ -212,6 +212,26 @@ TEST_CASE("quality: all the art baked once at the largest bucket of a level fits
     REQUIRE(recipes > 100);
 }
 
+// Starting prefetch after the initial window must prepare the first border around the current player position.
+TEST_CASE("streaming: starting prefetch after the initial window prepares its first border", "[streaming]") {
+    const std::filesystem::path root = AETHER_REPO_ROOT;
+    std::vector<std::string> errors;
+    auto pack = aether::load_pack(root / "data" / "base", errors);
+    REQUIRE(pack.has_value());
+    std::string error;
+    auto params = aether::load_world_params(*pack, "base:world/overworld", error);
+    REQUIRE(params.has_value());
+    auto tileset = aether::parse_tileset(*pack->read_document("base:tileset/overworld"), error);
+    REQUIRE(tileset.has_value());
+
+    aether::ChunkStore store(*params, 42, *tileset);
+    store.keep_around(250, 250);  // the constructor has already built the initial active window
+    store.start_prefetch();       // the worker must pick up that existing centre
+    store.wait_prefetched();
+    store.keep_around(251, 250);  // five chunks cross the eastern border
+    REQUIRE(store.prefetched_taken() >= 5);
+}
+
 // The chunks made ahead on the thread of the chunk store (spec 09, "Streaming"; item C4.1) are exactly the chunks made
 // at once: a store with the thread and one without walk the same way, and every chunk of every window is the same. The
 // nightly workflow runs this test with ThreadSanitizer.

@@ -8,6 +8,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <mutex>
 #include <set>
 #include <thread>
@@ -93,6 +94,7 @@ private:
 
     std::unique_ptr<Prefetch> m_prefetch_;
     std::size_t m_taken_ = 0;
+    std::optional<std::pair<int, int>> m_center_;
     WorldParams m_params_;
     std::uint64_t m_seed_;
     const Tileset* m_tileset_;

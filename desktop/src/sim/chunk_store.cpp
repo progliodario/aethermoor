@@ -28,6 +28,9 @@ void ChunkStore::start_prefetch() {
     m_prefetch_ = std::make_unique<Prefetch>();
     // the thread has its own copy of the parameters: it shares nothing with the simulation but the queues
     m_prefetch_->thread = std::thread(run_prefetch, std::ref(*m_prefetch_), m_params_, m_seed_);
+    if (m_center_) {
+        ask_ring(m_center_->first, m_center_->second);
+    }
 }
 
 void ChunkStore::run_prefetch(Prefetch& prefetch, WorldParams params, std::uint64_t seed) {
@@ -153,6 +156,7 @@ void ChunkStore::keep_around(int cx, int cy) {
             ++it;
         }
     }
+    m_center_ = std::make_pair(cx, cy);
     ask_ring(cx, cy);
 }
 

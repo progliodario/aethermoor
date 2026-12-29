@@ -6,6 +6,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Added
 
+- **Faster loading and frame rendering on Android and desktop** (specs 09 and 13): vector-art parsing/rasterization runs on two bounded
+  CPU workers on both clients, the current protagonist's art is prefetched first, and graphics textures are uploaded on the owning
+  render thread within a 3 ms frame budget. Pack/font preparation, combat setup, initial world/chunk construction and save restoration
+  run outside the frame loop. Desktop and Android autosaves serialize and write on a background worker while preserving ordered,
+  atomic save operations. Light definitions are indexed by art on both clients and desktop submits the visible light gradients in one
+  geometry batch. Frame diagnostics now separate scene, atmosphere, lights, ambience and UI costs.
+
 - **Local performance diagnostics**: desktop and Android write bounded, asynchronous traces with frame and simulation-tick timings,
   slow-frame counts, loaded chunk counts and runtime context. Logs stay on the device and rotate at 2 MiB.
 - **Odo's visible wagon** (spec 07): the generated prop travels beside Odo on desktop and Android. The optional `vehicle_art` field
