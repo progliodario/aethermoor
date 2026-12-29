@@ -572,7 +572,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val loaded = assets
         when {
             payload.newGame && loaded != null -> startNewGame(world, loaded.pack)
-            payload.restored && loaded != null -> showNotice(loaded.pack.text(language, "$i18n:ui.loaded"))
+            payload.restored && loaded != null -> showNotice(loaded.pack.text(language, "\$i18n:ui.loaded"))
             payload.error != null -> Gdx.app.error(TAG, "Cannot load the save: ${payload.error}")
         }
         prefetchCharacterArt(loaded)
