@@ -48,14 +48,16 @@ class PerformanceTest {
 
         // the ticks: the player walks east through the streamed world for ten seconds
         val map = makeStreamMap(params)
+        val setupStarted = System.nanoTime()
         val setup = loadCombatSetup(pack, map, "base:protagonist/ren", 42uL, worldEnemyIds(params)).getOrThrow()
+        val combatSetupMs = (System.nanoTime() - setupStarted) / 1e6
         val sim = WorldSim(map, tileset, 0f, setup, StreamConfig(params, 42uL))
         repeat(WARM_UP_TICKS) { sim.tick(1f, 0f, false) }
         val tickStart = System.nanoTime()
         repeat(TICKS) { sim.tick(1f, 0f, false) }
         val tickMs = (System.nanoTime() - tickStart) / 1e6 / TICKS
 
-        val line = "jvm: pack %.3f ms indexed / %.3f ms scan (median %d), cache keys %.3f ms structured / %.3f ms string (%d lookups, median %d), %.3f ms a chunk (%d chunks), %.3f ms a tick (%d ticks walking)".format(
+        val line = "jvm: pack %.3f ms indexed / %.3f ms scan (median %d), cache keys %.3f ms structured / %.3f ms string (%d lookups, median %d), combat setup %.3f ms, %.3f ms a chunk (%d chunks), %.3f ms a tick (%d ticks walking)".format(
             indexedPackMs,
             scanPackMs,
             PACK_LOAD_SAMPLES,
@@ -63,6 +65,7 @@ class PerformanceTest {
             legacyKeyMs,
             CACHE_KEY_LOOKUPS,
             CACHE_KEY_SAMPLES,
+            combatSetupMs,
             chunkMs,
             WINDOWS * CHUNKS_PER_WINDOW,
             tickMs,
@@ -80,6 +83,21 @@ class PerformanceTest {
      * of a level (four bytes a pixel, the size the rasterizer gives), fits in the budget of that level. Android keeps a copy of every
      * picture on the CPU for a lost context (risk R6), so it uses twice the bytes counted here.
      */
+    @Test
+    fun combatSetupDoesNotReadArtDocuments() {
+        val counting = CountingPackSource(FileSystemPackSource(File(repoRoot, "data/base")))
+        val errors = ArrayList<String>()
+        val pack = requireNotNull(loadPack(counting, errors)) { "pack failed to load: $errors" }
+        val params = loadWorldParams(pack, "base:world/overworld").getOrThrow()
+        val map = makeStreamMap(params)
+        counting.readPaths.clear()
+
+        val result = loadCombatSetup(pack, map, "base:protagonist/ren", 42uL, worldEnemyIds(params))
+        assertTrue(result.isSuccess, "combat setup failed: ${result.exceptionOrNull()?.message}")
+        val artReads = counting.readPaths.filter { it.startsWith("art/") }
+        assertTrue(artReads.isEmpty(), "combat setup read unused art documents: ${artReads.take(8)}")
+    }
+
     @Test
     fun allTheArtBakedOnceAtTheLargestBucketOfALevelFitsItsBudget() {
         val pack = loadBasePack(repoRoot)
@@ -190,6 +208,17 @@ class PerformanceTest {
         }
         check(sink >= 0)
         return structuredSamples.sorted()[CACHE_KEY_SAMPLES / 2] to legacySamples.sorted()[CACHE_KEY_SAMPLES / 2]
+    }
+
+    private class CountingPackSource(private val delegate: PackSource) : PackSource {
+        val readPaths = ArrayList<String>()
+
+        override fun listJson(dir: String): List<String> = delegate.listJson(dir)
+
+        override fun readText(path: String): String? {
+            readPaths.add(path)
+            return delegate.readText(path)
+        }
     }
 
     private class WithoutDocumentIndex(private val delegate: PackSource) : PackSource {

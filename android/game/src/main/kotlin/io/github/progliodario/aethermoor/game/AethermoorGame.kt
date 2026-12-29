@@ -83,6 +83,7 @@ import io.github.progliodario.aethermoor.core.vector.parseRig
 import io.github.progliodario.aethermoor.core.vector.qualityIndex
 import io.github.progliodario.aethermoor.core.worldEnemyIds
 import java.util.Locale
+import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import kotlin.math.PI
@@ -114,6 +115,25 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     private var diagnosticDrawNanos = 0L
     private var diagnosticMaxDrawNanos = 0L
     private var diagnosticMaxSaveNanos = 0L
+    private var diagnosticSceneNanos = 0L
+    private var diagnosticMaxSceneNanos = 0L
+    private var diagnosticAtmosphereNanos = 0L
+    private var diagnosticMaxAtmosphereNanos = 0L
+    private var diagnosticLightsNanos = 0L
+    private var diagnosticMaxLightsNanos = 0L
+    private var diagnosticAmbienceNanos = 0L
+    private var diagnosticMaxAmbienceNanos = 0L
+    private var diagnosticUiNanos = 0L
+    private var diagnosticMaxUiNanos = 0L
+
+    private class StartupPayload(val assets: Assets, val font: PackFont.Prepared?)
+
+    private class GameLoadPayload(
+        val world: WorldSim?,
+        val newGame: Boolean,
+        val restored: Boolean,
+        val error: String?,
+    )
 
     private class Assets(
         val pack: Pack,
@@ -131,6 +151,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val credits: List<CreditLine> = emptyList(),
         /** The deeds of all the games (spec 11, "Deeds"). */
         val deeds: List<DeedDef> = emptyList(),
+        val lightsByArt: Map<String, List<io.github.progliodario.aethermoor.core.LightDef>> = emptyMap(),
     )
 
     private class SlotSummary(val used: Boolean, val level: Int, val gold: Long, val weapon: String = "")
@@ -139,10 +160,38 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         var age = 0
     }
 
+    private data class DrawTimings(
+        val scene: Long = 0L,
+        val atmosphere: Long = 0L,
+        val lights: Long = 0L,
+        val ambience: Long = 0L,
+        val ui: Long = 0L,
+    )
+
+    private var lastDrawTimings = DrawTimings()
+
     private lateinit var batch: SpriteBatch
     private lateinit var shapes: ShapeRenderer
     private lateinit var font: BitmapFont
     private var packFont: PackFont? = null
+
+    private val startupExecutor = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "aether-startup").apply {
+            isDaemon = true
+            priority = Thread.NORM_PRIORITY - 1
+        }
+    }
+    private val gameLoader = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "aether-world-load").apply {
+            isDaemon = true
+            priority = Thread.NORM_PRIORITY - 1
+        }
+    }
+    private var startupFuture: Future<StartupPayload?>? = null
+    private var gameFuture: Future<GameLoadPayload>? = null
+    private var startupReady = false
+    private var startupStartedNanos = 0L
+    private var gameLoading = false
 
     private val sound = SoundBoard()
     private val soundDirector = SoundDirector()
@@ -291,22 +340,77 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         font.data.setScale(max(1f, Gdx.graphics.density * 0.9f))
         camera = OrthographicCamera()
         language = savedLanguage() ?: if (Locale.getDefault().language == "it") "it" else "en"
+        startupStartedNanos = System.nanoTime()
 
-        val loadStarted = System.nanoTime()
-        val loaded = loadAssets() ?: return
-        diagnostics.timing("startup", "load_assets", System.nanoTime() - loadStarted)
-        assets = loaded
-        cache = TextureCache(loaded.pack)
-        sound.open(loaded.pack)
-        loadVolumes()
-        val fontStarted = System.nanoTime()
-        buildFont(loaded.pack)
-        diagnostics.timing("startup", "build_font", System.nanoTime() - fontStarted, thresholdMillis = 8)
-        migrateLegacySaves()
-        titleSlots = readSlots()
-        titleNotice = crashNotice(loaded) // the crash log of the last time (spec 12, "The crash log")
-        installCrashLog()
+        startupFuture = startupExecutor.submit(
+            Callable {
+                val loadStarted = System.nanoTime()
+                val loaded = loadAssets() ?: return@Callable null
+                diagnostics.timing("startup", "load_assets", System.nanoTime() - loadStarted)
+                val fontStarted = System.nanoTime()
+                val cap = 11f * max(1f, Gdx.graphics.density * 0.9f) * if (options[3]) LARGE_TEXT else 1f
+                val preparedFont = PackFont.prepare(loaded.pack, cap)
+                diagnostics.timing("startup", "prepare_font", System.nanoTime() - fontStarted, thresholdMillis = 8)
+                StartupPayload(loaded, preparedFont)
+            },
+        )
         Gdx.input.setCatchKey(Input.Keys.BACK, true) // Back leaves a game for the title screen (spec 12, "Slots")
+    }
+
+    private fun finishStartup() {
+        val future = startupFuture ?: return
+        if (!future.isDone) return
+        startupFuture = null
+        try {
+            val payload = future.get()
+            if (payload == null) {
+                startupReady = true
+                return
+            }
+            val loaded = payload.assets
+            assets = loaded
+            cache = TextureCache(loaded.pack)
+            sound.open(loaded.pack)
+            loadVolumes()
+            val uploadStarted = System.nanoTime()
+            buildFont(loaded.pack, payload.font, preparedCompleted = true)
+            diagnostics.timing("startup", "upload_font", System.nanoTime() - uploadStarted, thresholdMillis = 8)
+            migrateLegacySaves()
+            titleSlots = readSlots()
+            titleNotice = crashNotice(loaded)
+            installCrashLog()
+        } catch (error: java.util.concurrent.ExecutionException) {
+            this.error = error.cause?.message ?: error.message ?: "startup failed"
+            Gdx.app.error(TAG, "Cannot start the game: ${this.error}")
+        } catch (error: InterruptedException) {
+            Thread.currentThread().interrupt()
+            this.error = "startup interrupted"
+        } finally {
+            startupReady = true
+            startupExecutor.shutdown()
+            diagnostics.timing("startup", "ready", System.nanoTime() - startupStartedNanos, thresholdMillis = 0)
+        }
+    }
+
+    private fun drawLoadingScreen(messageText: String) {
+        val width = Gdx.graphics.width.toFloat()
+        val height = Gdx.graphics.height.toFloat()
+        camera.setToOrtho(true, width, height)
+        camera.update()
+        batch.projectionMatrix = camera.combined
+        batch.begin()
+        font.color = Color(0.82f, 0.88f, 0.98f, 1f)
+        font.draw(batch, messageText, width * 0.08f, height * 0.55f)
+        font.color = Color.WHITE
+        batch.end()
+        shapes.projectionMatrix = camera.combined
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        shapes.color = Color(0.14f, 0.24f, 0.38f, 1f)
+        shapes.rect(width * 0.08f, height * 0.55f + 18f, width * 0.84f, 5f)
+        shapes.color = Color(0.36f, 0.72f, 0.98f, 1f)
+        val pulse = 0.35f + 0.65f * ((System.nanoTime() / 1_000_000L % 1400L) / 1400f)
+        shapes.rect(width * 0.08f, height * 0.55f + 18f, width * 0.84f * pulse, 5f)
+        shapes.end()
     }
 
     /** Saves the game and goes back to the title screen; the world is built again when a game is chosen. */
@@ -379,7 +483,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     /** Builds the world of a game (spec 12, "Slots") and continues its autosave. */
     private fun startGame(slot: Int) {
         awaitPendingSave()
-        val startNanos = System.nanoTime()
+        val started = System.nanoTime()
         diagnostics.event("game", "start_begin", "slot" to slot)
         val loaded = assets ?: return
         currentSlot = slot
@@ -387,41 +491,110 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val protagonistDef = loaded.pack.readDocument(protagonistId)?.let { parseProtagonist(it).getOrNull() }
         playerVariant = protagonistDef?.artVariant?.ifEmpty { null }
         hasAnalyze = protagonistDef?.startingSkills?.contains("base:skill/ren/analyze") ?: true
-        loadGoal() // the goal marked in this game
+        loadGoal()
         titleSlots = null
-        val seedStarted = System.nanoTime()
-        seed = chooseSeed()
-        diagnostics.timing("game", "read_seed", System.nanoTime() - seedStarted, thresholdMillis = 8)
-        val setupStarted = System.nanoTime()
-        val combat = loadCombatSetup(loaded.pack, loaded.map, protagonistId, seed, worldEnemyIds(loaded.worldParams), loaded.worldParams.enemyHpPct, loaded.worldParams.enemyAtkPct)
-            .getOrElse {
-                error = it.message
-                Gdx.app.error(TAG, "Cannot build the combat setup: ${it.message}")
-                return
-            }
-        combat.echoPct = echoPercent(readProfile()) // the echoes of past games, lives and deeds (spec 11)
-        diagnostics.timing("game", "prepare_setup", System.nanoTime() - setupStarted, thresholdMillis = 8)
-        val worldStarted = System.nanoTime()
-        val world = WorldSim(loaded.map, loaded.tileset, 0f, combat, StreamConfig(loaded.worldParams, seed))
-        diagnostics.timing("game", "build_world", System.nanoTime() - worldStarted, thresholdMillis = 8)
+        error = null
+        val saveFile = saveFile()
+        val saveText = if (saveFile.exists()) saveFile.readString("UTF-8") else null
+        seed = saveText?.let { savePeek(it).getOrNull()?.takeIf { peek -> peek.map == MAP_WORLD }?.seed }
+            ?: System.nanoTime().toULong()
+        val selectedSeed = seed
+        val selectedProtagonist = protagonistId
+        val echo = echoPercent(readProfile())
+        prefetchCharacterArt(loaded)
+        gameLoading = true
+        sinceAutosave = 0f
+        diagnostics.timing("game", "prepare_job", System.nanoTime() - started, thresholdMillis = 8)
+        gameFuture = gameLoader.submit(
+            Callable {
+                val setupStarted = System.nanoTime()
+                val combatResult = loadCombatSetup(
+                    loaded.pack,
+                    loaded.map,
+                    selectedProtagonist,
+                    selectedSeed,
+                    worldEnemyIds(loaded.worldParams),
+                    loaded.worldParams.enemyHpPct,
+                    loaded.worldParams.enemyAtkPct,
+                )
+                val combat = combatResult.getOrElse {
+                    diagnostics.event("game", "setup_failed", "reason" to (it.message ?: "unknown"))
+                    return@Callable GameLoadPayload(null, false, false, it.message)
+                }
+                combat.echoPct = echo
+                diagnostics.timing("game", "prepare_setup", System.nanoTime() - setupStarted, thresholdMillis = 8)
+
+                val worldStarted = System.nanoTime()
+                val world = WorldSim(loaded.map, loaded.tileset, 0f, combat, StreamConfig(loaded.worldParams, selectedSeed))
+                diagnostics.timing("game", "build_world", System.nanoTime() - worldStarted, thresholdMillis = 8)
+
+                var restored = false
+                var restoreError: String? = null
+                val restoreStarted = System.nanoTime()
+                if (saveText != null) {
+                    val peek = savePeek(saveText).getOrNull()
+                    if (peek != null && peek.map == MAP_WORLD && peek.seed == selectedSeed) {
+                        val result = saveFromJson(saveText).mapCatching { world.restore(it).getOrThrow() }
+                        restored = result.isSuccess
+                        restoreError = result.exceptionOrNull()?.message
+                    }
+                }
+                diagnostics.timing("game", "restore_save", System.nanoTime() - restoreStarted, thresholdMillis = 8)
+                world.chunks?.startPrefetch() // prepare the ring around the restored position, not the unused spawn
+                diagnostics.timing("game", "start_complete", System.nanoTime() - started)
+                GameLoadPayload(world, saveText == null, restored, restoreError)
+            },
+        )
+    }
+
+    private fun finishGameLoading() {
+        val future = gameFuture ?: return
+        if (!future.isDone) return
+        gameFuture = null
+        try {
+            installLoadedGame(future.get())
+        } catch (error: java.util.concurrent.ExecutionException) {
+            showWorldLoadFailure(error.cause?.message ?: error.message ?: "world loading failed")
+        } catch (error: InterruptedException) {
+            Thread.currentThread().interrupt()
+            showWorldLoadFailure("world loading interrupted")
+        } finally {
+            gameLoading = false
+        }
+    }
+
+    private fun installLoadedGame(payload: GameLoadPayload) {
+        val world = payload.world
+        if (world == null) {
+            showWorldLoadFailure(payload.error ?: "cannot build the game world")
+            return
+        }
         sim = world
-        val restoreStarted = System.nanoTime()
-        loadAutosave(world, loaded.pack)
-        diagnostics.timing("game", "restore_save", System.nanoTime() - restoreStarted, thresholdMillis = 8)
-        world.chunks?.startPrefetch() // prepare the ring around the restored position, not the unused spawn
-        diagnostics.timing("game", "start_complete", System.nanoTime() - startNanos)
+        val loaded = assets
+        when {
+            payload.newGame && loaded != null -> startNewGame(world, loaded.pack)
+            payload.restored && loaded != null -> showNotice(loaded.pack.text(language, "\$i18n:ui.loaded"))
+            payload.error != null -> Gdx.app.error(TAG, "Cannot load the save: ${payload.error}")
+        }
+    }
+
+    private fun showWorldLoadFailure(reason: String) {
+        error = reason
+        titleSlots = readSlots()
+        titleNotice = reason
+    }
+
+    private fun prefetchCharacterArt(loaded: Assets?) {
+        val rig = loaded?.rig ?: return
+        val tilePx = max(16, (VIEW_TILE_PX[view] * Gdx.graphics.density).roundToInt())
+        val recipes = rig.parts.asSequence()
+            .flatMap { sequenceOf(it.artSide, it.artBack, it.art) }
+            .filter { it.isNotEmpty() }
+            .toList()
+        cache.prefetch(recipes, tilePx, playerVariant)
     }
 
     /** The seed of the last session of this game on the generated world (so the same world comes back), else a new one. */
-    private fun chooseSeed(): ULong {
-        val file = saveFile()
-        if (file.exists()) {
-            val peek = savePeek(file.readString("UTF-8")).getOrNull()
-            if (peek != null && peek.map == MAP_WORLD) return peek.seed
-        }
-        return System.nanoTime().toULong()
-    }
-
     private fun loadAssets(): Assets? {
         val errors = ArrayList<String>()
         val packStarted = System.nanoTime()
@@ -447,6 +620,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                 hints = loadHints(pack),
                 credits = loadCredits(pack),
                 deeds = parseDeeds(pack.readDocument("base:deeds/all")),
+                lightsByArt = io.github.progliodario.aethermoor.core.loadLights(pack).groupBy { it.art },
             )
         } catch (e: IllegalArgumentException) {
             error = e.message
@@ -733,23 +907,6 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         return true
     }
 
-    private fun loadAutosave(world: WorldSim, pack: Pack) {
-        val file = saveFile()
-        if (!file.exists()) {
-            startNewGame(world, pack)
-            return
-        }
-        val text = file.readString("UTF-8")
-        val peek = savePeek(text).getOrNull()
-        if (peek == null || peek.map != MAP_WORLD || peek.seed != seed) return // another map: start a fresh run
-        val result = saveFromJson(text).mapCatching { world.restore(it).getOrThrow() }
-        if (result.isSuccess) {
-            showNotice(pack.text(language, "\$i18n:ui.loaded"))
-        } else {
-            Gdx.app.error(TAG, "Cannot load the save: ${result.exceptionOrNull()?.message}")
-        }
-    }
-
     // ------------------------------------------------------------------------------------ settings
 
     private fun settingsFile() = Gdx.files.local("settings.json")
@@ -772,9 +929,18 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     /** The font of the pack (spec 13, "Font"), with capitals as tall as those of the font it replaces, larger with the option `large_text`
      *  (spec 16, "Settings"); built again when the option changes. */
-    private fun buildFont(pack: Pack) {
+    private fun buildFont(
+        pack: Pack,
+        prepared: PackFont.Prepared? = null,
+        preparedCompleted: Boolean = false,
+    ) {
         val zoom = if (options[3]) LARGE_TEXT else 1f
-        val built = PackFont.build(pack, 11f * max(1f, Gdx.graphics.density * 0.9f) * zoom)
+        val capPixels = 11f * max(1f, Gdx.graphics.density * 0.9f) * zoom
+        val built = when {
+            prepared != null -> PackFont.upload(prepared)
+            preparedCompleted -> null // a failed/absent atlas must not trigger a second expensive bake on the render thread
+            else -> PackFont.build(pack, capPixels)
+        }
         if (built != null) {
             packFont?.dispose() ?: font.dispose()
             packFont = built
@@ -1093,6 +1259,22 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val frameStarted = System.nanoTime()
         Gdx.gl.glClearColor(0.043f, 0.122f, 0.227f, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+        if (!startupReady) {
+            finishStartup()
+            if (!startupReady) {
+                drawLoadingScreen("Loading Aethermoor...")
+                return
+            }
+        }
+        if (gameLoading) {
+            finishGameLoading()
+            if (gameLoading) {
+                cache.setBudget(TEXTURE_UPLOAD_BUDGET_MS)
+                cache.uploadReady()
+                drawLoadingScreen("Preparing the world...")
+                return
+            }
+        }
         val world = sim
         val data = assets
         val slots = titleSlots
@@ -1201,6 +1383,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         cache.setBudget(TEXTURE_UPLOAD_BUDGET_MS)
         val drawStarted = System.nanoTime()
         draw(world, data, tilePx)
+        val drawTimings = lastDrawTimings
         val drawNanos = System.nanoTime() - drawStarted
         recordFrameDiagnostics(
             world,
@@ -1208,6 +1391,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             drawStarted - updateStarted,
             drawNanos,
             saveNanos,
+            drawTimings,
         )
     }
 
@@ -1298,6 +1482,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     private fun draw(world: WorldSim, data: Assets, tilePx: Int) {
         val tile = tilePx.toFloat()
+        val sceneStarted = System.nanoTime()
         val k = tile / 32f
         val viewW = Gdx.graphics.width / tile
         val viewH = Gdx.graphics.height / tile
@@ -1405,10 +1590,18 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             }
         }
         batch.end()
+        val sceneNanos = System.nanoTime() - sceneStarted
 
+        val atmosphereStarted = System.nanoTime()
         drawAtmosphere(world)
+        val atmosphereNanos = System.nanoTime() - atmosphereStarted
+        val lightsStarted = System.nanoTime()
         drawLights(world, data, cam.x, cam.y, tile, viewW, viewH)
+        val lightsNanos = System.nanoTime() - lightsStarted
+        val ambienceStarted = System.nanoTime()
         drawAmbience(world, data)
+        val ambienceNanos = System.nanoTime() - ambienceStarted
+        val uiStarted = System.nanoTime()
         drawOverlays(world, cam.x, cam.y, tile, k)
         drawGoalArrow(world, cam.x, cam.y, tile)
         drawMinimap(world)
@@ -1426,6 +1619,13 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         drawGuardianBar(world, data)
         drawStick()
         drawSettings(world, data)
+        lastDrawTimings = DrawTimings(
+            sceneNanos,
+            atmosphereNanos,
+            lightsNanos,
+            ambienceNanos,
+            System.nanoTime() - uiStarted,
+        )
     }
 
     private fun recordFrameDiagnostics(
@@ -1434,10 +1634,21 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         updateNanos: Long,
         drawNanos: Long,
         saveNanos: Long,
+        drawTimings: DrawTimings,
     ) {
         diagnosticFrames++
         diagnosticUpdateNanos += updateNanos
         diagnosticDrawNanos += drawNanos
+        diagnosticSceneNanos += drawTimings.scene
+        diagnosticAtmosphereNanos += drawTimings.atmosphere
+        diagnosticLightsNanos += drawTimings.lights
+        diagnosticAmbienceNanos += drawTimings.ambience
+        diagnosticUiNanos += drawTimings.ui
+        diagnosticMaxSceneNanos = max(diagnosticMaxSceneNanos, drawTimings.scene)
+        diagnosticMaxAtmosphereNanos = max(diagnosticMaxAtmosphereNanos, drawTimings.atmosphere)
+        diagnosticMaxLightsNanos = max(diagnosticMaxLightsNanos, drawTimings.lights)
+        diagnosticMaxAmbienceNanos = max(diagnosticMaxAmbienceNanos, drawTimings.ambience)
+        diagnosticMaxUiNanos = max(diagnosticMaxUiNanos, drawTimings.ui)
         if (frameNanos > diagnosticMaxFrameNanos) diagnosticMaxFrameNanos = frameNanos
         if (updateNanos > diagnosticMaxUpdateNanos) diagnosticMaxUpdateNanos = updateNanos
         if (drawNanos > diagnosticMaxDrawNanos) diagnosticMaxDrawNanos = drawNanos
@@ -1461,6 +1672,16 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                 "draw_avg_ms" to "%.3f".format(Locale.ROOT, diagnosticDrawNanos / diagnosticFrames / 1_000_000.0),
                 "draw_max_ms" to "%.2f".format(Locale.ROOT, diagnosticMaxDrawNanos / 1_000_000.0),
                 "save_capture_max_ms" to "%.2f".format(Locale.ROOT, diagnosticMaxSaveNanos / 1_000_000.0),
+                "scene_avg_ms" to "%.3f".format(Locale.ROOT, diagnosticSceneNanos / diagnosticFrames / 1_000_000.0),
+                "scene_max_ms" to "%.2f".format(Locale.ROOT, diagnosticMaxSceneNanos / 1_000_000.0),
+                "atmosphere_avg_ms" to "%.3f".format(Locale.ROOT, diagnosticAtmosphereNanos / diagnosticFrames / 1_000_000.0),
+                "atmosphere_max_ms" to "%.2f".format(Locale.ROOT, diagnosticMaxAtmosphereNanos / 1_000_000.0),
+                "lights_avg_ms" to "%.3f".format(Locale.ROOT, diagnosticLightsNanos / diagnosticFrames / 1_000_000.0),
+                "lights_max_ms" to "%.2f".format(Locale.ROOT, diagnosticMaxLightsNanos / 1_000_000.0),
+                "ambience_avg_ms" to "%.3f".format(Locale.ROOT, diagnosticAmbienceNanos / diagnosticFrames / 1_000_000.0),
+                "ambience_max_ms" to "%.2f".format(Locale.ROOT, diagnosticMaxAmbienceNanos / 1_000_000.0),
+                "ui_avg_ms" to "%.3f".format(Locale.ROOT, diagnosticUiNanos / diagnosticFrames / 1_000_000.0),
+                "ui_max_ms" to "%.2f".format(Locale.ROOT, diagnosticMaxUiNanos / 1_000_000.0),
             )
             val texture = cache.takeStats()
             diagnostics.event(
@@ -1498,6 +1719,16 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             diagnosticDrawNanos = 0
             diagnosticMaxDrawNanos = 0
             diagnosticMaxSaveNanos = 0
+            diagnosticSceneNanos = 0
+            diagnosticMaxSceneNanos = 0
+            diagnosticAtmosphereNanos = 0
+            diagnosticMaxAtmosphereNanos = 0
+            diagnosticLightsNanos = 0
+            diagnosticMaxLightsNanos = 0
+            diagnosticAmbienceNanos = 0
+            diagnosticMaxAmbienceNanos = 0
+            diagnosticUiNanos = 0
+            diagnosticMaxUiNanos = 0
         }
     }
 
@@ -1924,14 +2155,12 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     }
 
     /** Enemy health bars, the sword swing and the HUD bars (shapes, no textures). */
-    private var lights: List<io.github.progliodario.aethermoor.core.LightDef>? = null
-
     /** The lights at night (spec 08, "Lights"): a soft glow around every prop of the lights table, as strong as the night is dark. Presentation only. */
     private fun drawLights(world: WorldSim, data: Assets, camX: Float, camY: Float, tile: Float, viewW: Float, viewH: Float) {
         val time = world.time() ?: return
         val dark = 1000 - time.effectiveLightPm
         if (dark <= 0) return
-        val table = lights ?: io.github.progliodario.aethermoor.core.loadLights(data.pack).also { lights = it }
+        val table = data.lightsByArt
         if (table.isEmpty()) return
         val now = com.badlogic.gdx.utils.TimeUtils.millis()
         shapes.projectionMatrix = camera.combined
@@ -1939,8 +2168,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE) // the lights are added to what the night darkened
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         world.forEachProp(camX - 6f, camY - 6f, camX + viewW + 6f, camY + viewH + 6f) { prop ->
-            for (light in table) {
-                if (light.art != prop.art) continue
+            for (light in table[prop.art].orEmpty()) {
                 val wave = kotlin.math.sin(now / 90f + prop.x * 3.1f + prop.y * 1.7f)
                 val strength = (light.strengthPm / 1000f * dark / 1000f * (1f + wave * light.flickerPm / 1000f * 0.5f)).coerceAtMost(1f)
                 val cx = (prop.x - camX) * tile
@@ -5293,8 +5521,15 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     override fun dispose() {
         awaitPendingSave()
-        saveExecutor.shutdown()
+        gameLoader.shutdown()
+        startupExecutor.shutdown()
+        runCatching { gameLoader.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS) }
+        runCatching { startupExecutor.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS) }
+        startupFuture?.takeIf { it.isDone }?.let { future ->
+            runCatching { future.get()?.font?.dispose() }
+        }
         if (::cache.isInitialized) cache.dispose()
+        saveExecutor.shutdown()
         if (::diagnostics.isInitialized) {
             diagnostics.event("lifecycle", "dispose")
             diagnostics.close()

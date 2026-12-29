@@ -63,8 +63,10 @@ class TextureCache(private val pack: Pack) {
     )
 
     private class BakedRecipe(val recipe: Recipe, val bitmap: Bitmap)
+    private data class RejectedKey(val recipeId: String, val variant: String, val bucket: Int)
 
     private val entries = HashMap<String, MutableMap<String, Array<Entry?>>>()
+    private val rejectedKeys = HashSet<RejectedKey>()
     private val outstanding = AtomicInteger()
     private val rasterJobs = AtomicLong()
     private val rasterNanos = AtomicLong()
@@ -75,10 +77,11 @@ class TextureCache(private val pack: Pack) {
     private val failedJobs = AtomicLong()
     private val rejectedJobs = AtomicLong()
 
-    private val rasterizer = Executors.newSingleThreadExecutor { task ->
-        Thread(task, "aether-art-raster").apply {
+    private val workerIds = AtomicInteger()
+    private val rasterizer = Executors.newFixedThreadPool(RASTER_WORKERS) { task ->
+        Thread(task, "aether-art-raster-${workerIds.incrementAndGet()}").apply {
             isDaemon = true
-            priority = Thread.MIN_PRIORITY
+            priority = Thread.NORM_PRIORITY - 1
         }
     }
 
@@ -108,26 +111,64 @@ class TextureCache(private val pack: Pack) {
 
     fun get(recipeId: String, tilePx: Int, variant: String? = null): Sprite? {
         val bucket = min(bucketFor(tilePx), bucketCap)
-        val bucketIndex = BUCKETS.indexOf(bucket)
         val variantKey = variant.orEmpty()
-        val existing = entries[recipeId]?.get(variantKey)?.get(bucketIndex)
+        val existing = entry(recipeId, variantKey, bucket)
         if (existing != null) return uploadWhenReady(existing, recipeId)
+        scheduleBake(recipeId, bucket, variant)
+        return null
+    }
 
+    /**
+     * Queues important art before the first scene is drawn. The bounded queue prevents this warm-up from
+     * replacing the old frame stall with an unbounded bitmap backlog.
+     */
+    fun prefetch(recipeIds: Iterable<String>, tilePx: Int, variant: String? = null) {
+        val bucket = min(bucketFor(tilePx), bucketCap)
+        recipeIds.asSequence().filter { it.isNotEmpty() }.distinct().forEach { recipeId ->
+            if (entry(recipeId, variant.orEmpty(), bucket) == null) scheduleBake(recipeId, bucket, variant)
+        }
+    }
+
+    private fun entry(recipeId: String, variant: String, bucket: Int): Entry? {
+        val bucketIndex = BUCKETS.indexOf(bucket)
+        return entries[recipeId]?.get(variant)?.get(bucketIndex)
+    }
+
+    private fun scheduleBake(recipeId: String, bucket: Int, variant: String?) {
+        val variantKey = variant.orEmpty()
+        val bucketIndex = BUCKETS.indexOf(bucket)
+        if (entry(recipeId, variantKey, bucket) != null) return
+        val rejectedKey = RejectedKey(recipeId, variantKey, bucket)
         if (!reserveBake()) {
-            rejectedJobs.incrementAndGet()
-            return null
+            if (rejectedKeys.add(rejectedKey)) rejectedJobs.incrementAndGet()
+            return
         }
         val future = try {
             rasterizer.submit(Callable { rasterizeRecipe(recipeId, bucket, variant) })
         } catch (_: RejectedExecutionException) {
             outstanding.decrementAndGet()
-            rejectedJobs.incrementAndGet()
-            return null
+            if (rejectedKeys.add(rejectedKey)) rejectedJobs.incrementAndGet()
+            return
         }
+        rejectedKeys.remove(rejectedKey)
         val buckets = entries.getOrPut(recipeId) { HashMap() }
             .getOrPut(variantKey) { arrayOfNulls(BUCKETS.size) }
         buckets[bucketIndex] = Entry(future, true)
-        return null
+    }
+
+    /** Uploads completed prefetched recipes while a loading screen is shown; call only on the GL thread. */
+    fun uploadReady() {
+        for ((recipeId, variants) in entries) {
+            if (budgetNanos >= 0L && spentNanos >= budgetNanos) return
+            variants.values.forEach { buckets -> uploadBucketEntries(recipeId, buckets) }
+        }
+    }
+
+    private fun uploadBucketEntries(recipeId: String, buckets: Array<Entry?>) {
+        buckets.forEach { entry ->
+            if (budgetNanos >= 0L && spentNanos >= budgetNanos) return
+            if (entry != null) uploadWhenReady(entry, recipeId)
+        }
     }
 
     private fun reserveBake(): Boolean {
@@ -307,7 +348,8 @@ class TextureCache(private val pack: Pack) {
 
     companion object {
         private const val TAG = "TextureCache"
-        private const val MAX_OUTSTANDING_BAKES = 3
+        private const val RASTER_WORKERS = 2
+        private const val MAX_OUTSTANDING_BAKES = 8
         private val BUCKETS = intArrayOf(32, 48, 64, 80, 96, 128, 192, 256)
 
         fun bucketFor(tilePx: Int): Int = BUCKETS.firstOrNull { tilePx <= it } ?: BUCKETS.last()

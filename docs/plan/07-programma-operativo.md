@@ -27,7 +27,7 @@ progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni PR che fa u
 | C2.1 | Compagni scelti (il gruppo) | fatta | #267 | #237 |
 | C3.1 | Dungeon di Gideon, forma ridotta | fatta | #268 (spec), #269 | #238 |
 | C4.1 | Streaming con thread | **fatta** | batch 14 | #239 chiusa |
-| C4.2 | Misure su Android | **quasi fatta**: confronti di caricamento pack e lookup cache aggiunti; mancano i numeri del telefono del proprietario | batch 13-15 | #240 aperta |
+| C4.2 | Misure e pipeline prestazioni Android/desktop | **quasi fatta**: pipeline asincrona e diagnostica per fase estese ai due client; CI e test da verificare; mancano i numeri FPS del telefono del proprietario | batch 13-15, batch corrente | #240 aperta |
 | C5.1 | Una settimana di gioco | fatta | #264 | #241 |
 | C6.1 | Sintetizzatore | **bloccata**: solo con il sì del proprietario | | #242 aperta |
 | D1-D4 | Storie laterali degli otto protagonisti | fatte | #261, #262, #263 | #243-#246 |
@@ -345,6 +345,13 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
   la stringa concatenata a ogni cache hit; Android usa una data class come chiave e normalizza la variante assente a stringa vuota per
   conservare l'identit? precedente. I test coprono ricetta, variante e bucket; i benchmark confrontano cinque mediane di 200.000 lookup
   su 256 voci. I tempi isolano la chiave e non rappresentano il frame completo, che include rasterizzazione e upload GPU.
+- **Fatto in parte (batch corrente).** Il raster delle ricette, la preparazione del font/pack e la costruzione iniziale del mondo
+  sono spostati fuori dal ciclo dei frame su entrambi i client; i worker sono due, con massimo otto ricette in volo e priorità iniziale
+  all'arte del protagonista. Gli upload SDL/OpenGL restano sul thread del renderer e hanno un budget di 3 ms per frame. Il prefetch dei
+  chunk parte dopo il ripristino attorno alla posizione effettiva del giocatore. Anche autosalvataggio/serializzazione sono fuori dal frame
+  loop, con attese solo nei passaggi che devono preservare l'ordine degli slot. Le luci sono indicizzate per arte su entrambi i client e
+  raggruppate in un unico invio geometrico su desktop. I log separano scena, atmosfera, luci, ambience e UI. Resta obbligatoria la misura
+  sul telefono del proprietario; la CI non è una misura FPS di un dispositivo reale.
 
 #### C5 Una settimana di gioco
 
