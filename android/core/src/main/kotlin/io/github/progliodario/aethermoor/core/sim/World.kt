@@ -457,8 +457,7 @@ class WorldSim(
         private set
 
     /** The tamed friend follows the player and hits the nearest creature in its reach now and then (spec 10). */
-    private fun updateFriend() {
-        val f = tamedFriend ?: return
+    private fun moveFriend(f: Friend) {
         val p = player
         val dx = p.position.x - f.position.x
         val dy = p.position.y - f.position.y
@@ -471,8 +470,9 @@ class WorldSim(
             val step = min(speed * TICK_DT, dist - FRIEND_FOLLOW)
             f.position = collision.resolve(Vec2(f.position.x + dx / dist * step, f.position.y + dy / dist * step), f.def.radiusX100 / 100f)
         }
-        if (f.cooldown > 0) f.cooldown--
-        if (f.cooldown > 0) return
+    }
+
+    private fun friendTarget(f: Friend): Enemy? {
         var target: Enemy? = null
         var best = 0f
         for (enemy in enemies) {
@@ -483,7 +483,11 @@ class WorldSim(
                 best = d
             }
         }
-        val hit = target ?: return
+        return target
+    }
+
+    private fun hitWithFriend(f: Friend, hit: Enemy) {
+        val p = player
         val amount = damage(
             DamageInput(
                 atk = f.def.atk * combat.gift.friendAtkPct / 100,
@@ -507,6 +511,15 @@ class WorldSim(
             cues.add(SimCue("die", hit.def.sound, hit.position))
             onKill(hit)
         }
+    }
+
+    private fun updateFriend() {
+        val f = tamedFriend ?: return
+        moveFriend(f)
+        if (f.cooldown > 0) f.cooldown--
+        if (f.cooldown > 0) return
+        val hit = friendTarget(f) ?: return
+        hitWithFriend(f, hit)
     }
 
     /** The chance in permille that a recipe comes out fine now; 0 without quality (presentation only). */
@@ -1354,8 +1367,7 @@ class WorldSim(
         companionDuo = c.duoCooldownTicks
     }
 
-    private fun updateCompanion() {
-        val c = companionDef ?: return
+    private fun moveCompanion(c: CompanionDef): Vec2 {
         var pos = companionPosition ?: player.position
         val p = player
         val dx = p.position.x - pos.x
@@ -1370,7 +1382,10 @@ class WorldSim(
             pos = collision.resolve(Vec2(pos.x + dx / dist * step, pos.y + dy / dist * step), COMPANION_RADIUS)
         }
         companionPosition = pos
-        if (companionDuo > 0) companionDuo-- // the duo strike gets ready again (spec 10, "Duo strike")
+        return pos
+    }
+
+    private fun careForPlayer(c: CompanionDef) {
         if (c.careTicks > 0 && companionBond >= c.careBond) { // care (spec 10): it tends the player now and then
             companionCare++
             if (companionCare >= c.careTicks) {
@@ -1379,8 +1394,9 @@ class WorldSim(
                 if (player.hp > 0 && player.hp < full) player.hp = minOf(full, player.hp + maxOf(1L, full * c.carePct / 100))
             }
         }
-        if (companionCooldown > 0) companionCooldown--
-        if (companionCooldown > 0) return
+    }
+
+    private fun companionTarget(c: CompanionDef, pos: Vec2): Enemy? {
         var target: Enemy? = null
         var best = 0f
         for (enemy in enemies) {
@@ -1395,7 +1411,11 @@ class WorldSim(
                 best = d
             }
         }
-        val hit = target ?: return
+        return target
+    }
+
+    private fun hitWithCompanion(c: CompanionDef, hit: Enemy) {
+        val p = player
         val amount = damage(
             DamageInput(
                 atk = companionAtk(c),
@@ -1420,6 +1440,17 @@ class WorldSim(
             companionBond += combat.gift.bondGain // a gift of taming makes the bond grow faster (spec 18)
             onKill(hit)
         }
+    }
+
+    private fun updateCompanion() {
+        val c = companionDef ?: return
+        val pos = moveCompanion(c)
+        if (companionDuo > 0) companionDuo-- // the duo strike gets ready again (spec 10, "Duo strike")
+        careForPlayer(c)
+        if (companionCooldown > 0) companionCooldown--
+        if (companionCooldown > 0) return
+        val hit = companionTarget(c, pos) ?: return
+        hitWithCompanion(c, hit)
     }
 
     /** Makes a recipe from the bag (spec 06, "Crafting"). Returns false, changing nothing, when it is refused. */
