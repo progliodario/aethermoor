@@ -107,7 +107,7 @@ Rules that save work:
 
 ## 6. The checks and the generators
 
-Run these before every push (`tools/ship.py` runs the first four again):
+Run these before every direct push to `main`:
 
 ```bash
 python tools/validate_data.py           # schemas, references between ids, texts in both languages
@@ -158,7 +158,7 @@ Never force-push. If repository protection blocks direct pushes, stop and tell t
 | ktlint | imports in order (uppercase before lowercase, `java`, `javax`, `kotlin` after the others), no blank line among them; the arguments of a call one per line once they do not fit; trailing commas in multi-line lists |
 | a client test counts stamps, people or tiles | update `desktop/tests/combat_test.cpp` and `android/core/src/test/.../WorldGenTest.kt` (and the others that grep finds) in the same change as the data |
 | "Check the smoke-test frames" | the start of the game looks different: if it is on purpose, `gh run download <id> -n screenshots-windows-msvc`, look at the frames, then `tools/check_frames.py --write` and push. A new person near Fenwick moves them: put people where the start view does not reach |
-| vcpkg fails to download in CI | a flake: `gh run rerun <id> --failed`, then `ship.py --skip-checks` |
+| vcpkg fails to download in CI | a flake: `gh run rerun <id> --failed`; then verify the follow-up CI run on `main` |
 | `OSError: [Errno 22] Invalid argument` in a generator | Windows holds the file for a moment: run it again |
 | a text written by a shell heredoc lost a backslash | write scripts with an editor (or the Write tool), never through a heredoc |
 | `test_the_generators_write_lf_line_endings` | `newline="\n"` must be on the same line as `.write_text(` |

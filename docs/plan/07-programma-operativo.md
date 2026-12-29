@@ -9,7 +9,7 @@
 Aggiornato al 29 dicembre 2026. Una voce fatta ha la nota "Fatto" sotto la sua descrizione, con ciò che differisce dal
 progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni batch su `main` (sezione 11).
 
-| Voce | Che cosa | Stato | PR | Issue |
+| Voce | Che cosa | Stato | PR / commit | Issue |
 |---|---|---|---|---|
 | B1.1 | Baseline di detekt a zero | **in corso**: da 104 a 65 | #258, #265, #268, #271, #293, commit diretti su `main` | #224 aperta |
 | B1.2 | Spec 15 e ADR 0014 | fatta | #258 | #225 |
@@ -631,10 +631,10 @@ Sono le sole cose che il programma non può decidere da solo. Per ciascuna, la r
 | # | Decisione | Raccomandazione del programma |
 |---|---|---|
 | 1 | Pubblicare Alpha 0.1 (tag e pacchetti) | dopo B1.6, CI verde e una prova completa del proprietario; non prima |
-| 2 | Protezione del ramo `main` (oggi assente) | attivarla con "CI obbligatoria" e senza revisione obbligatoria: il proprietario ha autorizzato Claude a unire con la CI verde, e `ship.py` deve poterlo fare |
+| 2 | Protezione del ramo `main` (oggi assente) | se attivata, richiedere la CI ma consentire i commit diretti autorizzati su `main`; la configurazione resta decisione del proprietario |
 | 3 | Wiki del repository (oggi attiva; il piano la voleva spenta) | spegnerla |
 | 4 | Merge commit (oggi consentito) | spegnerlo: solo squash, come dice `CLAUDE.md` |
-| 5 | Cancellazione dei rami dopo il merge (oggi spenta) | accenderla (`ship.py` cancella già il ramo: l'impostazione è una rete di sicurezza) |
+| 5 | Cancellazione dei rami dopo il merge (oggi spenta) | non necessaria con la regola di un solo ramo `main`: il progetto non crea rami temporanei da cancellare |
 | 6 | Discussions (oggi spente) | lasciarle spente: il modulo di segnalazione non le usa più |
 | 7 | Alert di vulnerabilità e aggiornamenti di sicurezza di Dependabot (oggi spenti) | accenderli: sono gratuiti e non cambiano il codice da soli |
 | 8 | Licenza dei contenuti CC BY-SA 4.0 (proposta D13) | confermarla prima della prima release pubblica (`LICENSE-CONTENT.md` lo dice) |
@@ -666,7 +666,7 @@ Tutte le decisioni sono raccolte in [progliodario/aethermoor#234](https://github
 
 **Label**: quelle che esistono già (`type:*`, `area:*`, `priority:*`, `blocked`, `needs-design`, `accessibility`), più una nuova: `owner-decision` (le decisioni del proprietario, G1 e le voci che aspettano un suo sì). Il sorgente è `.github/labels.json`.
 
-**Ciclo di una voce**: la issue nasce con la voce; il batch che la fa dice `Closes #N` nella descrizione della PR; al merge la issue si chiude; la milestone mostra l'avanzamento.
+**Ciclo di una voce**: la issue nasce con la voce; il lavoro viene committato direttamente su `main`; dopo che CI e criteri di accettazione sono verificati, la issue viene aggiornata e chiusa esplicitamente; la milestone mostra l'avanzamento.
 
 **Progetto**: non è stata creata una board di GitHub Projects. Si può aggiungere se il proprietario la vuole; per ora le milestone bastano.
 
@@ -674,8 +674,8 @@ Tutte le decisioni sono raccolte in [progliodario/aethermoor#234](https://github
 
 | Rischio | Come si gestisce |
 |---|---|
-| Nessun compilatore qui: una build può rompersi solo in CI | passi piccoli, un file alla volta; una PR con la CI rossa non si unisce; si corregge sullo stesso ramo |
-| Il proprietario è l'unico che sente il gioco: il "feel" di prezzi, viaggiatori, sfide e dungeon non si misura qui | ogni PR dice che cosa guardare; i numeri sono in dati, quindi si cambiano senza codice |
+| Nessun compilatore qui: una build può rompersi solo in CI | passi piccoli, un file alla volta; un commit con CI rossa non è considerato completato; si corregge direttamente su `main` con un commit successivo |
+| Il proprietario è l'unico che sente il gioco: il "feel" di prezzi, viaggiatori, sfide e dungeon non si misura qui | ogni aggiornamento dice che cosa guardare; i numeri sono in dati, quindi si cambiano senza codice |
 | Suono e prestazioni su telefono non sono verificabili qui | il suono resta spento; le misure su telefono le fa il proprietario con la lista di rilascio (C4.2) |
 | Allargare lo scope: troppe voci in un batch | un batch porta al massimo quattro voci piccole, o una voce grande con le sue dipendenze |
 | Contenuti: il tono lo decido io, e può non piacere | i contenuti sono dati e testi, quindi si cambiano senza toccare il codice; la guida al tono (`docs/design/`) è la misura |

@@ -456,9 +456,8 @@ Ogni voce dice la regola (con la sua specifica) e da quando c'è. Tutto ciò che
 
 **Qualità e strumenti**
 
-- CI su Windows (MSVC), Linux (GCC) e Android (test JVM e APK), con controllo dei dati e dei vettori, dei fotogrammi del test di fumo e dello
-  stile del Kotlin (ktlint, detekt); dal 22 novembre una PR si controlla in pochi minuti (cache di vcpkg e ccache); la CI non resta più bloccata ore se i server di Ubuntu non rispondono (mirror alternativi e copia dei pacchetti).
-- `tools/ship.py` spedisce una modifica in un comando (controlli, commit firmato, PR, attesa della CI, merge, build di prova aggiornata).
+- CI su Windows (MSVC), Linux (GCC) e Android (test JVM e APK), con controllo dei dati e dei vettori, dei fotogrammi del test di fumo e dello stile del Kotlin (ktlint, detekt); dal 22 novembre i controlli si concludono in pochi minuti (cache di vcpkg e ccache); la CI non resta più bloccata ore se i server di Ubuntu non rispondono (mirror alternativi e copia dei pacchetti).
+- `tools/ship.py` resta nel repository per compatibilità con il vecchio flusso a PR, ma non si usa per Aethermoor: il lavoro ordinario viene committato direttamente su `main` e verificato dalla CI.
 - **Fondamenta B1** (dal 23 novembre): le copie congelate dei salvataggi di ogni versione (`tests/saves/`, suite `save_fixtures`, spec 12),
   che il riferimento e i due client devono caricare; la matrice di parità generata (`docs/design/parity.md`) e il controllo delle licenze
   (`tools/licenses.py`), tutti e due in `ci-data`; la spec 15 (il tema "Finestra di sistema" e dove sta ogni pannello) e l'ADR 0014 (le
