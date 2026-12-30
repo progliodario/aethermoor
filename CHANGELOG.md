@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Added
 
+- **Simpler Android quest destinations**: the Android quest tracker now delegates NPC, enemy, lair, settlement and gathering-place resolution to focused helpers while preserving the original destination priority and nearest-target tie behavior. This removes two legacy Detekt baseline entries without changing quest rules.
+
 - **Faster loading and frame rendering on Android and desktop** (specs 09 and 13): vector-art parsing/rasterization runs on two bounded
   CPU workers on both clients, the current protagonist's art is prefetched first, and graphics textures are uploaded on the owning
   render thread within a 3 ms frame budget. Pack/font preparation, combat setup, initial world/chunk construction and save restoration

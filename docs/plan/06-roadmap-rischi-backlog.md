@@ -262,7 +262,7 @@ Dopo l'approvazione, ogni voce diventa un issue con descrizione, criteri di acce
 
 ## 8. Stato e prossimi passi
 
-Aggiornato al 23 novembre 2026.
+Aggiornato al 30 dicembre 2026.
 
 Questa sezione è la fotografia di **dove si è arrivati** e di **che cosa resta da fare**. Le sezioni 1-7 sono il piano di partenza e non vengono riscritte; qui si dice, voce per voce, che cosa è diventato realtà.
 
@@ -501,7 +501,7 @@ su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è 
 **A breve (i prossimi batch su main)**
 
 1. **Ridurre la baseline di detekt** (B1.1, issue #224; ktlint e detekt in CI ci sono): le segnalazioni del codice vecchio restano in
-   `android/config/detekt-baseline.xml`, 60 (43 di complessità, 16 di annidamento, una di uscite dai cicli): 23 in `AethermoorGame.kt`,
+   `android/config/detekt-baseline.xml`, 58 (42 di complessità, 15 di annidamento, una di uscite dai cicli): 21 in `AethermoorGame.kt`,
    4 in `World.kt`, le altre in 14 file. Si spezzano a poco a poco le funzioni più complesse, qualche voce in ogni batch.
 2. **I numeri del telefono** (C4.2, #240): il proprietario misura i fotogrammi al secondo su un telefono con la lista di rilascio e li
    scrive in `docs/design/performance.md` (rischio R4); il resto di C4.2 è fatto.

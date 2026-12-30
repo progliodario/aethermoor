@@ -3826,55 +3826,127 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     private fun questPlace(world: WorldSim, stage: QuestStage): QuestPlace? {
         val params = world.chunks?.params ?: return null
-        val cx = params.width / 2
-        val cy = params.height / 2
-        val px = world.player.position.x
-        val py = world.player.position.y
-        fun at(l: io.github.progliodario.aethermoor.core.Landmark) = QuestPlace((cx + l.dx).toFloat(), (cy + l.dy).toFloat(), l.name)
-        fun distance2(l: io.github.progliodario.aethermoor.core.Landmark): Float {
-            val dx = (cx + l.dx) - px
-            val dy = (cy + l.dy) - py
-            return dx * dx + dy * dy
-        }
-        if (stage.place.isNotEmpty()) params.landmarks.firstOrNull { it.id == stage.place }?.let { return at(it) }
-        val wanted = HashSet<String>() // the creatures that are the target, or that drop it
-        for (o in stage.objectives) {
-            when (o.kind) {
-                ObjectiveKind.TALK -> (world.story.setup.npcs + world.story.dynamicNpcs).firstOrNull { it.key == o.target }?.let { npc ->
-                    return QuestPlace(npc.x, npc.y, npc.name.ifEmpty { "\$i18n:speaker.${npc.key}" })
-                }
-                ObjectiveKind.KILL -> wanted.add(o.target)
-                ObjectiveKind.COLLECT -> {
-                    for ((id, def) in world.combat.streamEnemies) if (def.drops.any { it.item == o.target }) wanted.add(id)
-                    for (region in params.regions) for (f in region.fauna) if (f.drop == o.target) wanted.add(f.enemy)
-                }
+        val centerX = params.width / 2
+        val centerY = params.height / 2
+        val playerX = world.player.position.x
+        val playerY = world.player.position.y
+        if (stage.place.isNotEmpty()) {
+            params.landmarks.firstOrNull { it.id == stage.place }?.let {
+                return questPlaceAt( it, centerX, centerY)
             }
         }
-        val lair = params.landmarks.filter { l ->
-            val stamp = params.stamps[l.stamp] ?: return@filter false
-            stamp.legend.any { (ch, entry) -> entry.spawner in wanted && stamp.rows.any { row -> ch in row } }
-        }.minByOrNull { distance2(it) }
-        if (lair != null) return at(lair)
-        val outposts = params.landmarks.filter { it.kind == "hamlet" }
-        val home = outposts.filter { l -> params.regions[regionAt(params, cx + l.dx, cy + l.dy)].fauna.any { it.enemy in wanted } }.minByOrNull { distance2(it) }
-        if (home != null) return at(home)
-        // something gathered: the nearest prop that gives it, in the land around the player
+        questTalkPlace(world, stage)?.let { return it }
+        val wanted = questTargets(world, params, stage)
+        questNearestLair(params, wanted, centerX, centerY, playerX, playerY)?.let {
+            return questPlaceAt( it, centerX, centerY)
+        }
+        val home = questNearestFaunaHamlet(params, wanted, centerX, centerY, playerX, playerY)
+        if (home != null) return questPlaceAt( home, centerX, centerY)
+        questGatheredPlace(world, stage, playerX, playerY)?.let { return it }
+        return params.landmarks.filter { it.kind == "hamlet" }
+            .minByOrNull { questLandmarkDistance2( it, centerX, centerY, playerX, playerY) }
+            ?.let { questPlaceAt( it, centerX, centerY) }
+    }
+
+    private fun questTalkPlace(world: WorldSim, stage: QuestStage): QuestPlace? {
+        for (objective in stage.objectives) {
+            if (objective.kind != ObjectiveKind.TALK) continue
+            val npc = (world.story.setup.npcs + world.story.dynamicNpcs).firstOrNull { it.key == objective.target }
+                ?: continue
+            return QuestPlace(npc.x, npc.y, npc.name.ifEmpty { "\$i18n:speaker.\${npc.key}" })
+        }
+        return null
+    }
+
+    private fun questTargets(world: WorldSim, params: WorldParams, stage: QuestStage): Set<String> {
+        val wanted = HashSet<String>()
+        for (objective in stage.objectives) {
+            when (objective.kind) {
+                ObjectiveKind.TALK -> Unit
+                ObjectiveKind.KILL -> wanted.add(objective.target)
+                ObjectiveKind.COLLECT -> questDropEnemies(world, params, objective.target, wanted)
+            }
+        }
+        return wanted
+    }
+
+    private fun questDropEnemies(world: WorldSim, params: WorldParams, itemId: String, wanted: MutableSet<String>) {
+        for ((enemyId, definition) in world.combat.streamEnemies) {
+            if (definition.drops.any { it.item == itemId }) wanted.add(enemyId)
+        }
+        for (region in params.regions) {
+            for (fauna in region.fauna) {
+                if (fauna.drop == itemId) wanted.add(fauna.enemy)
+            }
+        }
+    }
+
+    private fun questNearestLair(
+        params: WorldParams,
+        wanted: Set<String>,
+        centerX: Int,
+        centerY: Int,
+        playerX: Float,
+        playerY: Float,
+    ): io.github.progliodario.aethermoor.core.Landmark? {
+        return params.landmarks.filter { landmark ->
+            val stamp = params.stamps[landmark.stamp] ?: return@filter false
+            stamp.legend.any { (character, entry) ->
+                entry.spawner in wanted && stamp.rows.any { row -> character in row }
+            }
+        }.minByOrNull { questLandmarkDistance2( it, centerX, centerY, playerX, playerY) }
+    }
+
+    private fun questNearestFaunaHamlet(
+        params: WorldParams,
+        wanted: Set<String>,
+        centerX: Int,
+        centerY: Int,
+        playerX: Float,
+        playerY: Float,
+    ): io.github.progliodario.aethermoor.core.Landmark? {
+        return params.landmarks.filter { landmark ->
+            if (landmark.kind != "hamlet") return@filter false
+            val region = regionAt(params, centerX + landmark.dx, centerY + landmark.dy)
+            params.regions[region].fauna.any { it.enemy in wanted }
+        }.minByOrNull { questLandmarkDistance2( it, centerX, centerY, playerX, playerY) }
+    }
+
+    private fun questGatheredPlace(world: WorldSim, stage: QuestStage, playerX: Float, playerY: Float): QuestPlace? {
         val items = stage.objectives.filter { it.kind == ObjectiveKind.COLLECT }.map { it.target }.toSet()
         val arts = world.combat.gatherNodes.filter { (_, node) -> node.drops.any { it.item in items } }.keys
-        if (arts.isNotEmpty()) {
-            val far = 48f
-            var near: QuestPlace? = null
-            var nearD = far * far
-            world.forEachProp(px - far, py - far, px + far, py + far) { prop ->
-                val d = (prop.x - px) * (prop.x - px) + (prop.y - py) * (prop.y - py)
-                if (prop.art in arts && d < nearD) {
-                    nearD = d
-                    near = QuestPlace(prop.x, prop.y, "\$i18n:ui.place_nearby")
-                }
+        if (arts.isEmpty()) return null
+        val far = 48f
+        var near: QuestPlace? = null
+        var nearDistance = far * far
+        world.forEachProp(playerX - far, playerY - far, playerX + far, playerY + far) { prop ->
+            val dx = prop.x - playerX
+            val dy = prop.y - playerY
+            val distance = dx * dx + dy * dy
+            if (prop.art in arts && distance < nearDistance) {
+                nearDistance = distance
+                near = QuestPlace(prop.x, prop.y, "\$i18n:ui.place_nearby")
             }
-            near?.let { return it }
         }
-        return outposts.minByOrNull { distance2(it) }?.let { at(it) }
+        return near
+    }
+
+    private fun questPlaceAt(
+        landmark: io.github.progliodario.aethermoor.core.Landmark,
+        centerX: Int,
+        centerY: Int,
+    ) = QuestPlace((centerX + landmark.dx).toFloat(), (centerY + landmark.dy).toFloat(), landmark.name)
+
+    private fun questLandmarkDistance2(
+        landmark: io.github.progliodario.aethermoor.core.Landmark,
+        centerX: Int,
+        centerY: Int,
+        playerX: Float,
+        playerY: Float,
+    ): Float {
+        val dx = centerX + landmark.dx - playerX
+        val dy = centerY + landmark.dy - playerY
+        return dx * dx + dy * dy
     }
 
     /** The words of a quest place: a text key is looked up, a name (of a landmark or a person) is shown as it is. */

@@ -6,12 +6,12 @@
 
 ## 0. Stato delle voci
 
-Aggiornato al 29 dicembre 2026. Una voce fatta ha la nota "Fatto" sotto la sua descrizione, con ciò che differisce dal
+Aggiornato al 30 dicembre 2026. Una voce fatta ha la nota "Fatto" sotto la sua descrizione, con ciò che differisce dal
 progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni batch su `main` (sezione 11).
 
 | Voce | Che cosa | Stato | PR / commit | Issue |
 |---|---|---|---|---|
-| B1.1 | Baseline di detekt a zero | **in corso**: da 104 a 60 | #258, #265, #268, #271, #293, commit diretti su `main` | #224 aperta |
+| B1.1 | Baseline di detekt a zero | **in corso**: da 104 a 58 | #258, #265, #268, #271, #293, commit diretti su `main` | #224 aperta |
 | B1.2 | Spec 15 e ADR 0014 | fatta | #258 | #225 |
 | B1.3 | Licenze in CI | fatta | #258 | #226 |
 | B1.4 | Matrice di parità | fatta | #258 | #227 |
@@ -142,6 +142,8 @@ Batch unico con le voci B1.1-B1.6, più il lavoro di G1 che serve a sbloccare le
   ingredienti/risultato della creazione e le fasi di movimento, selezione del bersaglio e attacco del compagno e dell'amico addomesticato. Il calcolo delle statistiche derivate separa ora i moltiplicatori dei talenti dai bonus piatti dell'equipaggiamento, mantenendo gli ordini stabiliti. La gestione dei colpi ricevuti separa parata/contrattacco, rinascita e applicazione degli effetti elementali, senza cambiare i tiri casuali né la sequenza degli eventi. La selezione del bersaglio del fulmine e la risoluzione del colpo sono state isolate, mantenendo la precedenza in caso di pari distanza.
   Ordine dei nemici, priorità del bersaglio marcato, cooldown, cura, consumi e tiri di qualità restano invariati. La baseline scende da
   68 a 63 segnalazioni: 46 di complessità ciclomatica, 16 di annidamento e una di uscite dai cicli.
+
+- **Fatto in parte (30 dicembre 2026, commit diretto su `main`).** In `AethermoorGame.kt` la ricerca della destinazione di una missione separa ora la risoluzione delle persone, i bersagli delle creature, le tane, i villaggi e le risorse raccoglibili. L'ordine delle priorità e dei risultati resta invariato; la baseline scende da 60 a 58 segnalazioni: 42 di complessità ciclomatica, 15 di annidamento e una di uscite dai cicli.
 
 ##### B1.2 Spec 15 e ADR 0014
 - **Cosa:** scrivere `docs/spec/15-ui-layout.md`, cioè le regole di layout che entrambi i client seguono (pannelli, margini, dimensioni del testo, i valori del tema "Finestra di sistema"). E l'ADR 0014: le schermate restano nel codice di ogni client fino alla 1.0; la UI dichiarativa dell'ADR 0008 è rinviata. L'ADR 0008 riceve la nota di stato.
