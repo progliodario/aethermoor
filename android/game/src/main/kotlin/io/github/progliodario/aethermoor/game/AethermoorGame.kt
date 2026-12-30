@@ -3409,7 +3409,6 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             .joinToString(", ") { "${data.pack.text(language, "\$i18n:ui.status_${it.second}")} ${(it.first + 59) / 60} s" }
         if (effects.isNotEmpty()) entries.add(Pair("  " + data.pack.text(language, "\$i18n:ui.status_effects", mapOf("list" to effects)), 2))
         entries.add(Pair("", 2))
-        entries.add(Pair("", 2))
     }
 
     private fun appendEmptyQuestEntries(entries: MutableList<Pair<String, Int>>, world: WorldSim, data: Assets) {
@@ -3421,27 +3420,38 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     private fun appendActiveQuestEntries(entries: MutableList<Pair<String, Int>>, world: WorldSim, data: Assets) {
         val story = world.story
-        // a timed quest that is over is with the finished ones (spec 07, "Journal")
-        if (story.quests.any { (id, q) -> !q.done && !story.questOver(id) }) {
-            entries.add(Pair(data.pack.text(language, "\$i18n:ui.journal_active"), 0))
-            for ((questId, progress) in story.quests) {
-                if (progress.done || story.questOver(questId)) continue
-                val def = story.questDef(questId) ?: continue
-                val stage = def.stages.firstOrNull { it.id == progress.stage } ?: continue
-                // a quest that can be done again says so (spec 07, "Quests")
-                val again = if (def.repeatable) "  " + data.pack.text(language, "\$i18n:ui.quest_repeatable") else ""
-                entries.add(Pair(dialogueText(data.pack, def.name, def.args) + again, 1))
-                val days = story.daysLeft(questId) // spec 07, "Timed quests"
-                if (days > 0L) entries.add(Pair(data.pack.text(language, "\$i18n:ui.quest_days_left", mapOf("days" to days)), 2))
-                entries.add(Pair(dialogueText(data.pack, stage.journal, def.args), 2))
-                for ((i, objective) in stage.objectives.withIndex()) {
-                    if (objective.kind != ObjectiveKind.TALK) entries.add(Pair("${progress.progress[i]}/${objective.count}", 2))
-                }
-                questPlace(world, stage)?.let { place ->
-                    // where it sends the player (spec 07, "Places")
-                    entries.add(Pair(data.pack.text(language, "\$i18n:ui.quest_place", mapOf("place" to placeLabel(data.pack, place.label))), 2))
-                }
+        if (!story.quests.any { (id, quest) -> !quest.done && !story.questOver(id) }) return
+        entries.add(Pair(data.pack.text(language, "\$i18n:ui.journal_active"), 0))
+        for ((questId, progress) in story.quests) {
+            if (progress.done || story.questOver(questId)) continue
+            appendActiveQuestEntry(entries, world, data, questId)
+        }
+    }
+
+    private fun appendActiveQuestEntry(
+        entries: MutableList<Pair<String, Int>>,
+        world: WorldSim,
+        data: Assets,
+        questId: String,
+    ) {
+        val story = world.story
+        val progress = story.quests[questId] ?: return
+        val definition = story.questDef(questId) ?: return
+        val stage = definition.stages.firstOrNull { it.id == progress.stage } ?: return
+        // a quest that can be done again says so (spec 07, "Quests")
+        val again = if (definition.repeatable) "  " + data.pack.text(language, "\$i18n:ui.quest_repeatable") else ""
+        entries.add(Pair(dialogueText(data.pack, definition.name, definition.args) + again, 1))
+        val days = story.daysLeft(questId) // spec 07, "Timed quests"
+        if (days > 0L) entries.add(Pair(data.pack.text(language, "\$i18n:ui.quest_days_left", mapOf("days" to days)), 2))
+        entries.add(Pair(dialogueText(data.pack, stage.journal, definition.args), 2))
+        for ((index, objective) in stage.objectives.withIndex()) {
+            if (objective.kind != ObjectiveKind.TALK) {
+                entries.add(Pair("${progress.progress[index]}/${objective.count}", 2))
             }
+        }
+        questPlace(world, stage)?.let { place ->
+            // where it sends the player (spec 07, "Places")
+            entries.add(Pair(data.pack.text(language, "\$i18n:ui.quest_place", mapOf("place" to placeLabel(data.pack, place.label))), 2))
         }
     }
 
