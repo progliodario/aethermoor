@@ -44,7 +44,6 @@
     
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$fun useItem(itemId: String): Boolean</ID>
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun behaveEnemy(enemy: Enemy)</ID>
-    <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun hurtPlayer(enemy: Enemy)</ID>
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun lightning()</ID>
     
     

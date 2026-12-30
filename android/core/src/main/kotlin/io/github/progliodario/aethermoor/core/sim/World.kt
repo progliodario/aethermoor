@@ -2315,44 +2315,14 @@ class WorldSim(
     }
 
     private fun hurtPlayer(enemy: Enemy) {
-        if (player.parryTicks > 0) { // parried: no damage, the attacker is stunned and the player is safe for a moment
-            enemy.stun = PARRY_STUN
-            count("parried")
-            player.iframes = maxOf(player.iframes, PARRY_IFRAMES)
-            cues.add(SimCue("parry", enemy.def.sound, player.position))
-            val riposte = talentPower("riposte")
-            if (riposte > 0) { // the parry hits back, with no roll (spec 11, "Abilities")
-                val back = damage(
-                    DamageInput(
-                        atk = maxOf(derived.atk, derived.matk) * riposte / 100,
-                        powerPct = 100,
-                        defTarget = enemy.def.def,
-                        lvlAttacker = player.level,
-                        lvlTarget = enemy.def.level,
-                        variancePm = 1000,
-                        crit = false,
-                        critMultPm = 1500,
-                    ),
-                )
-                enemy.hp -= back
-                enemy.hitFlash = HIT_FLASH_TICKS
-                events.add(DamageEvent(enemy.position, back, false, false))
-                if (enemy.hp <= 0) {
-                    enemy.hp = 0
-                    enemy.state = EnemyState.DEAD
-                    cues.add(SimCue("die", enemy.def.sound, enemy.position))
-                    onKill(enemy)
-                }
-            }
-            return
-        }
+        if (tryParry(enemy)) return
         val p = player
         val variance = 950L + combatRng.nextBounded(101)
         val amount = damage(
             DamageInput(
                 atk = if (enemy.weaken > 0) enemy.def.atk * 75 / 100 else enemy.def.atk,
                 powerPct = 100,
-                defTarget = if (player.ward > 0) derived.def * (100 + player.wardPct) / 100 else derived.def, // a brew that wards (spec 06)
+                defTarget = if (p.ward > 0) derived.def * (100 + p.wardPct) / 100 else derived.def, // a brew that wards (spec 06)
                 lvlAttacker = enemy.def.level,
                 lvlTarget = p.level,
                 variancePm = variance,
@@ -2367,21 +2337,64 @@ class WorldSim(
             p.deathSaveCd = combat.gift.deathSaveTicks
         }
         if (p.hp <= 0) {
-            p.deaths++
-            p.hp = derived.maxHp
-            p.position = spawn
-            p.phase = AttackPhase.NONE
-            p.phaseTick = 0
-            p.dodgeTicks = 0
-            p.dodgeCooldown = 0
-            p.parryTicks = 0
-            p.parryCooldown = 0
-            p.clearStatus()
-            p.mpU = derived.maxMp * 6000L
-            p.iframes = RESPAWN_IFRAMES
+            respawnPlayer(p)
             return
         }
-        val element = enemy.def.element // the status of the creature's element (spec 05, "Status effects on the player")
+        applyElementStatus(p, enemy.def.element)
+    }
+
+    /** Resolves a parry and its riposte before an incoming hit (spec 05 and 11). */
+    private fun tryParry(enemy: Enemy): Boolean {
+        if (player.parryTicks <= 0) return false
+        enemy.stun = PARRY_STUN
+        count("parried")
+        player.iframes = maxOf(player.iframes, PARRY_IFRAMES)
+        cues.add(SimCue("parry", enemy.def.sound, player.position))
+        val riposte = talentPower("riposte")
+        if (riposte > 0) { // the parry hits back, with no roll (spec 11, "Abilities")
+            val back = damage(
+                DamageInput(
+                    atk = maxOf(derived.atk, derived.matk) * riposte / 100,
+                    powerPct = 100,
+                    defTarget = enemy.def.def,
+                    lvlAttacker = player.level,
+                    lvlTarget = enemy.def.level,
+                    variancePm = 1000,
+                    crit = false,
+                    critMultPm = 1500,
+                ),
+            )
+            enemy.hp -= back
+            enemy.hitFlash = HIT_FLASH_TICKS
+            events.add(DamageEvent(enemy.position, back, false, false))
+            if (enemy.hp <= 0) {
+                enemy.hp = 0
+                enemy.state = EnemyState.DEAD
+                cues.add(SimCue("die", enemy.def.sound, enemy.position))
+                onKill(enemy)
+            }
+        }
+        return true
+    }
+
+    /** Restores the player after a death, keeping the established respawn state (spec 05). */
+    private fun respawnPlayer(p: Player) {
+        p.deaths++
+        p.hp = derived.maxHp
+        p.position = spawn
+        p.phase = AttackPhase.NONE
+        p.phaseTick = 0
+        p.dodgeTicks = 0
+        p.dodgeCooldown = 0
+        p.parryTicks = 0
+        p.parryCooldown = 0
+        p.clearStatus()
+        p.mpU = derived.maxMp * 6000L
+        p.iframes = RESPAWN_IFRAMES
+    }
+
+    /** Applies the status chance of the attacking creature's element after a surviving hit (spec 05). */
+    private fun applyElementStatus(p: Player, element: String) {
         if (element == "none" || element.isEmpty()) return
         val (chance, ticks) =
             when (element) {
