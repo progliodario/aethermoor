@@ -40,6 +40,7 @@ import io.github.progliodario.aethermoor.core.settlementContaining
 import io.github.progliodario.aethermoor.core.settlementMarker
 import io.github.progliodario.aethermoor.core.sim.AttackPhase
 import io.github.progliodario.aethermoor.core.sim.DeedDef
+import io.github.progliodario.aethermoor.core.sim.DialogueView
 import io.github.progliodario.aethermoor.core.sim.Effect
 import io.github.progliodario.aethermoor.core.sim.Enemy
 import io.github.progliodario.aethermoor.core.sim.EnemyState
@@ -95,6 +96,8 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
+
+private data class StoryDialogueLayout(val height: Float, val heading: String, val questionHeight: Float)
 
 /**
  * Client: a vector-art character exploring the generated world, fighting and talking, drawn with libGDX.
@@ -3063,10 +3066,45 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         } else if (!view.active) {
             lastText = ""
         }
-
-        // Layout of the dialogue box (computed first so the shapes pass can draw it).
         val margin = 16f * density
         val boxW = width - 2f * margin
+        val dialogue = storyDialogueLayout(view, data, boxW, density)
+        val boxY = height - dialogue.height - margin
+        val canTalk = !view.active && canInteract(world)
+        val button = floatArrayOf(width - 108f * density - 12f * density - 130f * density, height - 192f * density, 130f * density, 60f * density)
+        talkRect = button
+        shapes.projectionMatrix = camera.combined
+        Gdx.gl.glEnable(GL20.GL_BLEND)
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        if (canTalk) {
+            shapes.color = Color(0.04f, 0.12f, 0.23f, 0.85f)
+            shapes.rect(button[0], button[1], button[2], button[3])
+        }
+        drawStoryDialogueBackground(view, margin, boxY, boxW, dialogue, density)
+        shapes.end()
+        batch.projectionMatrix = camera.combined
+        batch.begin()
+        // Gold and the quest tracker, top right, below the clock and the name of the region (which are right-aligned in the corner).
+        val x = width - 300f * density
+        var y = 12f * density + font.lineHeight * 2.6f
+        font.color = Color(1f, 0.84f, 0.47f, 1f)
+        hudText(data.pack.text(language, "\$i18n:ui.gold", mapOf("gold" to story.gold)), x, y)
+        y += font.lineHeight * 1.3f
+        drawQuestTracker(world, data, x, y, density)
+        drawTalkButton(world, data, button, canTalk, density)
+        drawStoryDialogueText(view, data, margin, boxY, boxW, dialogue, density)
+        font.color = Color.WHITE
+        batch.end()
+        drawBagAndNotice(world, data)
+        drawWorldMap(world, data)
+        drawShop(world, data)
+        drawBoard(world, data)
+        drawJournal(world, data)
+        drawTravel(world, data)
+    }
+
+    /** Measures the dialogue box before the shape and text passes draw it. */
+    private fun storyDialogueLayout(view: DialogueView, data: Assets, boxW: Float, density: Float): StoryDialogueLayout {
         var boxH = 0f
         var heading = ""
         var questionHeight = 0f
@@ -3085,97 +3123,87 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                 boxH = layout.height + font.lineHeight * 1.5f + 24f * density
             }
         }
-        val boxY = height - boxH - margin
-
-        // Talk button for touch screens.
-        val canTalk = !view.active && canInteract(world)
-        val button = floatArrayOf(width - 108f * density - 12f * density - 130f * density, height - 192f * density, 130f * density, 60f * density)
-        talkRect = button
-
-        shapes.projectionMatrix = camera.combined
-        Gdx.gl.glEnable(GL20.GL_BLEND)
-        shapes.begin(ShapeRenderer.ShapeType.Filled)
-        if (canTalk) {
-            shapes.color = Color(0.04f, 0.12f, 0.23f, 0.85f)
-            shapes.rect(button[0], button[1], button[2], button[3])
-        }
-        if (view.active) {
-            drawPanel(margin, boxY, boxW, boxH, Color(0.435f, 0.89f, 1f, 1f), 0.92f)
-            if (view.isChoice) {
-                val rowH = font.lineHeight * 1.5f
-                choiceRects = view.choices.indices.map { i -> floatArrayOf(margin, boxY + 12f * density + questionHeight + i * rowH, boxW, rowH) }
-                if (choiceIndex in view.choices.indices) {
-                    shapes.color = Color(0.435f, 0.89f, 1f, 0.25f)
-                    val r = choiceRects[choiceIndex]
-                    shapes.rect(r[0], r[1], r[2], r[3])
-                }
-            }
-        }
-        shapes.end()
-
-        batch.projectionMatrix = camera.combined
-        batch.begin()
-        // Gold and the quest tracker, top right, below the clock and the name of the region (which are right-aligned in the corner).
-        var y = 12f * density + font.lineHeight * 2.6f
-        val x = width - 300f * density
-        font.color = Color(1f, 0.84f, 0.47f, 1f)
-        hudText(data.pack.text(language, "\$i18n:ui.gold", mapOf("gold" to story.gold)), x, y)
-        y += font.lineHeight * 1.3f
-        drawQuestTracker(world, data, x, y, density)
-
-        if (canTalk) {
-            font.color = Color.WHITE
-            // the word of the button says what it will do: talk, touch the stone or gather (the same order as the action)
-            val what = talkAction(world)
-            font.draw(
-                batch,
-                data.pack.text(language, "\$i18n:ui.touch_$what"),
-                button[0] + 12f * density,
-                button[1] + button[3] / 2f - font.lineHeight / 2f,
-            )
-        }
-
-        if (view.active) {
-            var ty = boxY + 12f * density
-            if (view.isChoice) {
-                if (lastText.isNotEmpty()) {
-                    font.color = Color(1f, 0.84f, 0.47f, 1f)
-                    font.draw(batch, heading, margin + 12f * density, ty)
-                    font.color = Color(0.92f, 0.96f, 1f, 1f)
-                    layout.setText(font, dialogueText(data.pack, lastText, lastArgs), font.color, boxW - 24f * density, 0, true)
-                    font.draw(batch, layout, margin + 12f * density, ty + font.lineHeight * 1.5f)
-                    ty += questionHeight
-                }
-                for ((i, choice) in view.choices.withIndex()) {
-                    font.color = if (i == choiceIndex) Color(0.435f, 0.89f, 1f, 1f) else Color.WHITE
-                    font.draw(
-                        batch,
-                        "${i + 1}. ${dialogueText(data.pack, choice, view.args)}",
-                        margin + 12f * density,
-                        ty + (font.lineHeight * 1.5f - font.lineHeight) / 2f,
-                    )
-                    ty += font.lineHeight * 1.5f
-                }
-            } else {
-                font.color = Color(1f, 0.84f, 0.47f, 1f)
-                font.draw(batch, heading, margin + 12f * density, ty)
-                ty += font.lineHeight * 1.5f
-                font.color = Color(0.92f, 0.96f, 1f, 1f)
-                layout.setText(font, dialogueText(data.pack, view.text, view.args), font.color, boxW - 24f * density, 0, true)
-                font.draw(batch, layout, margin + 12f * density, ty)
-            }
-        }
-        font.color = Color.WHITE
-        batch.end()
-        drawBagAndNotice(world, data)
-        drawWorldMap(world, data)
-        drawShop(world, data)
-        drawBoard(world, data)
-        drawJournal(world, data)
-        drawTravel(world, data)
+        return StoryDialogueLayout(boxH, heading, questionHeight)
     }
 
-    /** Draws the gold, coordinates, goal and active quest tracker. */
+    /** Draws the dialogue panel and the selected choice background during the shape pass. */
+    private fun drawStoryDialogueBackground(
+        view: DialogueView,
+        margin: Float,
+        boxY: Float,
+        boxW: Float,
+        dialogue: StoryDialogueLayout,
+        density: Float,
+    ) {
+        if (!view.active) return
+        drawPanel(margin, boxY, boxW, dialogue.height, Color(0.435f, 0.89f, 1f, 1f), 0.92f)
+        if (view.isChoice) {
+            val rowH = font.lineHeight * 1.5f
+            choiceRects = view.choices.indices.map { i ->
+                floatArrayOf(margin, boxY + 12f * density + dialogue.questionHeight + i * rowH, boxW, rowH)
+            }
+            if (choiceIndex in view.choices.indices) {
+                shapes.color = Color(0.435f, 0.89f, 1f, 0.25f)
+                val r = choiceRects[choiceIndex]
+                shapes.rect(r[0], r[1], r[2], r[3])
+            }
+        }
+    }
+
+    /** Draws the context-sensitive touch action label. */
+    private fun drawTalkButton(world: WorldSim, data: Assets, button: FloatArray, canTalk: Boolean, density: Float) {
+        if (!canTalk) return
+        font.color = Color.WHITE
+        val what = talkAction(world)
+        font.draw(
+            batch,
+            data.pack.text(language, "\$i18n:ui.touch_$what"),
+            button[0] + 12f * density,
+            button[1] + button[3] / 2f - font.lineHeight / 2f,
+        )
+    }
+
+    /** Draws a line of dialogue or the available choices in the text pass. */
+    private fun drawStoryDialogueText(
+        view: DialogueView,
+        data: Assets,
+        margin: Float,
+        boxY: Float,
+        boxW: Float,
+        dialogue: StoryDialogueLayout,
+        density: Float,
+    ) {
+        if (!view.active) return
+        var ty = boxY + 12f * density
+        if (view.isChoice) {
+            if (lastText.isNotEmpty()) {
+                font.color = Color(1f, 0.84f, 0.47f, 1f)
+                font.draw(batch, dialogue.heading, margin + 12f * density, ty)
+                font.color = Color(0.92f, 0.96f, 1f, 1f)
+                layout.setText(font, dialogueText(data.pack, lastText, lastArgs), font.color, boxW - 24f * density, 0, true)
+                font.draw(batch, layout, margin + 12f * density, ty + font.lineHeight * 1.5f)
+                ty += dialogue.questionHeight
+            }
+            for ((i, choice) in view.choices.withIndex()) {
+                font.color = if (i == choiceIndex) Color(0.435f, 0.89f, 1f, 1f) else Color.WHITE
+                font.draw(
+                    batch,
+                    "${i + 1}. ${dialogueText(data.pack, choice, view.args)}",
+                    margin + 12f * density,
+                    ty + (font.lineHeight * 1.5f - font.lineHeight) / 2f,
+                )
+                ty += font.lineHeight * 1.5f
+            }
+        } else {
+            font.color = Color(1f, 0.84f, 0.47f, 1f)
+            font.draw(batch, dialogue.heading, margin + 12f * density, ty)
+            ty += font.lineHeight * 1.5f
+            font.color = Color(0.92f, 0.96f, 1f, 1f)
+            layout.setText(font, dialogueText(data.pack, view.text, view.args), font.color, boxW - 24f * density, 0, true)
+            font.draw(batch, layout, margin + 12f * density, ty)
+        }
+    }
+
     private fun drawQuestTracker(world: WorldSim, data: Assets, x: Float, startY: Float, density: Float) {
         val story = world.story
         var y = startY
@@ -3209,13 +3237,20 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             layout.setText(font, dialogueText(data.pack, stage.journal, def.args), font.color, 280f * density, 0, true)
             font.draw(batch, layout, x, y)
             y += layout.height + 4f * density
-            for ((i, objective) in stage.objectives.withIndex()) {
-                if (objective.kind == ObjectiveKind.TALK) continue
-                hudText("  ${progress.progress[i]}/${objective.count}", x, y)
-                y += font.lineHeight * 1.2f
-            }
+            y = drawQuestObjectives(stage, progress.progress, x, y, density)
             y += 6f * density
         }
+    }
+
+    /** Draws the non-dialogue objectives below an active quest. */
+    private fun drawQuestObjectives(stage: QuestStage, progress: LongArray, x: Float, startY: Float, density: Float): Float {
+        var y = startY
+        for ((i, objective) in stage.objectives.withIndex()) {
+            if (objective.kind == ObjectiveKind.TALK) continue
+            hudText("  ${progress[i]}/${objective.count}", x, y)
+            y += font.lineHeight * 1.2f
+        }
+        return y
     }
 
     /** The action named by the touch interaction button, in the same order used by interaction. */

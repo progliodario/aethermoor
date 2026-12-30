@@ -46,7 +46,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Changed
 
-- **Smaller Android story HUD renderer**: extract the active quest tracker and the context-sensitive touch interaction label from the story renderer, keeping their display order and interaction priority unchanged; one legacy Detekt baseline entry is removed.
+- **Smaller Android story HUD renderer**: extract the active quest tracker and objective rows, dialogue layout/background/text rendering, and the context-sensitive touch interaction label. Display order, mission semantics and interaction priority remain unchanged; one legacy Detekt baseline entry is removed.
 - **Smaller Android journal, minimap and analyzer renderers**: move journal rows/options, cached minimap sampling/markers, and analyzer target description/background/text into focused helpers. Rendering order, labels, visibility, selection and frame countdown are unchanged; three legacy Detekt baseline entries are removed.
 - **Simpler Android storm strikes**: separate nearest-target selection from lightning damage/death resolution, preserving enemy iteration tie-breaking, damage values, event order and kill rewards; remove one obsolete Detekt baseline entry.
 
