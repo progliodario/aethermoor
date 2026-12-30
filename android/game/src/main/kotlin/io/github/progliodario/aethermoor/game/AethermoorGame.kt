@@ -1686,20 +1686,106 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val def = data.tileset.tiles[world.gidAt(tx, ty)] ?: return
         addPrefetchCandidate(candidates, def.art, tx, ty, playerX, playerY)
         if (def.blend <= 0) return
+        collectGroundSidePrefetchCandidates(candidates, world, data, tx, ty, def.blend, playerX, playerY)
+        collectGroundCornerPrefetchCandidates(candidates, world, data, tx, ty, def.blend, playerX, playerY)
+    }
+
+    private fun collectGroundSidePrefetchCandidates(
+        candidates: MutableList<Pair<Int, String>>,
+        world: WorldSim,
+        data: Assets,
+        tx: Int,
+        ty: Int,
+        blend: Int,
+        playerX: Int,
+        playerY: Int,
+    ) {
         for (side in GROUND_SIDES) {
             val other = data.tileset.tiles[world.gidAt(tx + side[0], ty + side[1])] ?: continue
-            if (other.blend > def.blend) {
-                addPrefetchCandidate(candidates, other.art, tx, ty, playerX, playerY)
+            if (other.blend > blend) addPrefetchCandidate(candidates, other.art, tx, ty, playerX, playerY)
+        }
+    }
+
+    private fun collectGroundCornerPrefetchCandidates(
+        candidates: MutableList<Pair<Int, String>>,
+        world: WorldSim,
+        data: Assets,
+        tx: Int,
+        ty: Int,
+        blend: Int,
+        playerX: Int,
+        playerY: Int,
+    ) {
+        if (!gfx.corners) return
+        for (corner in GROUND_CORNERS) {
+            val other = data.tileset.tiles[world.gidAt(tx + corner[0], ty + corner[1])] ?: continue
+            if (other.blend <= blend) continue
+            if ((data.tileset.tiles[world.gidAt(tx + corner[0], ty)]?.blend ?: 0) > blend) continue
+            if ((data.tileset.tiles[world.gidAt(tx, ty + corner[1])]?.blend ?: 0) > blend) continue
+            addPrefetchCandidate(candidates, other.art, tx, ty, playerX, playerY)
+        }
+    }
+
+    private fun refreshVisiblePrefetchState(world: WorldSim, tilePx: Int, x0: Int, x1: Int, y0: Int, y1: Int): Boolean {
+        val chunkCount = world.chunks?.loaded ?: 0
+        val now = System.nanoTime()
+        val sameView = visiblePrefetchWorld === world &&
+            visiblePrefetchBounds[0] == x0 &&
+            visiblePrefetchBounds[1] == x1 &&
+            visiblePrefetchBounds[2] == y0 &&
+            visiblePrefetchBounds[3] == y1 &&
+            visiblePrefetchTilePx == tilePx &&
+            visiblePrefetchChunkCount == chunkCount
+        if (sameView && now - visiblePrefetchAtNanos < 500_000_000L) return false
+        visiblePrefetchWorld = world
+        visiblePrefetchBounds = intArrayOf(x0, x1, y0, y1)
+        visiblePrefetchTilePx = tilePx
+        visiblePrefetchChunkCount = chunkCount
+        visiblePrefetchAtNanos = now
+        return true
+    }
+
+    private fun collectVisibleGroundPrefetchCandidates(
+        candidates: MutableList<Pair<Int, String>>,
+        world: WorldSim,
+        data: Assets,
+        x0: Int,
+        x1: Int,
+        y0: Int,
+        y1: Int,
+        playerX: Int,
+        playerY: Int,
+    ) {
+        for (ty in max(0, y0 - 4) until min(world.map.height, y1 + 4)) {
+            for (tx in max(0, x0 - 4) until min(world.map.width, x1 + 4)) {
+                collectGroundPrefetchCandidates(candidates, world, data, tx, ty, playerX, playerY)
             }
         }
-        if (gfx.corners) {
-            for (corner in GROUND_CORNERS) {
-                val other = data.tileset.tiles[world.gidAt(tx + corner[0], ty + corner[1])] ?: continue
-                if (other.blend <= def.blend) continue
-                if ((data.tileset.tiles[world.gidAt(tx + corner[0], ty)]?.blend ?: 0) > def.blend) continue
-                if ((data.tileset.tiles[world.gidAt(tx, ty + corner[1])]?.blend ?: 0) > def.blend) continue
-                addPrefetchCandidate(candidates, other.art, tx, ty, playerX, playerY)
-            }
+    }
+
+    private fun collectVisibleObjectPrefetchCandidates(
+        candidates: MutableList<Pair<Int, String>>,
+        world: WorldSim,
+        camX: Float,
+        camY: Float,
+        viewW: Float,
+        viewH: Float,
+        x0: Int,
+        x1: Int,
+        y0: Int,
+        y1: Int,
+        playerX: Int,
+        playerY: Int,
+    ) {
+        world.forEachProp(camX - 4f, camY - 4f, camX + viewW + 4f, camY + viewH + 4f) { prop ->
+            addPrefetchCandidate(candidates, prop.art, floor(prop.x).toInt(), floor(prop.y).toInt(), playerX, playerY)
+        }
+        for (enemy in world.enemies) {
+            if (enemy.state == EnemyState.DEAD) continue
+            val x = floor(enemy.position.x).toInt()
+            val y = floor(enemy.position.y).toInt()
+            if (x < x0 - 4 || x >= x1 + 4 || y < y0 - 4 || y >= y1 + 4) continue
+            addPrefetchCandidate(candidates, enemy.def.art, x, y, playerX, playerY)
         }
     }
 
@@ -1720,40 +1806,25 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         y0: Int,
         y1: Int,
     ) {
-        val chunkCount = world.chunks?.loaded ?: 0
-        val now = System.nanoTime()
-        val sameView = visiblePrefetchWorld === world &&
-            visiblePrefetchBounds[0] == x0 &&
-            visiblePrefetchBounds[1] == x1 &&
-            visiblePrefetchBounds[2] == y0 &&
-            visiblePrefetchBounds[3] == y1 &&
-            visiblePrefetchTilePx == tilePx &&
-            visiblePrefetchChunkCount == chunkCount
-        if (sameView && now - visiblePrefetchAtNanos < 500_000_000L) return
-        visiblePrefetchWorld = world
-        visiblePrefetchBounds = intArrayOf(x0, x1, y0, y1)
-        visiblePrefetchTilePx = tilePx
-        visiblePrefetchChunkCount = chunkCount
-        visiblePrefetchAtNanos = now
-
+        if (!refreshVisiblePrefetchState(world, tilePx, x0, x1, y0, y1)) return
         val playerX = floor(world.player.position.x).toInt()
         val playerY = floor(world.player.position.y).toInt()
         val candidates = ArrayList<Pair<Int, String>>()
-        for (ty in max(0, y0 - 4) until min(world.map.height, y1 + 4)) {
-            for (tx in max(0, x0 - 4) until min(world.map.width, x1 + 4)) {
-                collectGroundPrefetchCandidates(candidates, world, data, tx, ty, playerX, playerY)
-            }
-        }
-        world.forEachProp(camX - 4f, camY - 4f, camX + viewW + 4f, camY + viewH + 4f) { prop ->
-            addPrefetchCandidate(candidates, prop.art, floor(prop.x).toInt(), floor(prop.y).toInt(), playerX, playerY)
-        }
-        for (enemy in world.enemies) {
-            if (enemy.state == EnemyState.DEAD) continue
-            val x = floor(enemy.position.x).toInt()
-            val y = floor(enemy.position.y).toInt()
-            if (x < x0 - 4 || x >= x1 + 4 || y < y0 - 4 || y >= y1 + 4) continue
-            addPrefetchCandidate(candidates, enemy.def.art, x, y, playerX, playerY)
-        }
+        collectVisibleGroundPrefetchCandidates(candidates, world, data, x0, x1, y0, y1, playerX, playerY)
+        collectVisibleObjectPrefetchCandidates(
+            candidates,
+            world,
+            camX,
+            camY,
+            viewW,
+            viewH,
+            x0,
+            x1,
+            y0,
+            y1,
+            playerX,
+            playerY,
+        )
         cache.prefetch(candidates.sortedBy { it.first }.map { it.second }.distinct(), tilePx)
     }
 
@@ -3335,7 +3406,6 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     /** The compact top-right tracker stays above the highest visible touch control (spec 15 and 16). */
     private fun drawQuestTracker(world: WorldSim, data: Assets, x: Float, startY: Float, density: Float) {
-        val story = world.story
         val width = Gdx.graphics.width.toFloat()
         val height = Gdx.graphics.height.toFloat()
         val controlTop = listOfNotNull(input.dodgeRect, input.strikeRect, input.parryRect, analyzeRect)
@@ -3343,39 +3413,48 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val bottom = controlTop - 6f * density
         val maxWidth = min(280f * density, width - x - 12f * density).coerceAtLeast(1f)
         var y = startY
-
-        fun drawLine(text: String, color: Color): Boolean {
-            if (y + font.lineHeight > bottom) return false
+        for ((text, color) in questTrackerLines(world, data)) {
+            if (y + font.lineHeight > bottom) break
             font.color = color
             font.draw(batch, fitHudLine(text, maxWidth), x, y)
             y += font.lineHeight * 1.2f
-            return true
         }
+        font.color = Color.WHITE
+    }
 
+    private fun questTrackerLines(world: WorldSim, data: Assets): List<Pair<String, Color>> {
+        val story = world.story
         val gold = data.pack.text(language, "\$i18n:ui.gold", mapOf("gold" to story.gold))
-        val coordinates = if (world.chunks != null) {
+        val coordinates = if (world.chunks == null) {
+            ""
+        } else {
             data.pack.text(
                 language,
                 "\$i18n:ui.coords",
                 mapOf("x" to floor(world.player.position.x).toInt(), "y" to floor(world.player.position.y).toInt()),
             )
-        } else {
-            ""
         }
-        drawLine(if (coordinates.isEmpty()) gold else "$gold  ·  $coordinates", Color(1f, 0.84f, 0.47f, 1f))
-
+        val lines = ArrayList<Pair<String, Color>>(3)
+        lines.add((if (coordinates.isEmpty()) gold else "$gold  ·  $coordinates") to Color(1f, 0.84f, 0.47f, 1f))
         if (world.chunks != null && hasGoal) {
-            drawLine(goalText(world.player.position.x, world.player.position.y, data), Color(0.35f, 1f, 0.47f, 1f))
+            lines.add(goalText(world.player.position.x, world.player.position.y, data) to Color(0.35f, 1f, 0.47f, 1f))
         }
+        firstActiveQuestSummary(world, data)?.let { (summary, remaining) ->
+            val line = if (remaining > 0) "$summary  (+$remaining)" else summary
+            lines.add(line to Color(0.92f, 0.96f, 1f, 1f))
+        }
+        return lines
+    }
 
+    private fun firstActiveQuestSummary(world: WorldSim, data: Assets): Pair<String, Int>? {
         var activeQuests = 0
-        var firstQuestSummary: String? = null
-        for ((questId, progress) in story.quests) {
-            if (progress.done || story.questOver(questId)) continue
-            val def = story.questDef(questId) ?: continue
+        var summary: String? = null
+        for ((questId, progress) in world.story.quests) {
+            if (progress.done || world.story.questOver(questId)) continue
+            val def = world.story.questDef(questId) ?: continue
             val stage = def.stages.firstOrNull { it.id == progress.stage } ?: continue
             activeQuests++
-            if (firstQuestSummary == null) {
+            if (summary == null) {
                 val title = dialogueText(data.pack, def.name, def.args)
                 val destination = questPlace(world, stage)?.let { place ->
                     data.pack.text(
@@ -3384,26 +3463,10 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                         mapOf("place" to placeLabel(data.pack, place.label)),
                     )
                 }
-                firstQuestSummary = if (destination == null) title else "$title · $destination"
+                summary = if (destination == null) title else "$title · $destination"
             }
         }
-        firstQuestSummary?.let { summary ->
-            val remaining = activeQuests - 1
-            val line = if (remaining > 0) "$summary  (+$remaining)" else summary
-            drawLine(line, Color(0.92f, 0.96f, 1f, 1f))
-        }
-        font.color = Color.WHITE
-    }
-
-    /** Draws the non-dialogue objectives below an active quest. */
-    private fun drawQuestObjectives(stage: QuestStage, progress: LongArray, x: Float, startY: Float): Float {
-        var y = startY
-        for ((i, objective) in stage.objectives.withIndex()) {
-            if (objective.kind == ObjectiveKind.TALK) continue
-            hudText("  ${progress[i]}/${objective.count}", x, y)
-            y += font.lineHeight * 1.2f
-        }
-        return y
+        return summary?.let { it to activeQuests - 1 }
     }
 
     /** The action named by the touch interaction button, in the same order used by interaction. */
