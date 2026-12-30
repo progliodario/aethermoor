@@ -5606,7 +5606,16 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         for (line in data.credits) {
             val shown = if (line.text.startsWith("\$i18n:")) data.pack.text(language, line.text) else line.text
             if (line.heading) y += font.lineHeight * 0.6f
-            font.color = if (line.heading) Color(1f, 0.84f, 0.47f, 1f) else Color(0.86f    private fun drawTitle(data: Assets, slots: List<SlotSummary>) {
+            font.color = if (line.heading) Color(1f, 0.84f, 0.47f, 1f) else Color(0.86f, 0.92f, 0.98f, 1f)
+            layout.setText(font, shown, font.color, width - 40f * density, com.badlogic.gdx.utils.Align.center, true)
+            font.draw(batch, layout, 20f * density, y)
+            y += layout.height + font.lineHeight * 0.5f
+        }
+        font.color = Color.WHITE
+        batch.end()
+    }
+
+    private fun drawTitle(data: Assets, slots: List<SlotSummary>) {
         val density = Gdx.graphics.density
         val width = Gdx.graphics.width.toFloat()
         val height = Gdx.graphics.height.toFloat()
