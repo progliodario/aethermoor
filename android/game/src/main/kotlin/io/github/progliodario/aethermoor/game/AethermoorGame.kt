@@ -3237,13 +3237,13 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             layout.setText(font, dialogueText(data.pack, stage.journal, def.args), font.color, 280f * density, 0, true)
             font.draw(batch, layout, x, y)
             y += layout.height + 4f * density
-            y = drawQuestObjectives(stage, progress.progress, x, y, density)
+            y = drawQuestObjectives(stage, progress.progress, x, y)
             y += 6f * density
         }
     }
 
     /** Draws the non-dialogue objectives below an active quest. */
-    private fun drawQuestObjectives(stage: QuestStage, progress: LongArray, x: Float, startY: Float, density: Float): Float {
+    private fun drawQuestObjectives(stage: QuestStage, progress: LongArray, x: Float, startY: Float): Float {
         var y = startY
         for ((i, objective) in stage.objectives.withIndex()) {
             if (objective.kind == ObjectiveKind.TALK) continue
