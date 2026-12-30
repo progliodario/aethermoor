@@ -3362,8 +3362,20 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     /** The journal entries (spec 07, "Journal"): (text, kind) with kind 0 section title, 1 quest name, 2 text, 3 finished quest. */
     private fun journalEntries(world: WorldSim, data: Assets): List<Pair<String, Int>> {
-        val story = world.story
         val entries = ArrayList<Pair<String, Int>>()
+        appendStatusEntries(entries, world, data)
+        appendEmptyQuestEntries(entries, world, data)
+        appendActiveQuestEntries(entries, world, data)
+        appendFinishedQuestEntries(entries, world, data)
+        appendCompanionEntries(entries, world, data)
+        appendHabitEntries(entries, world, data)
+        appendTitleEntries(entries, world, data)
+        appendBestiaryEntries(entries, world, data)
+        return entries
+    }
+
+    private fun appendStatusEntries(entries: MutableList<Pair<String, Int>>, world: WorldSim, data: Assets) {
+        val story = world.story
         // The status window, as in every isekai (spec 16, "Status window"): who the Guest is and what the numbers say.
         val p = world.player
         val d = world.derived
@@ -3397,9 +3409,18 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             .joinToString(", ") { "${data.pack.text(language, "\$i18n:ui.status_${it.second}")} ${(it.first + 59) / 60} s" }
         if (effects.isNotEmpty()) entries.add(Pair("  " + data.pack.text(language, "\$i18n:ui.status_effects", mapOf("list" to effects)), 2))
         entries.add(Pair("", 2))
+        entries.add(Pair("", 2))
+    }
+
+    private fun appendEmptyQuestEntries(entries: MutableList<Pair<String, Int>>, world: WorldSim, data: Assets) {
+        val story = world.story
         if (story.quests.isEmpty()) {
             entries.add(Pair(data.pack.text(language, "\$i18n:ui.journal_empty"), 2))
         }
+    }
+
+    private fun appendActiveQuestEntries(entries: MutableList<Pair<String, Int>>, world: WorldSim, data: Assets) {
+        val story = world.story
         // a timed quest that is over is with the finished ones (spec 07, "Journal")
         if (story.quests.any { (id, q) -> !q.done && !story.questOver(id) }) {
             entries.add(Pair(data.pack.text(language, "\$i18n:ui.journal_active"), 0))
@@ -3422,6 +3443,10 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                 }
             }
         }
+    }
+
+    private fun appendFinishedQuestEntries(entries: MutableList<Pair<String, Int>>, world: WorldSim, data: Assets) {
+        val story = world.story
         if (story.quests.any { (id, q) -> q.done || story.questOver(id) }) {
             entries.add(Pair(data.pack.text(language, "\$i18n:ui.journal_done"), 0))
             for ((questId, progress) in story.quests) {
@@ -3432,6 +3457,9 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                 entries.add(Pair(dialogueText(data.pack, def.name, def.args) + suffix, 3))
             }
         }
+    }
+
+    private fun appendCompanionEntries(entries: MutableList<Pair<String, Int>>, world: WorldSim, data: Assets) {
         // The companion (spec 10): its name, what it is doing, its bond and what the bond adds to its attack.
         world.companionDef?.let { companion ->
             entries.add(Pair("", 2))
@@ -3449,6 +3477,9 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                 entries.add(Pair("  " + data.pack.text(language, key, mapOf("pct" to companion.carePct, "seconds" to companion.careTicks / 60, "bond" to companion.careBond)), 2))
             }
         }
+    }
+
+    private fun appendHabitEntries(entries: MutableList<Pair<String, Int>>, world: WorldSim, data: Assets) {
         // The way of playing (spec 11): the counters, and the echoes of past games.
         if (world.counters.isNotEmpty() || world.combat.echoPct > 0) {
             entries.add(Pair("", 2))
@@ -3459,6 +3490,9 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             }
             if (world.combat.echoPct > 0) entries.add(Pair("  " + data.pack.text(language, "\$i18n:ui.journal_echoes", mapOf("pct" to world.combat.echoPct)), 2))
         }
+    }
+
+    private fun appendTitleEntries(entries: MutableList<Pair<String, Int>>, world: WorldSim, data: Assets) {
         // Titles and bestiary (spec 11): the titles earned (the last one counts), then every creature killed with its count.
         val earned = world.earnedTitles()
         if (world.combat.titles.isNotEmpty()) {
@@ -3469,6 +3503,9 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                 entries.add(Pair(if (have) "${data.pack.text(language, title.name)}  +${title.atkPct}%" else "???  ${minOf(world.titleProgress(title), title.count)}/${title.count}", if (have) 1 else 3))
             }
         }
+    }
+
+    private fun appendBestiaryEntries(entries: MutableList<Pair<String, Int>>, world: WorldSim, data: Assets) {
         if (world.bestiary.isNotEmpty()) {
             entries.add(Pair("", 2))
             entries.add(Pair("${data.pack.text(language, "\$i18n:ui.journal_bestiary")} ${world.bestiary.size}/${maxOf(world.bestiary.size, world.combat.streamEnemies.size)}", 0))
@@ -3482,8 +3519,8 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                 if (notes.isNotEmpty()) entries.add(Pair("    $notes", 3))
             }
         }
-        return entries
     }
+
 
     /** The journal and language buttons, and the journal panel (the quests in progress, then the finished ones). */
     private fun drawJournal(world: WorldSim, data: Assets) {

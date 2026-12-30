@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Added
 
+- **Clearer Android journal assembly**: status, quest, companion, habit, title and bestiary rows are now assembled by focused helpers. Their displayed content and order are unchanged; two legacy Detekt baseline entries are removed.
+
 - **Simpler Android quest destinations**: the Android quest tracker now delegates NPC, enemy, lair, settlement and gathering-place resolution to focused helpers while preserving the original destination priority and nearest-target tie behavior. This removes two legacy Detekt baseline entries without changing quest rules.
 
 - **Faster loading and frame rendering on Android and desktop** (specs 09 and 13): vector-art parsing/rasterization runs on two bounded
