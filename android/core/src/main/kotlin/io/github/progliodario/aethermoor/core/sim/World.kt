@@ -999,7 +999,7 @@ class WorldSim(
     }
 
     private fun recomputeDerived() {
-        derived = derivedStats(
+        val base = derivedStats(
             player.level,
             primaryAtLevel(combat.player, player.level),
             Equipment(
@@ -1010,32 +1010,44 @@ class WorldSim(
                 armorMdef = combat.items[equippedArmor]?.armor?.mdef ?: 0L,
             ),
         ).let { it.copy(maxHp = it.maxHp * (100 + combat.echoPct) / 100) } // the echoes of past games (spec 11)
-        for (talent in combat.talents) { // the talents, in the order of the data (spec 11)
+        derived = ruledDerived(addFlatTalentBonuses(applyTalentBonuses(base)), rules)
+    }
+
+    /** Applies talents in data order, before the flat bonuses of worn items (spec 11). */
+    private fun applyTalentBonuses(initial: DerivedStats): DerivedStats {
+        var result = initial
+        for (talent in combat.talents) {
             val rank = talents[talent.id] ?: 0
             if (rank <= 0) continue
             val pct = 100 + talent.pctPerRank * rank
-            derived = when (talent.stat) {
-                "attack" -> derived.copy(atk = derived.atk * pct / 100, matk = derived.matk * pct / 100)
-                "health" -> derived.copy(maxHp = derived.maxHp * pct / 100)
-                "mana" -> derived.copy(maxMp = derived.maxMp * pct / 100)
-                "defense" -> derived.copy(def = derived.def * pct / 100, mdef = derived.mdef * pct / 100)
-                "magic" -> derived.copy(matk = derived.matk * pct / 100)
-                "critical" -> derived.copy(critChancePm = derived.critChancePm * pct / 100)
-                "speed" -> derived.copy(moveSpeedX100 = derived.moveSpeedX100 * pct / 100)
-                else -> derived
+            result = when (talent.stat) {
+                "attack" -> result.copy(atk = result.atk * pct / 100, matk = result.matk * pct / 100)
+                "health" -> result.copy(maxHp = result.maxHp * pct / 100)
+                "mana" -> result.copy(maxMp = result.maxMp * pct / 100)
+                "defense" -> result.copy(def = result.def * pct / 100, mdef = result.mdef * pct / 100)
+                "magic" -> result.copy(matk = result.matk * pct / 100)
+                "critical" -> result.copy(critChancePm = result.critChancePm * pct / 100)
+                "speed" -> result.copy(moveSpeedX100 = result.moveSpeedX100 * pct / 100)
+                else -> result
             }
         }
-        for (a in flatBonuses()) { // its flat bonuses come last (spec 06), and the affixes of the weapon and the armor ("Affixes")
-            derived = derived.copy(
-                atk = derived.atk + a.atk,
-                matk = derived.matk + a.matk,
-                def = derived.def + a.def,
-                mdef = derived.mdef + a.mdef,
-                maxHp = derived.maxHp + a.maxHp,
-                critChancePm = derived.critChancePm + a.critPm,
+        return result
+    }
+
+    /** Applies the flat bonuses of the accessory, weapon and armor in their established order (spec 06). */
+    private fun addFlatTalentBonuses(initial: DerivedStats): DerivedStats {
+        var result = initial
+        for (bonus in flatBonuses()) {
+            result = result.copy(
+                atk = result.atk + bonus.atk,
+                matk = result.matk + bonus.matk,
+                def = result.def + bonus.def,
+                mdef = result.mdef + bonus.mdef,
+                maxHp = result.maxHp + bonus.maxHp,
+                critChancePm = result.critChancePm + bonus.critPm,
             )
         }
-        derived = ruledDerived(derived, rules)
+        return result
     }
 
     /** Changes the rules of the game in the middle of it (spec 04): the derived stats at once, the health and the mana kept within their new maxima. */

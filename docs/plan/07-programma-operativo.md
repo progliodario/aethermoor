@@ -11,7 +11,7 @@ progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni batch su `m
 
 | Voce | Che cosa | Stato | PR / commit | Issue |
 |---|---|---|---|---|
-| B1.1 | Baseline di detekt a zero | **in corso**: da 104 a 63 | #258, #265, #268, #271, #293, commit diretti su `main` | #224 aperta |
+| B1.1 | Baseline di detekt a zero | **in corso**: da 104 a 62 | #258, #265, #268, #271, #293, commit diretti su `main` | #224 aperta |
 | B1.2 | Spec 15 e ADR 0014 | fatta | #258 | #225 |
 | B1.3 | Licenze in CI | fatta | #258 | #226 |
 | B1.4 | Matrice di parità | fatta | #258 | #227 |
@@ -139,7 +139,7 @@ Batch unico con le voci B1.1-B1.6, più il lavoro di G1 che serve a sbloccare le
   `doHits` e `onKill`; il flusso casuale e l'ordine degli effetti restano invariati. La baseline scende da 73 a 69 segnalazioni: 52
   di complessità ciclomatica, 16 di annidamento e una di uscite dai cicli.
 - **Fatto in parte (29 dicembre 2026, commit diretti su `main`).** In `World.kt` sono state estratte la ricerca della creatura addomesticabile, la risoluzione dell'attacco ad area, la preparazione degli
-  ingredienti/risultato della creazione e le fasi di movimento, selezione del bersaglio e attacco del compagno e dell'amico addomesticato.
+  ingredienti/risultato della creazione e le fasi di movimento, selezione del bersaglio e attacco del compagno e dell'amico addomesticato. Il calcolo delle statistiche derivate separa ora i moltiplicatori dei talenti dai bonus piatti dell'equipaggiamento, mantenendo gli ordini stabiliti.
   Ordine dei nemici, priorità del bersaglio marcato, cooldown, cura, consumi e tiri di qualità restano invariati. La baseline scende da
   68 a 63 segnalazioni: 46 di complessità ciclomatica, 16 di annidamento e una di uscite dai cicli.
 

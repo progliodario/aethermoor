@@ -46,7 +46,6 @@
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun behaveEnemy(enemy: Enemy)</ID>
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun hurtPlayer(enemy: Enemy)</ID>
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun lightning()</ID>
-    <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun recomputeDerived()</ID>
     
     
     <ID>CyclomaticComplexMethod:WorldGen.kt$Sites$private fun compute(sx: Int, sy: Int): Settlement?</ID>

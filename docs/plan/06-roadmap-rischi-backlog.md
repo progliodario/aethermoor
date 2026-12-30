@@ -493,7 +493,7 @@ Ogni voce dice la regola (con la sua specifica) e da quando c'è. Tutto ciò che
 
 ### 8.4 Che cosa resta da fare, in ordine
 
-L'ordine tiene conto di quanto ogni pezzo cambia l'esperienza di chi gioca, di quanto è indipendente dagli altri e del rischio (si compila e si prova solo in CI). Ogni voce segue il flusso del progetto: spec, riferimento, vettori, desktop, Android, dati e testi nelle due lingue. Si fanno **molte voci insieme in ogni PR** (8.5).
+L'ordine tiene conto di quanto ogni pezzo cambia l'esperienza di chi gioca, di quanto è indipendente dagli altri e del rischio (si compila e si prova solo in CI). Ogni voce segue il flusso del progetto: spec, riferimento, vettori, desktop, Android, dati e testi nelle due lingue. Si fanno **molte voci insieme in ogni batch diretto su `main`** (8.5).
 
 Che cosa è entrato, PR per PR, lo dice il [`CHANGELOG.md`](../../CHANGELOG.md) (sezione `[Unreleased]`, in inglese) e la storia di `main`
 su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è fatta, si toglie da qui e si aggiunge all'area giusta di 8.3. Ogni voce ha il suo dettaglio (file, criteri, rischi, batch) nel [programma operativo](07-programma-operativo.md) e la sua issue su GitHub.
@@ -501,8 +501,8 @@ su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è 
 **A breve (i prossimi batch su main)**
 
 1. **Ridurre la baseline di detekt** (B1.1, issue #224; ktlint e detekt in CI ci sono): le segnalazioni del codice vecchio restano in
-   `android/config/detekt-baseline.xml`, 63 (46 di complessità, 16 di annidamento, una di uscite dai cicli): 23 in `AethermoorGame.kt`,
-   7 in `World.kt`, le altre in 14 file. Si spezzano a poco a poco le funzioni più complesse, qualche voce in ogni batch.
+   `android/config/detekt-baseline.xml`, 62 (45 di complessità, 16 di annidamento, una di uscite dai cicli): 23 in `AethermoorGame.kt`,
+   6 in `World.kt`, le altre in 14 file. Si spezzano a poco a poco le funzioni più complesse, qualche voce in ogni batch.
 2. **I numeri del telefono** (C4.2, #240): il proprietario misura i fotogrammi al secondo su un telefono con la lista di rilascio e li
    scrive in `docs/design/performance.md` (rischio R4); il resto di C4.2 è fatto.
 

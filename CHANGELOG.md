@@ -42,6 +42,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Changed
 
+- **Clearer Android stat recomputation**: separate ordered talent multipliers and equipment flat bonuses from the derived-stat pipeline. Preserve talent data order, accessory/weapon/armor bonus order and final game-rule application; remove one obsolete Detekt baseline entry.
+
 - **Smaller Android weather renderer**: split atmosphere grading, precipitation, fog and lightning into focused drawing functions,
   removing one old Detekt complexity finding.
 - **Simpler Android combat flow**: split hit targeting and kill-drop resolution into small helpers, preserving the existing combat
