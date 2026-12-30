@@ -99,6 +99,19 @@ import kotlin.math.sin
 
 private data class StoryDialogueLayout(val height: Float, val heading: String, val questionHeight: Float)
 
+private data class TitleScreenLayout(
+    val credits: FloatArray,
+    val deeds: FloatArray,
+    val panelX: Float,
+    val top: Float,
+    val rowH: Float,
+    val gap: Float,
+    val rows: List<FloatArray>,
+    val crosses: List<FloatArray>,
+    val bundles: List<FloatArray>,
+    val rebirths: List<FloatArray>,
+)
+
 /**
  * Client: a vector-art character exploring the generated world, fighting and talking, drawn with libGDX.
  * Mirrors desktop/src/app/main.cpp (draw order, scale buckets, fixed 60 Hz simulation).
@@ -5593,16 +5606,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         for (line in data.credits) {
             val shown = if (line.text.startsWith("\$i18n:")) data.pack.text(language, line.text) else line.text
             if (line.heading) y += font.lineHeight * 0.6f
-            font.color = if (line.heading) Color(1f, 0.84f, 0.47f, 1f) else Color(0.86f, 0.92f, 0.98f, 1f)
-            layout.setText(font, shown, font.color, width - 40f * density, com.badlogic.gdx.utils.Align.center, true)
-            font.draw(batch, layout, 20f * density, y)
-            y += layout.height + font.lineHeight * 0.5f
-        }
-        font.color = Color.WHITE
-        batch.end()
-    }
-
-    private fun drawTitle(data: Assets, slots: List<SlotSummary>) {
+            font.color = if (line.heading) Color(1f, 0.84f, 0.47f, 1f) else Color(0.86f    private fun drawTitle(data: Assets, slots: List<SlotSummary>) {
         val density = Gdx.graphics.density
         val width = Gdx.graphics.width.toFloat()
         val height = Gdx.graphics.height.toFloat()
@@ -5614,64 +5618,82 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             drawDeeds(data)
             return
         }
+        val screen = titleScreenLayout(slots, width, height, density)
+        creditsRect = screen.credits
+        deedsRect = screen.deeds
+        titleRowRects = screen.rows
+        titleCrossRects = screen.crosses
+        titleBundleRects = screen.bundles
+        titleRebirthRects = screen.rebirths
+        drawTitleSlotShapes(slots, screen, density)
+        drawTitleText(data, slots, screen, width, height, density)
+    }
+
+    /** Computes the title-screen hit boxes once for both drawing and input. */
+    private fun titleScreenLayout(slots: List<SlotSummary>, width: Float, height: Float, density: Float): TitleScreenLayout {
         val credits = floatArrayOf(width - 140f * density, 16f * density, 124f * density, 36f * density)
-        creditsRect = credits
-        val deedsButton = floatArrayOf(width - 280f * density, 16f * density, 124f * density, 36f * density) // left of the credits
-        deedsRect = deedsButton
+        val deeds = floatArrayOf(width - 280f * density, 16f * density, 124f * density, 36f * density)
         val panelW = min(width - 40f, 560f * density)
         val panelX = (width - panelW) / 2f
         val rowH = 56f * density
         val gap = 8f * density
         val top = height * 0.32f
-        val rows = ArrayList<FloatArray>()
-        val crosses = ArrayList<FloatArray>()
-        for (i in slots.indices) {
+        val rows = slots.indices.map { i ->
             val rowY = top + i * (rowH + gap)
-            rows.add(floatArrayOf(panelX, rowY, panelW, rowH))
-            crosses.add(if (slots[i].used) floatArrayOf(panelX + panelW - rowH, rowY, rowH, rowH) else floatArrayOf())
+            floatArrayOf(panelX, rowY, panelW, rowH)
         }
-        titleRowRects = rows
-        titleCrossRects = crosses
-        // the export button of a used game is left of its cross; the import button of an empty one is where the cross would be
+        val crosses = slots.indices.map { i ->
+            if (slots[i].used) floatArrayOf(panelX + panelW - rowH, rows[i][1], rowH, rowH) else floatArrayOf()
+        }
+        // The export button of a used game is left of its cross; the import button of an empty one is where the cross would be.
         val bundles = slots.indices.map { i ->
             val r = rows[i]
             val w = rowH * 2f
             floatArrayOf(if (slots[i].used) r[0] + r[2] - rowH - w else r[0] + r[2] - w, r[1], w, rowH)
         }
-        titleBundleRects = bundles
-        // the button of the reincarnation, left of the export button, on the games that have reached level 10
+        // The reincarnation button is left of export, only for games that have reached level 10.
         val rebirths = slots.indices.map { i ->
             val r = rows[i]
-            if (slots[i].used && slots[i].level >= 10) floatArrayOf(r[0] + r[2] - rowH - rowH * 2f - rowH * 2f, r[1], rowH * 2f, rowH) else floatArrayOf()
+            if (slots[i].used && slots[i].level >= 10) {
+                floatArrayOf(r[0] + r[2] - rowH - rowH * 2f - rowH * 2f, r[1], rowH * 2f, rowH)
+            } else {
+                floatArrayOf()
+            }
         }
-        titleRebirthRects = rebirths
+        return TitleScreenLayout(credits, deeds, panelX, top, rowH, gap, rows, crosses, bundles, rebirths)
+    }
 
+    /** Draws the slot backgrounds and the delete, transfer and rebirth button backgrounds. */
+    private fun drawTitleSlotShapes(slots: List<SlotSummary>, screen: TitleScreenLayout, density: Float) {
         shapes.projectionMatrix = camera.combined
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         for (i in slots.indices) {
-            val r = rows[i]
+            val row = screen.rows[i]
             shapes.color = if (i == titleCursor) Color(0.118f, 0.275f, 0.47f, 1f) else Color(0.078f, 0.196f, 0.353f, 1f)
-            shapes.rect(r[0], r[1], r[2], r[3])
+            shapes.rect(row[0], row[1], row[2], row[3])
             if (i == titleCursor) {
                 shapes.color = Color(1f, 0.84f, 0.47f, 1f)
-                shapes.rect(r[0], r[1], r[2], 3f * density)
+                shapes.rect(row[0], row[1], row[2], 3f * density)
             }
             if (slots[i].used) {
-                val c = crosses[i]
+                val cross = screen.crosses[i]
                 shapes.color = if (titlePendingDelete == i) Color(0.7f, 0.2f, 0.2f, 1f) else Color(0.12f, 0.16f, 0.28f, 1f)
-                shapes.rect(c[0] + 6f * density, c[1] + 6f * density, c[2] - 12f * density, c[3] - 12f * density)
+                shapes.rect(cross[0] + 6f * density, cross[1] + 6f * density, cross[2] - 12f * density, cross[3] - 12f * density)
             }
-            val b = bundles[i]
+            val bundle = screen.bundles[i]
             shapes.color = Color(0.12f, 0.16f, 0.28f, 1f)
-            shapes.rect(b[0] + 6f * density, b[1] + 6f * density, b[2] - 12f * density, b[3] - 12f * density)
-            val rb = rebirths[i]
-            if (rb.size == 4) {
+            shapes.rect(bundle[0] + 6f * density, bundle[1] + 6f * density, bundle[2] - 12f * density, bundle[3] - 12f * density)
+            val rebirth = screen.rebirths[i]
+            if (rebirth.size == 4) {
                 shapes.color = if (titlePendingRebirth == i) Color(0.55f, 0.4f, 0.1f, 1f) else Color(0.2f, 0.16f, 0.3f, 1f)
-                shapes.rect(rb[0] + 6f * density, rb[1] + 6f * density, rb[2] - 12f * density, rb[3] - 12f * density)
+                shapes.rect(rebirth[0] + 6f * density, rebirth[1] + 6f * density, rebirth[2] - 12f * density, rebirth[3] - 12f * density)
             }
         }
         shapes.end()
+    }
 
+    /** Draws title, slot labels, actions, notice, credits and profile summary. */
+    private fun drawTitleText(data: Assets, slots: List<SlotSummary>, screen: TitleScreenLayout, width: Float, height: Float, density: Float) {
         batch.projectionMatrix = camera.combined
         batch.begin()
         val baseScale = font.data.scaleX
@@ -5685,47 +5707,70 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         layout.setText(font, choose)
         font.color = Color(0.67f, 0.78f, 0.9f, 1f)
         font.draw(batch, choose, (width - layout.width) / 2f, height * 0.08f + 56f * density)
+        drawTitleSlotLabels(data, slots, screen, density)
+        if (titleNotice.isNotEmpty()) {
+            font.color = Color(1f, 0.84f, 0.47f, 1f)
+            font.draw(batch, titleNotice, screen.panelX, screen.top + SLOT_COUNT * (screen.rowH + screen.gap) + 8f * density)
+        }
+        font.color = Color(0.67f, 0.78f, 0.9f, 1f)
+        font.draw(batch, data.pack.text(language, "\$i18n:ui.title_hint_touch"), screen.panelX, height - font.lineHeight * 2.4f)
+        drawTitleTopButtons(data, screen)
+        drawTitleProfile(data, screen.panelX, height)
+        font.color = Color.WHITE
+        batch.end()
+    }
+
+    /** Draws each save slot and its available actions. */
+    private fun drawTitleSlotLabels(data: Assets, slots: List<SlotSummary>, screen: TitleScreenLayout, density: Float) {
         for (i in slots.indices) {
-            val r = rows[i]
+            val row = screen.rows[i]
             val slot = slots[i]
             val key = if (slot.used) "\$i18n:ui.slot_used" else "\$i18n:ui.slot_empty"
             val line = data.pack.text(language, key, mapOf("slot" to i + 1, "level" to slot.level, "gold" to slot.gold))
             font.color = if (slot.used) Color(0.92f, 0.96f, 1f, 1f) else Color(0.59f, 0.67f, 0.78f, 1f)
-            font.draw(batch, line, r[0] + 16f * density, r[1] + (r[3] - font.lineHeight) / 2f)
-            if (slot.used) {
-                val c = crosses[i]
-                font.color = Color.WHITE
-                font.draw(batch, "x", c[0] + (c[2] - font.spaceXadvance) / 2f, c[1] + (c[3] - font.lineHeight) / 2f)
-            }
-            val b = bundles[i]
-            val label = data.pack.text(language, if (slot.used) "\$i18n:ui.export_button" else "\$i18n:ui.import_button")
-            layout.setText(font, label)
-            font.color = Color(0.67f, 0.78f, 0.9f, 1f)
-            font.draw(batch, label, b[0] + (b[2] - layout.width) / 2f, b[1] + (b[3] - font.lineHeight) / 2f)
-            val rb = rebirths[i]
-            if (rb.size == 4) {
-                val rebirthLabel = data.pack.text(language, "\$i18n:ui.rebirth_button")
-                layout.setText(font, rebirthLabel)
-                font.color = Color(1f, 0.84f, 0.47f, 1f)
-                font.draw(batch, rebirthLabel, rb[0] + (rb[2] - layout.width) / 2f, rb[1] + (rb[3] - font.lineHeight) / 2f)
-            }
+            font.draw(batch, line, row[0] + 16f * density, row[1] + (row[3] - font.lineHeight) / 2f)
+            drawTitleSlotActions(data, slot, screen, i)
         }
-        if (titleNotice.isNotEmpty()) {
-            font.color = Color(1f, 0.84f, 0.47f, 1f)
-            font.draw(batch, titleNotice, panelX, top + SLOT_COUNT * (rowH + gap) + 8f * density)
+    }
+
+    /** Draws the action labels belonging to one save slot. */
+    private fun drawTitleSlotActions(data: Assets, slot: SlotSummary, screen: TitleScreenLayout, index: Int) {
+        if (slot.used) {
+            val cross = screen.crosses[index]
+            font.color = Color.WHITE
+            font.draw(batch, "x", cross[0] + (cross[2] - font.spaceXadvance) / 2f, cross[1] + (cross[3] - font.lineHeight) / 2f)
         }
+        val bundle = screen.bundles[index]
+        val label = data.pack.text(language, if (slot.used) "\$i18n:ui.export_button" else "\$i18n:ui.import_button")
+        layout.setText(font, label)
         font.color = Color(0.67f, 0.78f, 0.9f, 1f)
-        font.draw(batch, data.pack.text(language, "\$i18n:ui.title_hint_touch"), panelX, height - font.lineHeight * 2.4f)
-        val creditsLabel = data.pack.text(language, "\$i18n:ui.credits_button") // the button of the credits, top right
+        font.draw(batch, label, bundle[0] + (bundle[2] - layout.width) / 2f, bundle[1] + (bundle[3] - font.lineHeight) / 2f)
+        val rebirth = screen.rebirths[index]
+        if (rebirth.size == 4) {
+            val rebirthLabel = data.pack.text(language, "\$i18n:ui.rebirth_button")
+            layout.setText(font, rebirthLabel)
+            font.color = Color(1f, 0.84f, 0.47f, 1f)
+            font.draw(batch, rebirthLabel, rebirth[0] + (rebirth[2] - layout.width) / 2f, rebirth[1] + (rebirth[3] - font.lineHeight) / 2f)
+        }
+    }
+
+    private fun drawTitleTopButtons(data: Assets, screen: TitleScreenLayout) {
+        font.color = Color(0.67f, 0.78f, 0.9f, 1f)
+        val creditsLabel = data.pack.text(language, "\$i18n:ui.credits_button")
         layout.setText(font, creditsLabel)
-        font.draw(batch, creditsLabel, credits[0] + (credits[2] - layout.width) / 2f, credits[1] + (credits[3] - font.lineHeight) / 2f)
-        val deedsLabel = data.pack.text(language, "\$i18n:ui.deeds_button") // the button of the deeds, left of the credits
+        font.draw(batch, creditsLabel, screen.credits[0] + (screen.credits[2] - layout.width) / 2f, screen.credits[1] + (screen.credits[3] - font.lineHeight) / 2f)
+        val deedsLabel = data.pack.text(language, "\$i18n:ui.deeds_button")
         layout.setText(font, deedsLabel)
-        font.draw(batch, deedsLabel, deedsButton[0] + (deedsButton[2] - layout.width) / 2f, deedsButton[1] + (deedsButton[3] - font.lineHeight) / 2f)
+        font.draw(batch, deedsLabel, screen.deeds[0] + (screen.deeds[2] - layout.width) / 2f, screen.deeds[1] + (screen.deeds[3] - font.lineHeight) / 2f)
+    }
+
+    private fun drawTitleProfile(data: Assets, panelX: Float, height: Float) {
         val profile = readProfile()
-        if (profile.bestiary.size + profile.titles.size > 0) { // the records of all the games (spec 12, "Profile")
+        if (profile.bestiary.size + profile.titles.size > 0) {
             font.color = Color(1f, 0.84f, 0.47f, 1f)
             font.draw(batch, data.pack.text(language, "\$i18n:ui.profile_line", mapOf("species" to profile.bestiary.size, "titles" to profile.titles.size, "lives" to profile.lives, "pct" to echoPercent(profile), "deeds" to profileDeeds(profile, data.deeds).size, "all" to data.deeds.size)), panelX, height - font.lineHeight * 4f)
+        }
+    } mapOf("species" to profile.bestiary.size, "titles" to profile.titles.size, "lives" to profile.lives, "pct" to echoPercent(profile), "deeds" to profileDeeds(profile, data.deeds).size, "all" to data.deeds.size)), panelX, height - font.lineHeight * 4f)
         }
         font.color = Color.WHITE
         batch.end()

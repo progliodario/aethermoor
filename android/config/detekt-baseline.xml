@@ -8,7 +8,6 @@
     <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun drawCraft(world: WorldSim, data: Assets)</ID>
     <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun drawOverlays(world: WorldSim, camX: Float, camY: Float, tile: Float, k: Float)</ID>
     <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun drawShop(world: WorldSim, data: Assets)</ID>
-    <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun drawTitle(data: Assets, slots: List&lt;SlotSummary&gt;)</ID>
     <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun drawWorldMap(world: WorldSim, data: Assets)</ID>
     <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun handleStoryInput(world: WorldSim)</ID>
     <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun handleTitleInput(data: Assets, slots: List&lt;SlotSummary&gt;)</ID>
