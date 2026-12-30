@@ -39,12 +39,17 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Fixed
 
+- **Android HUD, Journal and world-map layout**: the top-right tracker now shows compact, fitted summaries and stops above touch controls; Journal options wrap across two rows; the map legend wraps inside its panel and the open map is drawn above the HUD. Fixed interpolation of the NPC speaker key in quest destinations.
+- **Mountain terrain edges**: assign the mountain ground a higher blending rank so the rocky mass fades over neighbouring lower-ranked terrain instead of ending in a hard rectangle; collision remains unchanged.
+
 - **The HUD of Android**: the small map covered the buttons of the companion and of the abilities, which could not be touched. The
   HUD is now two compact rows of buttons under the bars (`Bag`, `Map`, `Journal`, `Craft`, `Options`; the companion and the
   abilities), the small map under them and smaller, the talk button left of the strike button (it covered the parry button on short
   screens), the status effects beside the level; the language and sound buttons moved into the options.
 
 ### Changed
+
+- **Android visible-art warm-up**: prefetch the visible terrain, blend neighbours, nearby props and enemies ahead of drawing, nearest to the player first. Keep the existing two-worker and bounded-cache limits; this changes request priority, not the raster cost of an individual recipe.
 
 - **Simpler Android title screen renderer**: separate slot geometry, backgrounds, labels and profile/top-button rendering into focused helpers while keeping the same slot actions and hit boxes.
 - **Smaller Android story HUD renderer**: extract the active quest tracker and objective rows, dialogue layout/background/text rendering, and the context-sensitive touch interaction label. Display order, mission semantics and interaction priority remain unchanged; one legacy Detekt baseline entry is removed.

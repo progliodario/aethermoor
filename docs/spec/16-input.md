@@ -57,7 +57,8 @@ Several things share a key because they never happen together: `E` talks next to
 (30 dp tall), the first with `Bag`, `Map`, `Journal`, `Craft` and `Options`, the second with the commands of the companion and the
 abilities; the small map under the two rows; the clock at the top right; the talk button left of the strike button; the buttons of
 the fight at the bottom right (they can be moved, "The layout of the buttons"). The buttons of a row shrink to fit five on a narrow
-screen.
+screen. The top-right tracker combines gold and coordinates, then shows the goal and at most one active quest summary with a
+`+N` count for the remaining quests; each line is fitted to the screen and stays above the highest visible combat control.
 
 | Device | Mapping |
 |---|---|
@@ -68,11 +69,12 @@ screen.
 | Dodge | a round button in the bottom right corner (`Dodge`): held, it rolls in the direction of the stick; a touch on it is never an attack; `L` or `Left Shift` on a keyboard |
 | Analyze | a button left of the Dodge button: a tap shows the panel of Analyze for six seconds (again to hide it) |
 | Buttons | bag and world map (first row) and journal and the language (`IT`/`EN`, second row) in the top left corner; a talk button on the right edge, shown next to a person or a stone |
-| World map | drag to move, pinch (or the `+` and `-` buttons) to zoom, `Goal` marks the center of the view as the goal (again to remove it), `Next` jumps to the next place found, `You` to go back to the player, `All` to frame what was explored, `X` to close; the Back key closes it too |
+| World map | drag to move, pinch (or the `+` and `-` buttons) to zoom, `Goal` marks the center of the view as the goal (again to remove it), `Next` jumps to the next place found, `You` to go back to the player, `All` to frame what was explored, `X` to close; the Back key closes it too; its legend wraps in two rows of three entries inside the panel, which draws above the other HUD controls |
 | Lists | a tap on a row chooses it, a second tap on the chosen row confirms (use an item, buy, accept, travel); the journal scrolls with a tap above or below its middle; a tap outside a panel closes it |
 | Title screen | a tap chooses a game, the cross twice deletes it |
 | Back key | closes the open panel; with none open it saves the game and returns to the list of games; on the list it leaves the app |
 | Layout of the buttons | the `Button layout` button at the top right of the open journal opens the editor (section "The layout of the buttons") |
+| Journal options | the accessibility, quality and tag controls use two rows of up to three buttons; long labels wrap inside their own buttons |
 | Keyboard | as on desktop (`WASD`, `J`, `Space`, `E`, `I`, `Q`, `M`, `F2`) for a physical keyboard |
 | Controller | the gamepad of the desktop (the row Gamepad above), the first connected controller (gdx-controllers): left stick moves; `A` (south) attacks, and confirms in a dialogue, a list or a panel; `X` (west) talks and confirms; `RB` is the power strike; `LB` the parry; `B` (east) rolls in the game and closes a panel; `Y` (north) switches buy and sell in a shop; the D-pad moves in lists and choices (and the view of the world map); `Start` opens the bag, `Back` the journal. On the title screen `A` and `X` choose a game and the D-pad moves; `B` does nothing there (Back would leave the app). The buttons of the panels reach the game as the keys of a physical keyboard for the same action, so every panel works with a controller as with a keyboard |
 

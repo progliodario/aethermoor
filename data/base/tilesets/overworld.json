@@ -54,7 +54,8 @@
       "gid": 8,
       "art": "base:art/tile/mountain",
       "solid": true,
-      "surface": "stone"
+      "surface": "stone",
+      "blend": 90
     },
     {
       "gid": 9,

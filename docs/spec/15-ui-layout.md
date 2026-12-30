@@ -42,8 +42,11 @@ at the top and deep at the bottom (its colour plus 70, down to its colour less 5
 - **HUD**, top left, 12 points from the corner: the health bar (220 x 16, red), the mana bar under it (7 high, blue), the experience bar
   (6 high, green), then the level, the keys of the bag and of the map, and the status effects. Right of the bars, squares of 15 points
   for the abilities that wait (the roll `L`, the power strike `K`, the Eternal Aegis `A`): lit when ready, filling while they wait.
-- **Top right:** the clock and the region, then the gold and the rank of the guild, the coordinates and the goal, then the quests
-  tracked with the place each sends to (desktop: a column 410 points from the right edge).
+- **Top right:** the clock and the region, then the compact status and quest tracker. Android combines gold and coordinates
+  on one line, puts the goal on the next line, and shows at most one active quest title and destination on a fitted line, followed
+  by a count of the other active quests. The tracker stops above the highest visible touch-control rectangle; full stage text and
+  objectives remain in the Journal. Desktop keeps the guild rank, coordinates, goal and tracked quest destinations in a column
+  410 points from the right edge.
 - **Top centre:** the bar of a guardian within ten tiles (spec 05, "Guardians"), and Analyze for a few seconds.
 - **Bottom:** the dialogue, as wide as the screen less 24 points on each side, as high as its lines; the hint (at most 760 points wide),
   70 points above the bottom; on Android the touch controls (spec 16, "Touch").

@@ -219,6 +219,11 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     private var lastLine = ""
     private lateinit var camera: OrthographicCamera
     private lateinit var cache: TextureCache
+    private var visiblePrefetchWorld: WorldSim? = null
+    private var visiblePrefetchBounds = IntArray(4) { Int.MIN_VALUE }
+    private var visiblePrefetchTilePx = -1
+    private var visiblePrefetchChunkCount = -1
+    private var visiblePrefetchAtNanos = 0L
     private val input = InputController()
     private val saveExecutor = Executors.newSingleThreadExecutor { task ->
         Thread(task, "aether-saves").apply {
@@ -1521,6 +1526,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val x1 = min(map.width, ceil(cam.x + viewW).toInt())
         val y0 = max(0, floor(cam.y).toInt())
         val y1 = min(map.height, ceil(cam.y + viewH).toInt())
+        prefetchVisibleArt(world, data, cam.x, cam.y, viewW, viewH, tilePx, x0, x1, y0, y1)
         for (ty in y0 until y1) {
             for (tx in x0 until x1) {
                 val def = data.tileset.tiles[world.gidAt(tx, ty)] ?: continue
@@ -1645,6 +1651,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         drawGuardianBar(world, data)
         drawStick()
         drawSettings(world, data)
+        if (showMap) drawWorldMap(world, data)
         lastDrawTimings = DrawTimings(
             sceneNanos,
             atmosphereNanos,
@@ -1652,6 +1659,102 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             ambienceNanos,
             System.nanoTime() - uiStarted,
         )
+    }
+
+    /** Adds an art recipe with its distance from the player for nearest-first warm-up. */
+    private fun addPrefetchCandidate(
+        candidates: MutableList<Pair<Int, String>>,
+        art: String,
+        x: Int,
+        y: Int,
+        playerX: Int,
+        playerY: Int,
+    ) {
+        if (art.isNotEmpty()) candidates.add(abs(x - playerX) + abs(y - playerY) to art)
+    }
+
+    /** Adds a tile and the higher-ranked neighbours used to blend its edges. */
+    private fun collectGroundPrefetchCandidates(
+        candidates: MutableList<Pair<Int, String>>,
+        world: WorldSim,
+        data: Assets,
+        tx: Int,
+        ty: Int,
+        playerX: Int,
+        playerY: Int,
+    ) {
+        val def = data.tileset.tiles[world.gidAt(tx, ty)] ?: return
+        addPrefetchCandidate(candidates, def.art, tx, ty, playerX, playerY)
+        if (def.blend <= 0) return
+        for (side in GROUND_SIDES) {
+            val other = data.tileset.tiles[world.gidAt(tx + side[0], ty + side[1])] ?: continue
+            if (other.blend > def.blend) {
+                addPrefetchCandidate(candidates, other.art, tx, ty, playerX, playerY)
+            }
+        }
+        if (gfx.corners) {
+            for (corner in GROUND_CORNERS) {
+                val other = data.tileset.tiles[world.gidAt(tx + corner[0], ty + corner[1])] ?: continue
+                if (other.blend <= def.blend) continue
+                if ((data.tileset.tiles[world.gidAt(tx + corner[0], ty)]?.blend ?: 0) > def.blend) continue
+                if ((data.tileset.tiles[world.gidAt(tx, ty + corner[1])]?.blend ?: 0) > def.blend) continue
+                addPrefetchCandidate(candidates, other.art, tx, ty, playerX, playerY)
+            }
+        }
+    }
+
+    /**
+     * Warms the current view before the scene asks for textures. The cache remains bounded; expensive work starts
+     * nearest the player and is retried when the view changes or a half-second has passed.
+     */
+    private fun prefetchVisibleArt(
+        world: WorldSim,
+        data: Assets,
+        camX: Float,
+        camY: Float,
+        viewW: Float,
+        viewH: Float,
+        tilePx: Int,
+        x0: Int,
+        x1: Int,
+        y0: Int,
+        y1: Int,
+    ) {
+        val chunkCount = world.chunks?.loaded ?: 0
+        val now = System.nanoTime()
+        val sameView = visiblePrefetchWorld === world &&
+            visiblePrefetchBounds[0] == x0 &&
+            visiblePrefetchBounds[1] == x1 &&
+            visiblePrefetchBounds[2] == y0 &&
+            visiblePrefetchBounds[3] == y1 &&
+            visiblePrefetchTilePx == tilePx &&
+            visiblePrefetchChunkCount == chunkCount
+        if (sameView && now - visiblePrefetchAtNanos < 500_000_000L) return
+        visiblePrefetchWorld = world
+        visiblePrefetchBounds = intArrayOf(x0, x1, y0, y1)
+        visiblePrefetchTilePx = tilePx
+        visiblePrefetchChunkCount = chunkCount
+        visiblePrefetchAtNanos = now
+
+        val playerX = floor(world.player.position.x).toInt()
+        val playerY = floor(world.player.position.y).toInt()
+        val candidates = ArrayList<Pair<Int, String>>()
+        for (ty in max(0, y0 - 4) until min(world.map.height, y1 + 4)) {
+            for (tx in max(0, x0 - 4) until min(world.map.width, x1 + 4)) {
+                collectGroundPrefetchCandidates(candidates, world, data, tx, ty, playerX, playerY)
+            }
+        }
+        world.forEachProp(camX - 4f, camY - 4f, camX + viewW + 4f, camY + viewH + 4f) { prop ->
+            addPrefetchCandidate(candidates, prop.art, floor(prop.x).toInt(), floor(prop.y).toInt(), playerX, playerY)
+        }
+        for (enemy in world.enemies) {
+            if (enemy.state == EnemyState.DEAD) continue
+            val x = floor(enemy.position.x).toInt()
+            val y = floor(enemy.position.y).toInt()
+            if (x < x0 - 4 || x >= x1 + 4 || y < y0 - 4 || y >= y1 + 4) continue
+            addPrefetchCandidate(candidates, enemy.def.art, x, y, playerX, playerY)
+        }
+        cache.prefetch(candidates.sortedBy { it.first }.map { it.second }.distinct(), tilePx)
     }
 
     private fun recordFrameDiagnostics(
@@ -3101,15 +3204,13 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val x = width - 300f * density
         var y = 12f * density + font.lineHeight * 2.6f
         font.color = Color(1f, 0.84f, 0.47f, 1f)
-        hudText(data.pack.text(language, "\$i18n:ui.gold", mapOf("gold" to story.gold)), x, y)
-        y += font.lineHeight * 1.3f
         drawQuestTracker(world, data, x, y, density)
         drawTalkButton(world, data, button, canTalk, density)
         drawStoryDialogueText(view, data, margin, boxY, boxW, dialogue, density)
         font.color = Color.WHITE
         batch.end()
         drawBagAndNotice(world, data)
-        drawWorldMap(world, data)
+        if (!showMap) drawWorldMap(world, data)
         drawShop(world, data)
         drawBoard(world, data)
         drawJournal(world, data)
@@ -3217,42 +3318,81 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         }
     }
 
+    private fun fitHudLine(text: String, maxWidth: Float): String {
+        val singleLine = text.replace('\n', ' ').replace('\r', ' ')
+        if (maxWidth <= 0f) return ""
+        layout.setText(font, singleLine)
+        if (layout.width <= maxWidth) return singleLine
+        var end = singleLine.length
+        while (end > 0) {
+            end = singleLine.offsetByCodePoints(end, -1)
+            val candidate = singleLine.substring(0, end).trimEnd() + "…"
+            layout.setText(font, candidate)
+            if (layout.width <= maxWidth) return candidate
+        }
+        return "…"
+    }
+
+    /** The compact top-right tracker stays above the highest visible touch control (spec 15 and 16). */
     private fun drawQuestTracker(world: WorldSim, data: Assets, x: Float, startY: Float, density: Float) {
         val story = world.story
+        val width = Gdx.graphics.width.toFloat()
+        val height = Gdx.graphics.height.toFloat()
+        val controlTop = listOfNotNull(input.dodgeRect, input.strikeRect, input.parryRect, analyzeRect)
+            .minOfOrNull { it[1] } ?: height
+        val bottom = controlTop - 6f * density
+        val maxWidth = min(280f * density, width - x - 12f * density).coerceAtLeast(1f)
         var y = startY
-        if (world.chunks != null) {
-            val px = world.player.position.x
-            val py = world.player.position.y
-            font.color = Color(0.67f, 0.75f, 0.82f, 1f)
-            hudText(data.pack.text(language, "\$i18n:ui.coords", mapOf("x" to floor(px).toInt(), "y" to floor(py).toInt())), x, y)
+
+        fun drawLine(text: String, color: Color): Boolean {
+            if (y + font.lineHeight > bottom) return false
+            font.color = color
+            font.draw(batch, fitHudLine(text, maxWidth), x, y)
             y += font.lineHeight * 1.2f
-            if (hasGoal) {
-                font.color = Color(0.35f, 1f, 0.47f, 1f)
-                hudText(goalText(px, py, data), x, y)
-                y += font.lineHeight * 1.2f
-            }
-            y += 4f * density
+            return true
         }
+
+        val gold = data.pack.text(language, "\$i18n:ui.gold", mapOf("gold" to story.gold))
+        val coordinates = if (world.chunks != null) {
+            data.pack.text(
+                language,
+                "\$i18n:ui.coords",
+                mapOf("x" to floor(world.player.position.x).toInt(), "y" to floor(world.player.position.y).toInt()),
+            )
+        } else {
+            ""
+        }
+        drawLine(if (coordinates.isEmpty()) gold else "$gold  ·  $coordinates", Color(1f, 0.84f, 0.47f, 1f))
+
+        if (world.chunks != null && hasGoal) {
+            drawLine(goalText(world.player.position.x, world.player.position.y, data), Color(0.35f, 1f, 0.47f, 1f))
+        }
+
+        var activeQuests = 0
+        var firstQuestSummary: String? = null
         for ((questId, progress) in story.quests) {
-            if (progress.done || story.questOver(questId)) continue // a timed quest that is over is not tracked (spec 07)
+            if (progress.done || story.questOver(questId)) continue
             val def = story.questDef(questId) ?: continue
-            val stage: QuestStage = def.stages.firstOrNull { it.id == progress.stage } ?: continue
-            font.color = Color(0.435f, 0.89f, 1f, 1f)
-            hudText(dialogueText(data.pack, def.name, def.args), x, y)
-            y += font.lineHeight * 1.2f
-            questPlace(world, stage)?.let { place ->
-                // where it sends the player (spec 07, "Places")
-                font.color = Color(1f, 0.71f, 0.35f, 1f)
-                hudText(data.pack.text(language, "\$i18n:ui.quest_place", mapOf("place" to placeLabel(data.pack, place.label))), x, y)
-                y += font.lineHeight * 1.2f
+            val stage = def.stages.firstOrNull { it.id == progress.stage } ?: continue
+            activeQuests++
+            if (firstQuestSummary == null) {
+                val title = dialogueText(data.pack, def.name, def.args)
+                val destination = questPlace(world, stage)?.let { place ->
+                    data.pack.text(
+                        language,
+                        "\$i18n:ui.quest_place",
+                        mapOf("place" to placeLabel(data.pack, place.label)),
+                    )
+                }
+                firstQuestSummary = if (destination == null) title else "$title · $destination"
             }
-            font.color = Color(0.92f, 0.96f, 1f, 1f)
-            layout.setText(font, dialogueText(data.pack, stage.journal, def.args), font.color, 280f * density, 0, true)
-            font.draw(batch, layout, x, y)
-            y += layout.height + 4f * density
-            y = drawQuestObjectives(stage, progress.progress, x, y)
-            y += 6f * density
         }
+        firstQuestSummary?.let { summary ->
+            val remaining = activeQuests - 1
+            val line = if (remaining > 0) "$summary  (+$remaining)" else summary
+            drawLine(line, Color(0.92f, 0.96f, 1f, 1f))
+        }
+        font.color = Color.WHITE
     }
 
     /** Draws the non-dialogue objectives below an active quest. */
@@ -3632,6 +3772,9 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         drawJournalOptions(world, data, panelX, panelY, panelW, panelH, density)
     }
 
+    private fun journalOptionCount(world: WorldSim): Int =
+        if (world.combat.tags.isNotEmpty()) QUALITY_BUTTON + 2 else QUALITY_BUTTON + 1
+
     /** Draws the scrollable journal rows while the journal's SpriteBatch is active. */
     private fun drawJournalEntries(world: WorldSim, data: Assets, panelX: Float, panelY: Float, panelW: Float, panelH: Float, density: Float) {
         font.color = Color(1f, 0.84f, 0.47f, 1f)
@@ -3639,7 +3782,10 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val entries = journalEntries(world, data)
         journalScroll = journalScroll.coerceIn(0, max(entries.size - 1, 0))
         var ty = panelY + 12f * density + font.lineHeight * 1.8f
-        val limit = panelY + panelH - font.lineHeight * 2.2f - 44f * density // the options take the bottom row
+        val optionRows = (journalOptionCount(world) + JOURNAL_OPTION_COLUMNS - 1) / JOURNAL_OPTION_COLUMNS
+        val lastOptionY = panelY + panelH - font.lineHeight * 2.2f - 40f * density
+        val firstOptionY = lastOptionY - (optionRows - 1) * JOURNAL_OPTION_ROW_STEP * density
+        val limit = firstOptionY - 8f * density
         for (i in journalScroll until entries.size) {
             val (text, kind) = entries[i]
             font.color = when (kind) {
@@ -3662,10 +3808,17 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     private fun drawJournalOptions(world: WorldSim, data: Assets, panelX: Float, panelY: Float, panelW: Float, panelH: Float, density: Float) {
         drawLayoutButton(data, panelX, panelY, panelW)
         // a fifth button, the quality of the graphics (spec 13, "Quality"), and a sixth, the tag worn (spec 11, "Tags"): a touch wears the next one earned
-        val buttons = if (world.combat.tags.isNotEmpty()) QUALITY_BUTTON + 2 else QUALITY_BUTTON + 1
-        val optionW = (panelW - 32f * density - 8f * density * (buttons - 1)) / buttons
+        val buttons = journalOptionCount(world)
+        val columns = JOURNAL_OPTION_COLUMNS
+        val rows = (buttons + columns - 1) / columns
+        val optionW = (panelW - 32f * density - 8f * density * (columns - 1)) / columns
         val optionY = panelY + panelH - font.lineHeight * 2.2f - 40f * density
-        optionRects = List(buttons) { i -> floatArrayOf(panelX + 16f * density + i * (optionW + 8f * density), optionY, optionW, 34f * density) }
+        optionRects = List(buttons) { i ->
+            val row = i / columns
+            val column = i % columns
+            val y = optionY - (rows - 1 - row) * JOURNAL_OPTION_ROW_STEP * density
+            floatArrayOf(panelX + 16f * density + column * (optionW + 8f * density), y, optionW, JOURNAL_OPTION_HEIGHT * density)
+        }
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         for ((i, r) in optionRects.withIndex()) {
             val lit = i < QUALITY_BUTTON && options[i] || i == QUALITY_BUTTON || i == QUALITY_BUTTON + 1 && world.wornTag.isNotEmpty()
@@ -3684,7 +3837,8 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             } else {
                 data.pack.text(language, labels[i]) + ": " + data.pack.text(language, if (options[i]) "\$i18n:ui.option_on" else "\$i18n:ui.option_off")
             }
-            font.draw(batch, label, r[0] + 6f * density, r[1] + (r[3] - font.lineHeight) / 2f, r[2] - 12f * density, com.badlogic.gdx.utils.Align.left, false)
+            layout.setText(font, label, Color.WHITE, r[2] - 12f * density, com.badlogic.gdx.utils.Align.center, true)
+            font.draw(batch, layout, r[0] + 6f * density, r[1] + (r[3] - layout.height) / 2f)
         }
         batch.end()
     }
@@ -3963,7 +4117,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             if (objective.kind != ObjectiveKind.TALK) continue
             val npc = (world.story.setup.npcs + world.story.dynamicNpcs).firstOrNull { it.key == objective.target }
                 ?: continue
-            return QuestPlace(npc.x, npc.y, npc.name.ifEmpty { "\$i18n:speaker.\${npc.key}" })
+            return QuestPlace(npc.x, npc.y, npc.name.ifEmpty { "\$i18n:speaker." + npc.key })
         }
         return null
     }
@@ -5007,11 +5161,35 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             mapOf("x" to floor(world.player.position.x).toInt(), "y" to floor(world.player.position.y).toInt(), "zoom" to (1 shl max(mapLevel, 0))),
         )
         var buttonsY = 0f
+        var legendY = 0f
+        var legendRowHeight = 0f
+        var legendColumnWidth = 0f
+        val legendKeys = MAP_LEGEND_KEYS
+        val legendColors = MAP_LEGEND_COLORS
+        var legendLabels: List<GlyphLayout> = emptyList()
         if (view != null) {
             layout.setText(font, help, Color.WHITE, panelW, 0, true)
             val helpH = layout.height
-            val legendY = panelY + helpH + font.lineHeight * 2.2f
-            buttonsY = legendY + font.lineHeight * 1.8f
+            legendY = panelY + helpH + font.lineHeight * 2.2f
+            legendColumnWidth = panelW / 3f
+            val legendTextColor = Color(0.86f, 0.86f, 0.9f, 1f)
+            legendLabels = legendKeys.map { key ->
+                GlyphLayout().apply {
+                    setText(
+                        font,
+                        data.pack.text(language, key),
+                        legendTextColor,
+                        max(1f, legendColumnWidth - font.lineHeight * 0.7f - 10f * density),
+                        com.badlogic.gdx.utils.Align.left,
+                        true,
+                    )
+                }
+            }
+            legendRowHeight = max(
+                font.lineHeight * 1.5f,
+                (legendLabels.maxOfOrNull { it.height } ?: font.lineHeight) + 4f * density,
+            )
+            buttonsY = legendY + legendRowHeight * 2f + font.lineHeight * 0.8f
             val size = 48f * density
             val gap = 8f * density
             val labels = listOf("+" to 0, "-" to 1, data.pack.text(language, "\$i18n:ui.map_btn_you") to 2, data.pack.text(language, "\$i18n:ui.map_btn_all") to 3, data.pack.text(language, "\$i18n:ui.map_btn_goal") to 5, data.pack.text(language, "\$i18n:ui.map_btn_next") to 6, data.pack.text(language, "\$i18n:ui.map_btn_quest") to 7, "X" to 4)
@@ -5149,20 +5327,19 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                 shapes.color = Color(0.35f, 1f, 0.47f, 1f)
                 shapes.rect(gx - 5f * density, gy - 5f * density, 10f * density, 10f * density)
             }
-            // The legend: what the colors mean.
-            var lx = panelX
+            // The legend uses two rows of three columns so each label stays inside the map panel.
             for (b in buttons) {
                 shapes.color = Color(0.04f, 0.12f, 0.23f, 0.9f)
                 shapes.rect(b.rect[0], b.rect[1], b.rect[2], b.rect[3])
             }
-            val legendY = buttonsY - font.lineHeight * 1.8f
-            val squares = listOf(Color(1f, 0.2f, 0.2f, 1f), Color(1f, 0.92f, 0.59f, 1f), Color(0.8f, 0.47f, 1f, 1f), Color(0.55f, 1f, 0.92f, 1f), Color(0.35f, 1f, 0.47f, 1f), Color(1f, 0.63f, 0.24f, 1f))
-            val keys = listOf("\$i18n:ui.map_key_you", "\$i18n:ui.map_key_place", "\$i18n:ui.map_key_site", "\$i18n:ui.map_key_stone", "\$i18n:ui.map_key_goal", "\$i18n:ui.map_key_quest")
-            for (i in squares.indices) {
-                shapes.color = squares[i]
-                shapes.rect(lx, legendY + font.lineHeight * 0.15f, font.lineHeight * 0.7f, font.lineHeight * 0.7f)
-                layout.setText(font, data.pack.text(language, keys[i]))
-                lx += font.lineHeight + layout.width + 14f * density
+            val legendSquare = font.lineHeight * 0.7f
+            for (i in legendColors.indices) {
+                val column = i % 3
+                val row = i / 3
+                val lx = panelX + column * legendColumnWidth
+                val ly = legendY + row * legendRowHeight
+                shapes.color = legendColors[i]
+                shapes.rect(lx, ly + font.lineHeight * 0.15f, legendSquare, legendSquare)
             }
         }
         shapes.end()
@@ -5229,16 +5406,15 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             font.draw(batch, layout, panelX, panelY)
             font.color = Color.WHITE
             font.draw(batch, where, panelX, panelY + layout.height + font.lineHeight * 0.6f)
-            // The words of the legend, after the squares drawn above.
-            var lx = panelX
-            val legendY = buttonsY - font.lineHeight * 1.8f
-            val keys = listOf("\$i18n:ui.map_key_you", "\$i18n:ui.map_key_place", "\$i18n:ui.map_key_site", "\$i18n:ui.map_key_stone", "\$i18n:ui.map_key_goal", "\$i18n:ui.map_key_quest")
+            // The words of the legend wrap inside their own column.
             font.color = Color(0.86f, 0.86f, 0.9f, 1f)
-            for (key in keys) {
-                val label = data.pack.text(language, key)
-                layout.setText(font, label)
-                font.draw(batch, label, lx + font.lineHeight, legendY)
-                lx += font.lineHeight + layout.width + 14f * density
+            val legendSquare = font.lineHeight * 0.7f
+            for (i in legendLabels.indices) {
+                val column = i % 3
+                val row = i / 3
+                val lx = panelX + column * legendColumnWidth + legendSquare + 6f * density
+                val ly = legendY + row * legendRowHeight
+                font.draw(batch, legendLabels[i], lx, ly)
             }
             font.color = Color.WHITE
             for (b in buttons) {
@@ -5885,6 +6061,9 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
         /** The buttons at the bottom of the journal: the four options, then the quality, then the tag. */
         private const val QUALITY_BUTTON = 4
+        private const val JOURNAL_OPTION_COLUMNS = 3
+        private const val JOURNAL_OPTION_HEIGHT = 38f
+        private const val JOURNAL_OPTION_ROW_STEP = 44f
 
         /** The compact rows of buttons of the HUD (spec 16, "Android"), in dp: the top of the first, the step to the next, their height. */
         private const val HUD_ROW_TOP = 70f
@@ -5904,6 +6083,22 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             Color(0.922f, 0.941f, 0.961f, 1f), Color(0.871f, 0.808f, 0.588f, 1f), Color(0.235f, 0.51f, 0.275f, 1f),
             Color(0.431f, 0.706f, 0.353f, 1f),
             Color(0.353f, 0.627f, 0.902f, 1f), Color(0.667f, 0.51f, 0.333f, 1f), // a river, a road (spec 09)
+        )
+        private val MAP_LEGEND_KEYS = arrayOf(
+            "\$i18n:ui.map_key_you",
+            "\$i18n:ui.map_key_place",
+            "\$i18n:ui.map_key_site",
+            "\$i18n:ui.map_key_stone",
+            "\$i18n:ui.map_key_goal",
+            "\$i18n:ui.map_key_quest",
+        )
+        private val MAP_LEGEND_COLORS = arrayOf(
+            Color(1f, 0.2f, 0.2f, 1f),
+            Color(1f, 0.92f, 0.59f, 1f),
+            Color(0.8f, 0.47f, 1f, 1f),
+            Color(0.55f, 1f, 0.92f, 1f),
+            Color(0.35f, 1f, 0.47f, 1f),
+            Color(1f, 0.63f, 0.24f, 1f),
         )
 
         /** The rectangle of a list row that is not on the screen: no tap can hit it. */

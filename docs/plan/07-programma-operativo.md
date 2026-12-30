@@ -27,7 +27,7 @@ progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni batch su `m
 | C2.1 | Compagni scelti (il gruppo) | fatta | #267 | #237 |
 | C3.1 | Dungeon di Gideon, forma ridotta | fatta | #268 (spec), #269 | #238 |
 | C4.1 | Streaming con thread | **fatta** | batch 14 | #239 chiusa |
-| C4.2 | Misure e pipeline prestazioni Android/desktop | **quasi fatta**: pipeline asincrona e diagnostica per fase estese ai due client; CI, test JVM, emulatori API 30/34 e ThreadSanitizer verificati; mancano gli FPS del telefono del proprietario | batch 13-15, commit su `main` | #240 aperta |
+| C4.2 | Misure e pipeline prestazioni Android/desktop | **quasi fatta**: pipeline asincrona e diagnostica per fase estese ai due client; CI, test JVM, emulatori API 30/34 e ThreadSanitizer verificati; trace dispositivo del 30/12: 35-36 chunk stabili, raster max 3168.54 ms, 73 richieste rifiutate/non fallite, 0 job texture falliti; dopo il warm-up prioritario manca una nuova misura FPS sul telefono | batch 13-15 e fix UI/raster queue del 30/12, commit su `main` | #240 aperta |
 | C5.1 | Una settimana di gioco | fatta | #264 | #241 |
 | C6.1 | Sintetizzatore | **bloccata**: solo con il sì del proprietario | | #242 aperta |
 | D1-D4 | Storie laterali degli otto protagonisti | fatte | #261, #262, #263 | #243-#246 |

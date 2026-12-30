@@ -130,7 +130,8 @@ tile, then, for every tile `T` with a rank and each of its four neighbours `N` w
 `N` again over the half of `T` next to `N`: fully opaque on the edge they share and fading in a straight line to nothing at
 the middle of `T`. The picture of `N` is cut at the cell of `T` (`tx mod n, ty mod n` of `N`'s macro tile), so the ground of `N`
 simply goes on. Grass (rank 80) thus fades over a path (40), a path over sand (30), sand over water (10). Tiles of the same
-rank do not blend (they are the same ground). Presentation only.
+rank do not blend (they are the same ground). In the base overworld the solid mountain ground uses rank 90, so its edge fades
+over lower-ranked outdoor ground without changing its collision. Presentation only.
 
 **Corners.** A diagonal neighbour `N` of a higher rank, when neither of the two tiles between them (`(tx + dx, ty)` and
 `(tx, ty + dy)`) has a rank higher than `T`, rounds the corner of `T`: the picture of `N` over the quarter of `T` next to it,

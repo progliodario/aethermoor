@@ -504,7 +504,10 @@ su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è 
    `android/config/detekt-baseline.xml`, 51 (36 di complessità, 14 di annidamento, una di uscite dai cicli): 14 in `AethermoorGame.kt`,
    4 in `World.kt`, le altre in 14 file. Si spezzano a poco a poco le funzioni più complesse, qualche voce in ogni batch.
 2. **I numeri del telefono** (C4.2, #240): il proprietario misura i fotogrammi al secondo su un telefono con la lista di rilascio e li
-   scrive in `docs/design/performance.md` (rischio R4); il resto di C4.2 è fatto.
+   scrive in `docs/design/performance.md` (rischio R4); il resto di C4.2 è fatto. Il trace allegato del 30 dicembre (2772x1280,
+   qualità normal) mostra 35-36 chunk stabili, rasterizzazione texture fino a 3168.54 ms, 73 richieste rifiutate dalla coda
+   (non job falliti) e zero job texture falliti. Il batch corrente anticipa le ricette visibili; serve un nuovo trace dopo la prova
+   delle correzioni, perché il costo del singolo raster non è stato ridotto né misurato di nuovo.
 
 **Verso la 1.0**
 
