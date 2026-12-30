@@ -5381,10 +5381,10 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     /** Closes an open title overlay using its shortcut, a tap, Escape or Back. */
     private fun closeTitleOverlay(input: Input, shortcut: Int, close: () -> Unit) {
-        if (input.justTouched()
-            || input.isKeyJustPressed(shortcut)
-            || input.isKeyJustPressed(Input.Keys.ESCAPE)
-            || input.isKeyJustPressed(Input.Keys.BACK)
+        if (input.justTouched() ||
+            input.isKeyJustPressed(shortcut) ||
+            input.isKeyJustPressed(Input.Keys.ESCAPE) ||
+            input.isKeyJustPressed(Input.Keys.BACK)
         ) {
             close()
         }
@@ -5392,8 +5392,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     /** A title-screen shortcut or tap on its corresponding top button. */
     private fun titleButtonPressed(input: Input, shortcut: Int, rect: FloatArray?): Boolean =
-        input.isKeyJustPressed(shortcut)
-            || (input.justTouched() && rect?.let { titleTouchInside(input, it) } == true)
+        input.isKeyJustPressed(shortcut) || (input.justTouched() && rect?.let { titleTouchInside(input, it) } == true)
 
     /** Handles keyboard navigation and slot actions; true means the input was consumed. */
     private fun handleTitleKeyboardAction(input: Input, data: Assets, slots: List<SlotSummary>): Boolean {
@@ -5406,14 +5405,16 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                 titleCursor = (titleCursor + 1) % SLOT_COUNT
                 clearTitlePendingAction()
             }
-            input.isKeyJustPressed(Input.Keys.ENTER)
-                || input.isKeyJustPressed(Input.Keys.E)
-                || input.isKeyJustPressed(Input.Keys.SPACE) -> selectSlot(titleCursor + 1)
+            input.isKeyJustPressed(Input.Keys.ENTER) ||
+                input.isKeyJustPressed(Input.Keys.E) ||
+                input.isKeyJustPressed(Input.Keys.SPACE) -> selectSlot(titleCursor + 1)
             input.isKeyJustPressed(Input.Keys.D) || input.isKeyJustPressed(Input.Keys.FORWARD_DEL) ->
                 deleteOrAsk(data, slots, titleCursor)
             input.isKeyJustPressed(Input.Keys.R) -> rebirthOrAsk(data, slots, titleCursor)
-            input.isKeyJustPressed(Input.Keys.X) && slots[titleCursor].used
-                || input.isKeyJustPressed(Input.Keys.I) && !slots[titleCursor].used ->
+            input.isKeyJustPressed(Input.Keys.X) &&
+                slots[titleCursor].used ||
+                input.isKeyJustPressed(Input.Keys.I) &&
+                !slots[titleCursor].used ->
                 bundleAction(data, slots, titleCursor)
             else -> return false
         }
