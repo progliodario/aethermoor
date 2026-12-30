@@ -5768,12 +5768,24 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val profile = readProfile()
         if (profile.bestiary.size + profile.titles.size > 0) {
             font.color = Color(1f, 0.84f, 0.47f, 1f)
-            font.draw(batch, data.pack.text(language, "\$i18n:ui.profile_line", mapOf("species" to profile.bestiary.size, "titles" to profile.titles.size, "lives" to profile.lives, "pct" to echoPercent(profile), "deeds" to profileDeeds(profile, data.deeds).size, "all" to data.deeds.size)), panelX, height - font.lineHeight * 4f)
+            font.draw(
+                batch,
+                data.pack.text(
+                    language,
+                    "\$i18n:ui.profile_line",
+                    mapOf(
+                        "species" to profile.bestiary.size,
+                        "titles" to profile.titles.size,
+                        "lives" to profile.lives,
+                        "pct" to echoPercent(profile),
+                        "deeds" to profileDeeds(profile, data.deeds).size,
+                        "all" to data.deeds.size,
+                    ),
+                ),
+                panelX,
+                height - font.lineHeight * 4f,
+            )
         }
-    } mapOf("species" to profile.bestiary.size, "titles" to profile.titles.size, "lives" to profile.lives, "pct" to echoPercent(profile), "deeds" to profileDeeds(profile, data.deeds).size, "all" to data.deeds.size)), panelX, height - font.lineHeight * 4f)
-        }
-        font.color = Color.WHITE
-        batch.end()
     }
 
     private fun drawError() {
