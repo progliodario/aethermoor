@@ -3832,20 +3832,20 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val playerY = world.player.position.y
         if (stage.place.isNotEmpty()) {
             params.landmarks.firstOrNull { it.id == stage.place }?.let {
-                return questPlaceAt( it, centerX, centerY)
+                return questPlaceAt(it, centerX, centerY)
             }
         }
         questTalkPlace(world, stage)?.let { return it }
         val wanted = questTargets(world, params, stage)
         questNearestLair(params, wanted, centerX, centerY, playerX, playerY)?.let {
-            return questPlaceAt( it, centerX, centerY)
+            return questPlaceAt(it, centerX, centerY)
         }
         val home = questNearestFaunaHamlet(params, wanted, centerX, centerY, playerX, playerY)
-        if (home != null) return questPlaceAt( home, centerX, centerY)
+        if (home != null) return questPlaceAt(home, centerX, centerY)
         questGatheredPlace(world, stage, playerX, playerY)?.let { return it }
         return params.landmarks.filter { it.kind == "hamlet" }
-            .minByOrNull { questLandmarkDistance2( it, centerX, centerY, playerX, playerY) }
-            ?.let { questPlaceAt( it, centerX, centerY) }
+            .minByOrNull { questLandmarkDistance2(it, centerX, centerY, playerX, playerY) }
+            ?.let { questPlaceAt(it, centerX, centerY) }
     }
 
     private fun questTalkPlace(world: WorldSim, stage: QuestStage): QuestPlace? {
@@ -3894,7 +3894,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             stamp.legend.any { (character, entry) ->
                 entry.spawner in wanted && stamp.rows.any { row -> character in row }
             }
-        }.minByOrNull { questLandmarkDistance2( it, centerX, centerY, playerX, playerY) }
+        }.minByOrNull { questLandmarkDistance2(it, centerX, centerY, playerX, playerY) }
     }
 
     private fun questNearestFaunaHamlet(
@@ -3909,7 +3909,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             if (landmark.kind != "hamlet") return@filter false
             val region = regionAt(params, centerX + landmark.dx, centerY + landmark.dy)
             params.regions[region].fauna.any { it.enemy in wanted }
-        }.minByOrNull { questLandmarkDistance2( it, centerX, centerY, playerX, playerY) }
+        }.minByOrNull { questLandmarkDistance2(it, centerX, centerY, playerX, playerY) }
     }
 
     private fun questGatheredPlace(world: WorldSim, stage: QuestStage, playerX: Float, playerY: Float): QuestPlace? {
