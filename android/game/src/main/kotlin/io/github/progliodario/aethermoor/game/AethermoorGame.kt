@@ -3121,54 +3121,12 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         font.color = Color(1f, 0.84f, 0.47f, 1f)
         hudText(data.pack.text(language, "\$i18n:ui.gold", mapOf("gold" to story.gold)), x, y)
         y += font.lineHeight * 1.3f
-        if (world.chunks != null) {
-            val px = world.player.position.x
-            val py = world.player.position.y
-            font.color = Color(0.67f, 0.75f, 0.82f, 1f)
-            hudText(data.pack.text(language, "\$i18n:ui.coords", mapOf("x" to floor(px).toInt(), "y" to floor(py).toInt())), x, y)
-            y += font.lineHeight * 1.2f
-            if (hasGoal) {
-                font.color = Color(0.35f, 1f, 0.47f, 1f)
-                hudText(goalText(px, py, data), x, y)
-                y += font.lineHeight * 1.2f
-            }
-            y += 4f * density
-        }
-        for ((questId, progress) in story.quests) {
-            if (progress.done || story.questOver(questId)) continue // a timed quest that is over is not tracked (spec 07)
-            val def = story.questDef(questId) ?: continue
-            val stage: QuestStage = def.stages.firstOrNull { it.id == progress.stage } ?: continue
-            font.color = Color(0.435f, 0.89f, 1f, 1f)
-            hudText(dialogueText(data.pack, def.name, def.args), x, y)
-            y += font.lineHeight * 1.2f
-            questPlace(world, stage)?.let { place ->
-                // where it sends the player (spec 07, "Places")
-                font.color = Color(1f, 0.71f, 0.35f, 1f)
-                hudText(data.pack.text(language, "\$i18n:ui.quest_place", mapOf("place" to placeLabel(data.pack, place.label))), x, y)
-                y += font.lineHeight * 1.2f
-            }
-            font.color = Color(0.92f, 0.96f, 1f, 1f)
-            layout.setText(font, dialogueText(data.pack, stage.journal, def.args), font.color, 280f * density, 0, true)
-            font.draw(batch, layout, x, y)
-            y += layout.height + 4f * density
-            for ((i, objective) in stage.objectives.withIndex()) {
-                if (objective.kind == ObjectiveKind.TALK) continue
-                hudText("  ${progress.progress[i]}/${objective.count}", x, y)
-                y += font.lineHeight * 1.2f
-            }
-            y += 6f * density
-        }
+        drawQuestTracker(world, data, x, y, density)
 
         if (canTalk) {
             font.color = Color.WHITE
             // the word of the button says what it will do: talk, touch the stone or gather (the same order as the action)
-            val what = when {
-                world.story.npcInRange() != null -> "talk"
-                world.stoneNear() != null -> "stone"
-                world.chestNear() -> "chest"
-                world.plotNear() != null -> "tend"
-                else -> "gather"
-            }
+            val what = talkAction(world)
             font.draw(
                 batch,
                 data.pack.text(language, "\$i18n:ui.touch_$what"),
@@ -3215,6 +3173,58 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         drawBoard(world, data)
         drawJournal(world, data)
         drawTravel(world, data)
+    }
+
+    /** Draws the gold, coordinates, goal and active quest tracker. */
+    private fun drawQuestTracker(world: WorldSim, data: Assets, x: Float, startY: Float, density: Float) {
+        val story = world.story
+        var y = startY
+        if (world.chunks != null) {
+            val px = world.player.position.x
+            val py = world.player.position.y
+            font.color = Color(0.67f, 0.75f, 0.82f, 1f)
+            hudText(data.pack.text(language, "\$i18n:ui.coords", mapOf("x" to floor(px).toInt(), "y" to floor(py).toInt())), x, y)
+            y += font.lineHeight * 1.2f
+            if (hasGoal) {
+                font.color = Color(0.35f, 1f, 0.47f, 1f)
+                hudText(goalText(px, py, data), x, y)
+                y += font.lineHeight * 1.2f
+            }
+            y += 4f * density
+        }
+        for ((questId, progress) in story.quests) {
+            if (progress.done || story.questOver(questId)) continue // a timed quest that is over is not tracked (spec 07)
+            val def = story.questDef(questId) ?: continue
+            val stage: QuestStage = def.stages.firstOrNull { it.id == progress.stage } ?: continue
+            font.color = Color(0.435f, 0.89f, 1f, 1f)
+            hudText(dialogueText(data.pack, def.name, def.args), x, y)
+            y += font.lineHeight * 1.2f
+            questPlace(world, stage)?.let { place ->
+                // where it sends the player (spec 07, "Places")
+                font.color = Color(1f, 0.71f, 0.35f, 1f)
+                hudText(data.pack.text(language, "\$i18n:ui.quest_place", mapOf("place" to placeLabel(data.pack, place.label))), x, y)
+                y += font.lineHeight * 1.2f
+            }
+            font.color = Color(0.92f, 0.96f, 1f, 1f)
+            layout.setText(font, dialogueText(data.pack, stage.journal, def.args), font.color, 280f * density, 0, true)
+            font.draw(batch, layout, x, y)
+            y += layout.height + 4f * density
+            for ((i, objective) in stage.objectives.withIndex()) {
+                if (objective.kind == ObjectiveKind.TALK) continue
+                hudText("  ${progress.progress[i]}/${objective.count}", x, y)
+                y += font.lineHeight * 1.2f
+            }
+            y += 6f * density
+        }
+    }
+
+    /** The action named by the touch interaction button, in the same order used by interaction. */
+    private fun talkAction(world: WorldSim): String = when {
+        world.story.npcInRange() != null -> "talk"
+        world.stoneNear() != null -> "stone"
+        world.chestNear() -> "chest"
+        world.plotNear() != null -> "tend"
+        else -> "gather"
     }
 
     /** The first row to draw of a long list: the rows that fit on the screen, with the cursor kept near the middle. */
