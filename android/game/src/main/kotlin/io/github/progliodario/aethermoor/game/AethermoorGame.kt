@@ -3406,6 +3406,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     /** The compact top-right tracker stays above the highest visible touch control (spec 15 and 16). */
     private fun drawQuestTracker(world: WorldSim, data: Assets, x: Float, startY: Float, density: Float) {
+        if (hintFrames > 0) return // the tutorial card owns the upper HUD lane while it is visible
         val width = Gdx.graphics.width.toFloat()
         val height = Gdx.graphics.height.toFloat()
         val controlTop = listOfNotNull(input.dodgeRect, input.strikeRect, input.parryRect, analyzeRect)
@@ -4607,11 +4608,12 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     private fun drawHint() {
         if (hintFrames <= 0 || hint.isEmpty()) return
         val density = Gdx.graphics.density
-        val w = min(Gdx.graphics.width - 40f * density, 560f * density)
+        // Keep the tutorial in a compact lane below the top status bars, not across the player or the HUD.
+        val w = min(Gdx.graphics.width - 32f * density, 420f * density)
         val x = (Gdx.graphics.width - w) / 2f
         layout.setText(font, hint, Color.WHITE, w - 32f * density, com.badlogic.gdx.utils.Align.left, true)
-        val h = layout.height + 28f * density
-        val y = 64f * density
+        val h = layout.height + 24f * density
+        val y = 76f * density
         shapes.projectionMatrix = camera.combined
         Gdx.gl.glEnable(GL20.GL_BLEND)
         shapes.begin(ShapeRenderer.ShapeType.Filled)
