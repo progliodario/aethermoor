@@ -3545,7 +3545,6 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val panelX = (width - panelW) / 2f
         val panelY = (height - panelH) / 2f
         journalPanel = if (showJournal) floatArrayOf(panelX, panelY, panelW, panelH) else null
-
         shapes.projectionMatrix = camera.combined
         Gdx.gl.glEnable(GL20.GL_BLEND)
         shapes.begin(ShapeRenderer.ShapeType.Filled)
@@ -3559,36 +3558,12 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             shapes.rect(panelX, panelY, panelW, 3f * density)
         }
         shapes.end()
-
         batch.projectionMatrix = camera.combined
         batch.begin()
         font.color = Color.WHITE
         buttonLabel(data.pack.text(language, "\$i18n:ui.journal"), journalButton)
         buttonLabel(data.pack.text(language, "\$i18n:ui.touch_settings"), settingsButton)
-        if (showJournal) {
-            font.color = Color(1f, 0.84f, 0.47f, 1f)
-            font.draw(batch, data.pack.text(language, "\$i18n:ui.journal"), panelX + 16f * density, panelY + 12f * density)
-            val entries = journalEntries(world, data)
-            journalScroll = journalScroll.coerceIn(0, max(entries.size - 1, 0))
-            var ty = panelY + 12f * density + font.lineHeight * 1.8f
-            val limit = panelY + panelH - font.lineHeight * 2.2f - 44f * density // the options take the bottom row
-            for (i in journalScroll until entries.size) {
-                val (text, kind) = entries[i]
-                font.color = when (kind) {
-                    0 -> Color(1f, 0.84f, 0.47f, 1f)
-                    1 -> Color(0.435f, 0.89f, 1f, 1f)
-                    3 -> Color(0.51f, 0.55f, 0.63f, 1f)
-                    else -> Color(0.92f, 0.96f, 1f, 1f)
-                }
-                layout.setText(font, text, font.color, panelW - 32f * density, 0, true)
-                if (ty + layout.height > limit) break
-                font.draw(batch, layout, panelX + 16f * density, ty)
-                ty += layout.height + font.lineHeight * 0.4f
-            }
-            font.color = Color(0.67f, 0.78f, 0.9f, 1f)
-            font.draw(batch, data.pack.text(language, "\$i18n:ui.journal_hint"), panelX + 16f * density, panelY + panelH - font.lineHeight * 1.5f)
-            font.color = Color.WHITE
-        }
+        if (showJournal) drawJournalEntries(world, data, panelX, panelY, panelW, panelH, density)
         batch.end()
         // The options of accessibility, a row of buttons at the bottom of the open journal: hints, damage numbers, flashes.
         if (!showJournal) {
@@ -3596,6 +3571,37 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             layoutRect = null
             return
         }
+        drawJournalOptions(world, data, panelX, panelY, panelW, panelH, density)
+    }
+
+    /** Draws the scrollable journal rows while the journal's SpriteBatch is active. */
+    private fun drawJournalEntries(world: WorldSim, data: Assets, panelX: Float, panelY: Float, panelW: Float, panelH: Float, density: Float) {
+        font.color = Color(1f, 0.84f, 0.47f, 1f)
+        font.draw(batch, data.pack.text(language, "\$i18n:ui.journal"), panelX + 16f * density, panelY + 12f * density)
+        val entries = journalEntries(world, data)
+        journalScroll = journalScroll.coerceIn(0, max(entries.size - 1, 0))
+        var ty = panelY + 12f * density + font.lineHeight * 1.8f
+        val limit = panelY + panelH - font.lineHeight * 2.2f - 44f * density // the options take the bottom row
+        for (i in journalScroll until entries.size) {
+            val (text, kind) = entries[i]
+            font.color = when (kind) {
+                0 -> Color(1f, 0.84f, 0.47f, 1f)
+                1 -> Color(0.435f, 0.89f, 1f, 1f)
+                3 -> Color(0.51f, 0.55f, 0.63f, 1f)
+                else -> Color(0.92f, 0.96f, 1f, 1f)
+            }
+            layout.setText(font, text, font.color, panelW - 32f * density, 0, true)
+            if (ty + layout.height > limit) break
+            font.draw(batch, layout, panelX + 16f * density, ty)
+            ty += layout.height + font.lineHeight * 0.4f
+        }
+        font.color = Color(0.67f, 0.78f, 0.9f, 1f)
+        font.draw(batch, data.pack.text(language, "\$i18n:ui.journal_hint"), panelX + 16f * density, panelY + panelH - font.lineHeight * 1.5f)
+        font.color = Color.WHITE
+    }
+
+    /** Draws the accessibility and presentation options at the bottom of the journal. */
+    private fun drawJournalOptions(world: WorldSim, data: Assets, panelX: Float, panelY: Float, panelW: Float, panelH: Float, density: Float) {
         drawLayoutButton(data, panelX, panelY, panelW)
         // a fifth button, the quality of the graphics (spec 13, "Quality"), and a sixth, the tag worn (spec 11, "Tags"): a touch wears the next one earned
         val buttons = if (world.combat.tags.isNotEmpty()) QUALITY_BUTTON + 2 else QUALITY_BUTTON + 1
@@ -4032,24 +4038,11 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         if (!showMinimap || showMap || world.story.dialogueActive) return
         val n = 40
         val step = 16
-        val params = store.params
         val playerX = floor(world.player.position.x).toInt()
         val playerY = floor(world.player.position.y).toInt()
         val ox = (playerX / step) * step - n / 2 * step
         val oy = (playerY / step) * step - n / 2 * step
-        if (miniCodes.size != n * n || miniOx != ox || miniOy != oy) { // sampled again every 16 tiles walked
-            miniCodes = ByteArray(n * n) { k ->
-                val tx = ox + (k % n) * step + step / 2
-                val ty = oy + (k / n) * step + step / 2
-                if (tx < 0 || ty < 0 || tx >= params.width || ty >= params.height || Pair(tx / MAP_CELL, ty / MAP_CELL) !in world.explored) {
-                    (-1).toByte()
-                } else {
-                    mapCodeAt(store.seed, params, tx, ty, step / 2).toByte() // rivers and roads too (spec 09)
-                }
-            }
-            miniOx = ox
-            miniOy = oy
-        }
+        updateMinimapCodes(world, store, ox, oy, n, step)
         val density = Gdx.graphics.density
         val cell = 2f * density
         val side = cell * n
@@ -4064,6 +4057,38 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         shapes.rect(x0 - 2f, y0 - 2f, side + 4f, side + 4f)
         shapes.color = Color(0.03f, 0.06f, 0.13f, 0.8f)
         shapes.rect(x0, y0, side, side)
+        drawMinimapTiles(x0, y0, cell, n)
+        drawMinimapMarkers(world, x0, y0, side, cell, ox, oy, step, density)
+        shapes.end()
+    }
+
+    /** Refreshes the sampled map only when the player crosses a sample cell. */
+    private fun updateMinimapCodes(
+        world: WorldSim,
+        store: io.github.progliodario.aethermoor.core.sim.ChunkStore,
+        ox: Int,
+        oy: Int,
+        n: Int,
+        step: Int,
+    ) {
+        val params = store.params
+        if (miniCodes.size != n * n || miniOx != ox || miniOy != oy) { // sampled again every 16 tiles walked
+            miniCodes = ByteArray(n * n) { k ->
+                val tx = ox + (k % n) * step + step / 2
+                val ty = oy + (k / n) * step + step / 2
+                if (tx < 0 || ty < 0 || tx >= params.width || ty >= params.height || Pair(tx / MAP_CELL, ty / MAP_CELL) !in world.explored) {
+                    (-1).toByte()
+                } else {
+                    mapCodeAt(store.seed, params, tx, ty, step / 2).toByte() // rivers and roads too (spec 09)
+                }
+            }
+            miniOx = ox
+            miniOy = oy
+        }
+    }
+
+    /** Draws the cached terrain cells of the minimap. */
+    private fun drawMinimapTiles(x0: Float, y0: Float, cell: Float, n: Int) {
         for (k in 0 until n * n) {
             val code = miniCodes[k].toInt()
             if (code < 0) continue
@@ -4071,6 +4096,10 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             shapes.color = Color(c.r, c.g, c.b, 0.92f)
             shapes.rect(x0 + (k % n) * cell, y0 + (k / n) * cell, ceil(cell), ceil(cell))
         }
+    }
+
+    /** Draws stones, the saved goal and the player over the terrain. */
+    private fun drawMinimapMarkers(world: WorldSim, x0: Float, y0: Float, side: Float, cell: Float, ox: Int, oy: Int, step: Int, density: Float) {
         fun place(tileX: Float, tileY: Float, clamp: Boolean, size: Float, color: Color) {
             var sx = x0 + (tileX - ox) / step * cell
             var sy = y0 + (tileY - oy) / step * cell
@@ -4086,7 +4115,6 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         for ((stoneX, stoneY) in world.stones) place(stoneX.toFloat(), stoneY.toFloat(), false, 4f * density, Color(0.55f, 1f, 0.92f, 1f))
         if (hasGoal) place(goalX, goalY, true, 5f * density, Color(0.35f, 1f, 0.47f, 1f))
         place(world.player.position.x, world.player.position.y, false, 5f * density, Color(1f, 0.2f, 0.2f, 1f))
-        shapes.end()
     }
 
     private fun itemName(data: Assets, item: String, count: Long): String =
@@ -4720,28 +4748,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         shapes.projectionMatrix = camera.combined
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
-        val lines = ArrayList<String>()
-        if (analyzeFrames > 0 && buttonVisible) {
-            analyzeFrames--
-            val px = world.player.position.x
-            val py = world.player.position.y
-            val target = world.enemies.filter { it.state != EnemyState.DEAD }
-                .filter { (it.position.x - px) * (it.position.x - px) + (it.position.y - py) * (it.position.y - py) < 100f }
-                .minByOrNull { (it.position.x - px) * (it.position.x - px) + (it.position.y - py) * (it.position.y - py) }
-            if (target == null) {
-                lines.add(data.pack.text(language, "\$i18n:ui.analyze_none"))
-            } else {
-                val def = target.def
-                val last = def.id.substringAfterLast('/')
-                lines.add(data.pack.text(language, "\$i18n:ui.analyze_title", mapOf("name" to data.pack.text(language, "\$i18n:enemy.$last.name"), "level" to def.level)))
-                lines.add(data.pack.text(language, "\$i18n:ui.analyze_stats", mapOf("hp" to target.hp, "max" to def.hp, "atk" to def.atk, "def" to def.def)))
-                val items = def.drops.joinToString(", ") {
-                    data.pack.text(language, "\$i18n:item.${it.item.substringAfterLast('/')}.name", mapOf("count" to 1)) + " " + (it.weightPm / 10) + "%"
-                }
-                if (items.isNotEmpty()) lines.add(data.pack.text(language, "\$i18n:ui.analyze_drops", mapOf("items" to items)))
-                creatureElements(data.pack, def).takeIf { it.isNotEmpty() }?.let { lines.add(it) }
-            }
-        }
+        val lines = analyzeLines(world, data, buttonVisible)
         var panelW = 0f
         for (line in lines) {
             layout.setText(font, line)
@@ -4751,6 +4758,41 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val panelH = lines.size * font.lineHeight * 1.3f + 16f * density
         val panelX = (Gdx.graphics.width - panelW) / 2f
         val panelY = 12f * density
+        drawAnalyzeBackground(button, buttonVisible, lines, panelX, panelY, panelW, panelH)
+        drawAnalyzeText(data, button, buttonVisible, lines, panelX, panelY, density)
+    }
+
+    /** Builds the analyzer text without mixing target selection into drawing. */
+    private fun analyzeLines(world: WorldSim, data: Assets, buttonVisible: Boolean): List<String> {
+        if (analyzeFrames <= 0 || !buttonVisible) return emptyList()
+        analyzeFrames--
+        val px = world.player.position.x
+        val py = world.player.position.y
+        val target = world.enemies.filter { it.state != EnemyState.DEAD }
+            .filter { (it.position.x - px) * (it.position.x - px) + (it.position.y - py) * (it.position.y - py) < 100f }
+            .minByOrNull { (it.position.x - px) * (it.position.x - px) + (it.position.y - py) * (it.position.y - py) }
+        return analyzeTargetLines(target, data)
+    }
+
+    /** Describes the selected enemy, or the absence of a nearby target. */
+    private fun analyzeTargetLines(target: Enemy?, data: Assets): List<String> {
+        if (target == null) return listOf(data.pack.text(language, "\$i18n:ui.analyze_none"))
+        val def = target.def
+        val last = def.id.substringAfterLast('/')
+        val lines = arrayListOf(
+            data.pack.text(language, "\$i18n:ui.analyze_title", mapOf("name" to data.pack.text(language, "\$i18n:enemy.$last.name"), "level" to def.level)),
+            data.pack.text(language, "\$i18n:ui.analyze_stats", mapOf("hp" to target.hp, "max" to def.hp, "atk" to def.atk, "def" to def.def)),
+        )
+        val items = def.drops.joinToString(", ") {
+            data.pack.text(language, "\$i18n:item.${it.item.substringAfterLast('/')}.name", mapOf("count" to 1)) + " " + (it.weightPm / 10) + "%"
+        }
+        if (items.isNotEmpty()) lines.add(data.pack.text(language, "\$i18n:ui.analyze_drops", mapOf("items" to items)))
+        creatureElements(data.pack, def).takeIf { it.isNotEmpty() }?.let { lines.add(it) }
+        return lines
+    }
+
+    /** Draws the analyzer's button and result panel backgrounds. */
+    private fun drawAnalyzeBackground(button: FloatArray, buttonVisible: Boolean, lines: List<String>, panelX: Float, panelY: Float, panelW: Float, panelH: Float) {
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         if (buttonVisible) {
             shapes.color = Color(0.04f, 0.12f, 0.23f, 0.7f)
@@ -4763,6 +4805,10 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             shapes.rect(panelX, panelY, panelW, panelH)
         }
         shapes.end()
+    }
+
+    /** Draws the analyzer's button label and result lines while the SpriteBatch is active. */
+    private fun drawAnalyzeText(data: Assets, button: FloatArray, buttonVisible: Boolean, lines: List<String>, panelX: Float, panelY: Float, density: Float) {
         batch.projectionMatrix = camera.combined
         batch.begin()
         if (buttonVisible) {

@@ -11,7 +11,7 @@ progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni batch su `m
 
 | Voce | Che cosa | Stato | PR / commit | Issue |
 |---|---|---|---|---|
-| B1.1 | Baseline di detekt a zero | **in corso**: da 104 a 56 | #258, #265, #268, #271, #293, commit diretti su `main` | #224 aperta |
+| B1.1 | Baseline di detekt a zero | **in corso**: da 104 a 53 | #258, #265, #268, #271, #293, commit diretti su `main` | #224 aperta |
 | B1.2 | Spec 15 e ADR 0014 | fatta | #258 | #225 |
 | B1.3 | Licenze in CI | fatta | #258 | #226 |
 | B1.4 | Matrice di parità | fatta | #258 | #227 |
@@ -146,6 +146,8 @@ Batch unico con le voci B1.1-B1.6, più il lavoro di G1 che serve a sbloccare le
 - **Fatto in parte (30 dicembre 2026, commit diretto su `main`).** In `AethermoorGame.kt` la ricerca della destinazione di una missione separa ora la risoluzione delle persone, i bersagli delle creature, le tane, i villaggi e le risorse raccoglibili. L'ordine delle priorità e dei risultati resta invariato; la baseline scende da 60 a 58 segnalazioni: 42 di complessità ciclomatica, 15 di annidamento e una di uscite dai cicli.
 
 - **Fatto in parte (30 dicembre 2026, commit diretto su `main`).** In `AethermoorGame.kt` la composizione del diario è stata separata in sezioni indipendenti per stato, missioni, compagno, abitudini, titoli e bestiario. Il contenuto e l'ordine delle righe restano invariati; la baseline scende da 58 a 56 segnalazioni: 41 di complessità ciclomatica, 14 di annidamento e una di uscite dai cicli.
+
+- **Fatto in parte (30 dicembre 2026, commit diretto su `main`).** In `AethermoorGame.kt` il rendering del diario, della minimappa e dell’analizzatore è stato suddiviso in helper per righe/opzioni, campionamento/indicatori e selezione/testo/sfondo. Ordine di disegno, testi, visibilità, obiettivi e conteggio dei fotogrammi restano invariati. La baseline scende da 56 a 53 segnalazioni: 38 di complessità ciclomatica, 14 di annidamento e una di uscite dai cicli.
 
 ##### B1.2 Spec 15 e ADR 0014
 - **Cosa:** scrivere `docs/spec/15-ui-layout.md`, cioè le regole di layout che entrambi i client seguono (pannelli, margini, dimensioni del testo, i valori del tema "Finestra di sistema"). E l'ADR 0014: le schermate restano nel codice di ogni client fino alla 1.0; la UI dichiarativa dell'ADR 0008 è rinviata. L'ADR 0008 riceve la nota di stato.
