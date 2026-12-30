@@ -5356,62 +5356,101 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         shapes.end()
     }
 
-    /** The title screen (spec 12, "Slots"): a tap or Enter on a game plays it, the cross or D deletes it after a second confirmation. */
+    /** The title screen (spec 12, "Slots"): delegates overlays, keyboard and touch actions. */
     private fun handleTitleInput(data: Assets, slots: List<SlotSummary>) {
         val input = keyInput
-        if (showCredits) { // the credits are open: a tap, C or Back closes them (spec 16, "Credits")
-            if (input.justTouched() || input.isKeyJustPressed(Input.Keys.C) || input.isKeyJustPressed(Input.Keys.ESCAPE) || input.isKeyJustPressed(Input.Keys.BACK)) showCredits = false
+        if (showCredits) {
+            closeTitleOverlay(input, Input.Keys.C) { showCredits = false }
             return
         }
-        if (showDeeds) { // the deeds are open: a tap, A or Back closes them (spec 11, "Deeds")
-            if (input.justTouched() || input.isKeyJustPressed(Input.Keys.A) || input.isKeyJustPressed(Input.Keys.ESCAPE) || input.isKeyJustPressed(Input.Keys.BACK)) showDeeds = false
+        if (showDeeds) {
+            closeTitleOverlay(input, Input.Keys.A) { showDeeds = false }
             return
         }
-        if (input.isKeyJustPressed(Input.Keys.A) || (input.justTouched() && deedsRect.let { r -> r != null && input.x.toFloat() >= r[0] && input.x.toFloat() <= r[0] + r[2] && input.y.toFloat() >= r[1] && input.y.toFloat() <= r[1] + r[3] })) {
+        if (titleButtonPressed(input, Input.Keys.A, deedsRect)) {
             showDeeds = true
             return
         }
-        if (input.isKeyJustPressed(Input.Keys.C) || (input.justTouched() && creditsRect.let { r -> r != null && input.x.toFloat() >= r[0] && input.x.toFloat() <= r[0] + r[2] && input.y.toFloat() >= r[1] && input.y.toFloat() <= r[1] + r[3] })) {
+        if (titleButtonPressed(input, Input.Keys.C, creditsRect)) {
             showCredits = true
             return
         }
-        if (input.isKeyJustPressed(Input.Keys.UP) || input.isKeyJustPressed(Input.Keys.W)) {
-            titleCursor = (titleCursor + SLOT_COUNT - 1) % SLOT_COUNT
-            titlePendingDelete = -1
-            titleNotice = ""
-        } else if (input.isKeyJustPressed(Input.Keys.DOWN) || input.isKeyJustPressed(Input.Keys.S)) {
-            titleCursor = (titleCursor + 1) % SLOT_COUNT
-            titlePendingDelete = -1
-            titleNotice = ""
-        } else if (input.isKeyJustPressed(Input.Keys.ENTER) || input.isKeyJustPressed(Input.Keys.E) || input.isKeyJustPressed(Input.Keys.SPACE)) {
-            selectSlot(titleCursor + 1)
-        } else if (input.isKeyJustPressed(Input.Keys.D) || input.isKeyJustPressed(Input.Keys.FORWARD_DEL)) {
-            deleteOrAsk(data, slots, titleCursor)
-        } else if (input.isKeyJustPressed(Input.Keys.R)) {
-            rebirthOrAsk(data, slots, titleCursor)
-        } else if ((input.isKeyJustPressed(Input.Keys.X) && slots[titleCursor].used) || (input.isKeyJustPressed(Input.Keys.I) && !slots[titleCursor].used)) {
-            bundleAction(data, slots, titleCursor)
-        } else if (input.justTouched()) {
-            val x = input.x.toFloat()
-            val y = input.y.toFloat()
-            fun inside(r: FloatArray) = r.size == 4 && x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]
-            val cross = titleCrossRects.indexOfFirst { inside(it) }
-            val row = titleRowRects.indexOfFirst { inside(it) }
-            val bundle = titleBundleRects.indexOfFirst { inside(it) }
-            val rebirth = titleRebirthRects.indexOfFirst { inside(it) }
-            if (rebirth >= 0) {
+        if (handleTitleKeyboardAction(input, data, slots)) return
+        if (input.justTouched()) handleTitleTouchAction(input, data, slots)
+    }
+
+    /** Closes an open title overlay using its shortcut, a tap, Escape or Back. */
+    private fun closeTitleOverlay(input: Input, shortcut: Int, close: () -> Unit) {
+        if (input.justTouched() || input.isKeyJustPressed(shortcut) ||
+            input.isKeyJustPressed(Input.Keys.ESCAPE) || input.isKeyJustPressed(Input.Keys.BACK)
+        ) {
+            close()
+        }
+    }
+
+    /** A title-screen shortcut or tap on its corresponding top button. */
+    private fun titleButtonPressed(input: Input, shortcut: Int, rect: FloatArray?): Boolean =
+        input.isKeyJustPressed(shortcut) || (input.justTouched() && rect?.let { titleTouchInside(input, it) } == true)
+
+    /** Handles keyboard navigation and slot actions; true means the input was consumed. */
+    private fun handleTitleKeyboardAction(input: Input, data: Assets, slots: List<SlotSummary>): Boolean {
+        when {
+            input.isKeyJustPressed(Input.Keys.UP) || input.isKeyJustPressed(Input.Keys.W) -> {
+                titleCursor = (titleCursor + SLOT_COUNT - 1) % SLOT_COUNT
+                clearTitlePendingAction()
+            }
+            input.isKeyJustPressed(Input.Keys.DOWN) || input.isKeyJustPressed(Input.Keys.S) -> {
+                titleCursor = (titleCursor + 1) % SLOT_COUNT
+                clearTitlePendingAction()
+            }
+            input.isKeyJustPressed(Input.Keys.ENTER) || input.isKeyJustPressed(Input.Keys.E) ||
+                input.isKeyJustPressed(Input.Keys.SPACE) -> selectSlot(titleCursor + 1)
+            input.isKeyJustPressed(Input.Keys.D) || input.isKeyJustPressed(Input.Keys.FORWARD_DEL) ->
+                deleteOrAsk(data, slots, titleCursor)
+            input.isKeyJustPressed(Input.Keys.R) -> rebirthOrAsk(data, slots, titleCursor)
+            input.isKeyJustPressed(Input.Keys.X) && slots[titleCursor].used ||
+                input.isKeyJustPressed(Input.Keys.I) && !slots[titleCursor].used ->
+                bundleAction(data, slots, titleCursor)
+            else -> return false
+        }
+        return true
+    }
+
+    /** Clears confirmation state and the transient notice after moving the title cursor. */
+    private fun clearTitlePendingAction() {
+        titlePendingDelete = -1
+        titleNotice = ""
+    }
+
+    /** Resolves a title-screen tap in the same priority order as the visible action buttons. */
+    private fun handleTitleTouchAction(input: Input, data: Assets, slots: List<SlotSummary>) {
+        val cross = titleCrossRects.indexOfFirst { titleTouchInside(input, it) }
+        val row = titleRowRects.indexOfFirst { titleTouchInside(input, it) }
+        val bundle = titleBundleRects.indexOfFirst { titleTouchInside(input, it) }
+        val rebirth = titleRebirthRects.indexOfFirst { titleTouchInside(input, it) }
+        when {
+            rebirth >= 0 -> {
                 titleCursor = rebirth
                 rebirthOrAsk(data, slots, rebirth)
-            } else if (bundle >= 0) {
+            }
+            bundle >= 0 -> {
                 titleCursor = bundle
                 bundleAction(data, slots, bundle)
-            } else if (cross >= 0) {
+            }
+            cross >= 0 -> {
                 titleCursor = cross
                 deleteOrAsk(data, slots, cross)
-            } else if (row >= 0) {
-                selectSlot(row + 1)
             }
+            row >= 0 -> selectSlot(row + 1)
         }
+    }
+
+    /** Whether the current touch lies within a four-value title-screen hit box. */
+    private fun titleTouchInside(input: Input, rect: FloatArray): Boolean {
+        if (rect.size != 4) return false
+        val x = input.x.toFloat()
+        val y = input.y.toFloat()
+        return x >= rect[0] && x <= rect[0] + rect[2] && y >= rect[1] && y <= rect[1] + rect[3]
     }
 
     private fun protagonistFile(slot: Int) = Gdx.files.local("saves/slot$slot/protagonist.txt")
