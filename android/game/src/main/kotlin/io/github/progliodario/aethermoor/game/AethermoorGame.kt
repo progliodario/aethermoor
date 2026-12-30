@@ -3531,7 +3531,6 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         }
     }
 
-
     /** The journal and language buttons, and the journal panel (the quests in progress, then the finished ones). */
     private fun drawJournal(world: WorldSim, data: Assets) {
         val density = Gdx.graphics.density
