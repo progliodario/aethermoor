@@ -42,6 +42,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Changed
 
+- **Simpler Android storm strikes**: separate nearest-target selection from lightning damage/death resolution, preserving enemy iteration tie-breaking, damage values, event order and kill rewards; remove one obsolete Detekt baseline entry.
+
 - **Smaller Android incoming-hit resolution**: isolate parries/ripostes, respawn and elemental status application while preserving random draws, death-save timing, event order and status effects; remove one obsolete Detekt baseline entry.
 
 - **Clearer Android stat recomputation**: separate ordered talent multipliers and equipment flat bonuses from the derived-stat pipeline. Preserve talent data order, accessory/weapon/armor bonus order and final game-rule application; remove one obsolete Detekt baseline entry.

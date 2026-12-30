@@ -1973,27 +1973,37 @@ class WorldSim(
         val pct = time?.lightningPct ?: combat.lightningPct
         val range = time?.lightningRangeX100 ?: combat.lightningRangeX100
         if (period <= 0 || worldTicks % period != 0L || rainPmNow < 900 || windPm < 900) return
+        val target = lightningTarget(range) ?: return
+        strikeWithLightning(target, pct)
+    }
+
+    /** Chooses the nearest chasing or attacking creature in the lightning radius, keeping list-order ties. */
+    private fun lightningTarget(rangeX100: Int): Enemy? {
         var best: Enemy? = null
-        var bestD = 0f
+        var bestDistance = 0f
         for (enemy in enemies) {
             if (enemy.state != EnemyState.CHASE && enemy.state != EnemyState.ATTACK) continue
-            val d = distance(enemy.position.x, enemy.position.y, player.position.x, player.position.y)
-            if (d <= range / 100f && (best == null || d < bestD)) {
+            val currentDistance = distance(enemy.position.x, enemy.position.y, player.position.x, player.position.y)
+            if (currentDistance <= rangeX100 / 100f && (best == null || currentDistance < bestDistance)) {
                 best = enemy
-                bestD = d
+                bestDistance = currentDistance
             }
         }
-        val hit = best ?: return
-        val amount = maxOf(1L, hit.def.hp * pct / 100)
-        hit.hp -= amount
-        hit.hitFlash = HIT_FLASH_TICKS
+        return best
+    }
+
+    /** Applies a lightning hit and resolves its death through the ordinary kill path. */
+    private fun strikeWithLightning(target: Enemy, damagePct: Int) {
+        val amount = maxOf(1L, target.def.hp * damagePct / 100)
+        target.hp -= amount
+        target.hitFlash = HIT_FLASH_TICKS
         lightningTick = worldTicks
-        events.add(DamageEvent(hit.position, amount, false, false))
-        cues.add(SimCue("lightning", "", hit.position))
-        if (hit.hp <= 0) {
-            hit.hp = 0
-            hit.state = EnemyState.DEAD
-            onKill(hit)
+        events.add(DamageEvent(target.position, amount, false, false))
+        cues.add(SimCue("lightning", "", target.position))
+        if (target.hp <= 0) {
+            target.hp = 0
+            target.state = EnemyState.DEAD
+            onKill(target)
         }
     }
 
