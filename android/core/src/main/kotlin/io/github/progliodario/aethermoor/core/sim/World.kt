@@ -1010,7 +1010,7 @@ class WorldSim(
                 armorMdef = combat.items[equippedArmor]?.armor?.mdef ?: 0L,
             ),
         ).let { it.copy(maxHp = it.maxHp * (100 + combat.echoPct) / 100) } // the echoes of past games (spec 11)
-        derived = ruledDerived(addFlatTalentBonuses(applyTalentBonuses(base)), rules)
+        derived = ruledDerived(addFlatEquipmentBonuses(applyTalentBonuses(base)), rules)
     }
 
     /** Applies talents in data order, before the flat bonuses of worn items (spec 11). */
@@ -1035,7 +1035,7 @@ class WorldSim(
     }
 
     /** Applies the flat bonuses of the accessory, weapon and armor in their established order (spec 06). */
-    private fun addFlatTalentBonuses(initial: DerivedStats): DerivedStats {
+    private fun addFlatEquipmentBonuses(initial: DerivedStats): DerivedStats {
         var result = initial
         for (bonus in flatBonuses()) {
             result = result.copy(
