@@ -26,7 +26,6 @@
     
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$fun tick(rawXIn: Float, rawYIn: Float, attackIn: Boolean = false, dodgeIn: Boolean = false, strikeIn: Boolean = false, parryIn: Boolean = false)</ID>
     
-    <ID>CyclomaticComplexMethod:World.kt$WorldSim$fun useItem(itemId: String): Boolean</ID>
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun behaveEnemy(enemy: Enemy)</ID>
     
     
