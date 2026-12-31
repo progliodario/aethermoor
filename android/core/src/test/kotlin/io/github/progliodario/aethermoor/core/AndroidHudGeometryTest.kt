@@ -1,0 +1,95 @@
+package io.github.progliodario.aethermoor.core
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class AndroidHudGeometryTest {
+    @Test
+    fun portraitHudUsesSeparateHeaderColumnsAndMovesNavigationBelowThem() {
+        val hud = AndroidHudMetrics.forViewport(393f, 852f)
+        assertTrue(hud.portrait)
+        assertTrue(hud.healthBarWidthDp <= 152f)
+        assertTrue(hud.clockXdp >= hud.healthBarWidthDp + 18f)
+        assertTrue(hud.clockXdp + hud.clockWidthDp <= 393f)
+        assertTrue(hud.rowTopDp >= 100f)
+        assertTrue(hud.minimapTopDp == hud.rowTopDp + 72f)
+        assertTrue(hud.trackerXdp >= 92f)
+        assertTrue(hud.trackerXdp + hud.trackerWidthDp <= 393f)
+    }
+
+    @Test
+    fun landscapeKeepsTheWideHeaderAndMovesMinimapBelowNavigation() {
+        val hud = AndroidHudMetrics.forViewport(852f, 393f)
+        assertFalse(hud.portrait)
+        assertEquals(220f, hud.healthBarWidthDp)
+        assertEquals(70f, hud.rowTopDp)
+        assertEquals(142f, hud.minimapTopDp)
+        assertTrue(hud.showMinimap)
+    }
+
+    @Test
+    fun shortLandscapeHidesTheMinimapRatherThanCoveringCombatControls() {
+        val hud = AndroidHudMetrics.forViewport(760f, 300f)
+        assertFalse(hud.portrait)
+        assertFalse(hud.showMinimap)
+    }
+
+    @Test
+    fun tutorialCardFitsPortraitWithoutTouchActionOverlap() {
+        val actions = listOf(
+            HudRectDp(209f, 764f, 64f, 64f),
+            HudRectDp(285f, 744f, 84f, 84f),
+            HudRectDp(276f, 660f, 72f, 72f),
+            HudRectDp(276f, 524f, 64f, 64f),
+        )
+        val card = AndroidHudMetrics.tutorialCard(393f, 852f, { 48f }, actions)
+        assertNotNull(card)
+        assertEquals(180f, card!!.width)
+        assertTrue(card.y > 700f)
+        assertTrue(card.bottom <= 822f)
+        assertTrue(actions.none { card.intersects(it, 6f) })
+    }
+
+    @Test
+    fun tutorialCardFitsLandscapeAndStaysInsideTheFooterSafeArea() {
+        val actions = listOf(HudRectDp(744f, 285f, 84f, 84f), HudRectDp(668f, 305f, 64f, 64f))
+        val card = AndroidHudMetrics.tutorialCard(852f, 393f, { 48f }, actions)
+        assertNotNull(card)
+        assertEquals(360f, card!!.width)
+        assertTrue(card.bottom <= 363f)
+        assertTrue(actions.none { card.intersects(it, 6f) })
+    }
+
+    @Test
+    fun tutorialCardYieldsWhenAnEditedControlLeavesNoSafeSpace() {
+        val actions = listOf(HudRectDp(12f, 700f, 180f, 120f))
+        val card = AndroidHudMetrics.tutorialCard(393f, 852f, { 48f }, actions)
+        assertNull(card)
+    }
+
+    @Test
+    fun renderBoundsIncludeTallSpritesButExcludeDistantEntities() {
+        val portrait = WorldRenderBounds.aroundCamera(20f, 40f, 6f, 14f)
+        assertTrue(portrait.contains(18.5f, 35f))
+        assertTrue(portrait.contains(26f, 58f))
+        assertFalse(portrait.contains(40f, 50f))
+        val landscape = WorldRenderBounds.aroundCamera(20f, 40f, 18f, 7f)
+        assertTrue(landscape.contains(39f, 48f))
+        assertFalse(landscape.contains(50f, 48f))
+    }
+
+    @Test
+    fun mapLabelsProgressFromSettlementsToPointsOfInterest() {
+        assertTrue(shouldLabelMapMarker("town", 0))
+        assertTrue(shouldLabelMapMarker("village", 0))
+        assertFalse(shouldLabelMapMarker("hamlet", 2))
+        assertTrue(shouldLabelMapMarker("hamlet", 3))
+        assertFalse(shouldLabelMapMarker("dungeon", 3))
+        assertTrue(shouldLabelMapMarker("dungeon", 4))
+        assertFalse(shouldLabelMapMarker("lair", 2))
+    }
+}
