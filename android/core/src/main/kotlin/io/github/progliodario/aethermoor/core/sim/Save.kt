@@ -414,7 +414,7 @@ private fun parseStoryState(element: JsonElement): StoryState {
     val story = element.jsonObject
     val dialogue = story.getValue("dialogue")
     val active = dialogue !is JsonNull
-    val dialogueObject = dialogue as? JsonObject
+    val dialogueObject = if (dialogue is JsonNull) null else dialogue.jsonObject
     return StoryState(
         flags = story.getValue("flags").jsonObject.mapValues { it.value.jsonPrimitive.boolean },
         gold = story.getValue("gold").jsonPrimitive.long,
@@ -439,14 +439,13 @@ private fun parseStoryState(element: JsonElement): StoryState {
 
 private fun parseEnemy(element: JsonElement): SaveEnemy {
     val enemy = element.jsonObject
-    val spawner = enemy["spawner"]?.jsonArray?.let { Pair(it[0].jsonPrimitive.int, it[1].jsonPrimitive.int) }
     return SaveEnemy(
         enemy.getValue("x").f(),
         enemy.getValue("y").f(),
         enemy.getValue("hp").jsonPrimitive.long,
         parseEnemyState(enemy.getValue("state").jsonPrimitive.content),
         enemy.getValue("state_tick").jsonPrimitive.int,
-        spawner,
+        enemy["spawner"]?.jsonArray?.let { Pair(it[0].jsonPrimitive.int, it[1].jsonPrimitive.int) },
     )
 }
 

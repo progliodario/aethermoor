@@ -127,6 +127,15 @@ class CombatTest {
     }
 
     @Test
+    fun aSaveWithMalformedDialogueIsRejected() {
+        val sim = WorldSim(map, tileset, 0f, setup)
+        val valid = saveToJson(sim.capture(), SaveMeta("test", 1, "base:protagonist/ren", setup.seed))
+        val malformed = valid.replace("\"dialogue\":null", "\"dialogue\":true")
+        assertTrue(malformed != valid)
+        assertTrue(saveFromJson(malformed).isFailure)
+    }
+
+    @Test
     fun aSaveForADifferentWorldIsRefusedWithoutChangingAnything() {
         val sim = WorldSim(map, tileset, 0f, setup)
         val extra = "{\"x\":1,\"y\":1,\"hp\":1,\"state\":\"idle\",\"state_tick\":0},"
