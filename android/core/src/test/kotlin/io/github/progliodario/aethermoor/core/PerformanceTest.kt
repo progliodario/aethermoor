@@ -10,6 +10,7 @@ import io.github.progliodario.aethermoor.core.sim.parseTileset
 import io.github.progliodario.aethermoor.core.vector.QUALITY_LEVELS
 import io.github.progliodario.aethermoor.core.vector.TextureCacheKey
 import io.github.progliodario.aethermoor.core.vector.parseRecipe
+import io.github.progliodario.aethermoor.core.vector.rasterize
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -36,6 +37,27 @@ class PerformanceTest {
         assertTrue(indexedPackMs < scanPackMs, "indexed pack load $indexedPackMs ms is not faster than scan $scanPackMs ms")
         val (structuredKeyMs, legacyKeyMs) = measureTextureCacheKeys()
         val pack = loadBasePack(repoRoot)
+        val rasterRecipes = listOf(
+            "base:art/tile/sand",
+            "base:art/tile/road",
+            "base:art/tile/grass_b",
+            "base:art/tile/grass_d",
+            "base:art/tile/grass_f",
+            "base:art/tile/water",
+        )
+        val rasterLine = rasterRecipes.joinToString(prefix = "vector raster bucket 128: ") { id ->
+            val recipe = parseRecipe(requireNotNull(pack.readDocument(id))).getOrThrow()
+            val started = System.nanoTime()
+            val bitmap = rasterize(recipe, 4f)
+            val elapsedMs = (System.nanoTime() - started) / 1e6
+            val expectedWidth = max(1, ceil(recipe.width * 4f).toInt())
+            val expectedHeight = max(1, ceil(recipe.height * 4f).toInt())
+            assertEquals(expectedWidth, bitmap.width, "$id width")
+            assertEquals(expectedHeight, bitmap.height, "$id height")
+            assertEquals(expectedWidth * expectedHeight * 4, bitmap.rgba.size, "$id RGBA bytes")
+            "$id %.3f ms".format(elapsedMs)
+        }
+        println(rasterLine)
         val params = loadWorldParams(pack, "base:world/overworld").getOrThrow()
         val tileset = parseTileset(requireNotNull(pack.readDocument("base:tileset/overworld"))).getOrThrow()
 
@@ -73,7 +95,7 @@ class PerformanceTest {
         )
         println(line)
         File("build").mkdirs()
-        File("build/performance.txt").writeText(line + "\n")
+        File("build/performance.txt").writeText(line + "\n" + rasterLine + "\n")
         assertTrue(chunkMs < CHUNK_BUDGET_MS, "a chunk takes $chunkMs ms, the budget is $CHUNK_BUDGET_MS")
         assertTrue(tickMs < TICK_BUDGET_MS, "a tick takes $tickMs ms, the budget is $TICK_BUDGET_MS")
     }

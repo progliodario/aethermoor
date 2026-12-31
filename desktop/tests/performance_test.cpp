@@ -22,6 +22,7 @@
 #include "sim/world.hpp"
 #include "sim/world_map.hpp"
 #include "vector/quality.hpp"
+#include "vector/raster.hpp"
 #include "vector/recipe.hpp"
 
 // The budgets of the simulation (docs/design/performance.md; item C4.2 of the operating program). The budgets are wide:
@@ -125,6 +126,30 @@ TEST_CASE("performance: the world and the ticks stay within their budgets", "[pe
     REQUIRE(errors.empty());
     REQUIRE(pack.has_value());
     std::string error;
+    const std::vector<std::string> raster_ids{
+        "base:art/tile/sand", "base:art/tile/road", "base:art/tile/grass_b",
+        "base:art/tile/grass_d", "base:art/tile/grass_f", "base:art/tile/water",
+    };
+    std::string raster_line = "vector raster bucket 128:";
+    for (const std::string& id : raster_ids) {
+        const auto text = pack->read_document(id);
+        REQUIRE(text.has_value());
+        const auto recipe = aether::parse_recipe(*text, error);
+        INFO(error);
+        REQUIRE(recipe.has_value());
+        const auto raster_start = Clock::now();
+        const aether::Bitmap bitmap = aether::rasterize(*recipe, 4.0F);
+        const double raster_ms = std::chrono::duration<double, std::milli>(Clock::now() - raster_start).count();
+        const int expected_width = std::max(1, static_cast<int>(std::ceil(recipe->width * 4.0F)));
+        const int expected_height = std::max(1, static_cast<int>(std::ceil(recipe->height * 4.0F)));
+        REQUIRE(bitmap.width == expected_width);
+        REQUIRE(bitmap.height == expected_height);
+        REQUIRE(bitmap.rgba.size() == static_cast<std::size_t>(expected_width) * static_cast<std::size_t>(expected_height) * 4U);
+        char entry[96];
+        std::snprintf(entry, sizeof(entry), " %s %.3f ms;", id.c_str(), raster_ms);
+        raster_line += entry;
+    }
+    INFO(raster_line);
     auto params = aether::load_world_params(*pack, "base:world/overworld", error);
     INFO(error);
     REQUIRE(params.has_value());
@@ -173,8 +198,9 @@ TEST_CASE("performance: the world and the ticks stay within their budgets", "[pe
                   indexed_pack_ms, scan_pack_ms, kPackLoadSamples, structured_key_median, legacy_key_median,
                   kCacheKeyLookups, kCacheKeySamples, combat_setup_ms, chunk_ms, kWindows * kChunksPerWindow, tick_ms, kTicks);
     std::ofstream out("performance.txt");
-    out << line << "\n";
+    out << line << "\n" << raster_line << "\n";
     INFO(line);
+    INFO(raster_line);
     REQUIRE(chunk_ms < kChunkBudgetMs);
     REQUIRE(tick_ms < kTickBudgetMs);
 }
