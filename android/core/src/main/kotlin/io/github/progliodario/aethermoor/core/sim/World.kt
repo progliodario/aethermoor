@@ -1290,6 +1290,69 @@ class WorldSim(
         return true
     }
 
+    private data class ItemUseEffects(
+        val heal: Long,
+        val mana: Long,
+        val fortify: ItemEffect?,
+        val ward: ItemEffect?,
+        val regen: ItemEffect?,
+        val haste: ItemEffect?,
+        val cleanse: Boolean,
+    )
+
+    private fun itemUseEffects(item: ItemDef): ItemUseEffects {
+        val heal = item.effects.filter { it.effect == "heal" }.sumOf { it.amount } * combat.gift.healPct / 100
+        val mana = item.effects.filter { it.effect == "restore_mp" }.sumOf { it.amount }
+        val afflicted = player.burn > 0 || player.chill > 0 || player.stun > 0 || player.weaken > 0
+        return ItemUseEffects(
+            heal = heal,
+            mana = mana,
+            fortify = item.effects.lastOrNull { it.effect == "fortify" },
+            ward = item.effects.lastOrNull { it.effect == "ward" },
+            regen = item.effects.lastOrNull { it.effect == "regen" },
+            haste = item.effects.lastOrNull { it.effect == "haste" },
+            cleanse = afflicted && item.effects.any { it.effect == "cleanse" },
+        )
+    }
+
+    private fun canApplyItemEffects(effects: ItemUseEffects, fullMp: Long): Boolean =
+        (effects.heal > 0L && player.hp < derived.maxHp) ||
+            (effects.mana > 0L && player.mpU < fullMp) ||
+            effects.fortify != null || effects.ward != null || effects.regen != null || effects.haste != null || effects.cleanse
+
+    private fun applyItemBuffs(effects: ItemUseEffects) {
+        effects.fortify?.let {
+            player.fortifyPct = it.amount
+            player.fortify = it.ticks
+        }
+        effects.ward?.let {
+            player.wardPct = it.amount
+            player.ward = it.ticks
+        }
+        effects.regen?.let {
+            player.regenAmount = it.amount
+            player.regen = it.ticks
+        }
+        effects.haste?.let {
+            player.hastePct = it.amount
+            player.haste = it.ticks
+        }
+    }
+
+    private fun cleanseItemStatuses() {
+        player.burn = 0
+        player.burnClock = 0
+        player.chill = 0
+        player.stun = 0
+        player.weaken = 0
+    }
+
+    private fun consumeItemAfterUse(itemId: String, keep: Boolean) {
+        if (keep) return
+        val left = (inventory[itemId] ?: 0L) - 1L
+        if (left == 0L) inventory.remove(itemId) else inventory[itemId] = left
+    }
+
     /** Uses one item of the inventory (spec 06). Returns false, changing nothing, when it is refused. */
     fun useItem(itemId: String): Boolean {
         if (story.dialogueActive) return false
@@ -1298,50 +1361,19 @@ class WorldSim(
         item.rune?.let { return engrave(itemId, it) }
         item.temperStation?.let { return temper(itemId, it) }
         if (item.furniture != null) return placeFurniture(itemId)
-        val heal = item.effects.filter { it.effect == "heal" }.sumOf { it.amount } * combat.gift.healPct / 100
-        val mana = item.effects.filter { it.effect == "restore_mp" }.sumOf { it.amount }
-        val fortify = item.effects.lastOrNull { it.effect == "fortify" } // spec 06, "Fortify": attack up for a while
-        val ward = item.effects.lastOrNull { it.effect == "ward" } // spec 06, "Ward": defense up for a while
-        val regen = item.effects.lastOrNull { it.effect == "regen" } // spec 06, "Regen": health back over time
-        val haste = item.effects.lastOrNull { it.effect == "haste" } // spec 06, "Haste": faster on foot for a while
-        val afflicted = player.burn > 0 || player.chill > 0 || player.stun > 0 || player.weaken > 0
-        val cleanse = afflicted && item.effects.any { it.effect == "cleanse" } // spec 06, "Cleanse": the statuses go
+        val effects = itemUseEffects(item)
         val fullMp = derived.maxMp * 6000L
-        if (!((heal > 0L && player.hp < derived.maxHp) || (mana > 0L && player.mpU < fullMp) || fortify != null || ward != null || regen != null || haste != null || cleanse)) return false
-        if (fortify != null) {
-            player.fortifyPct = fortify.amount
-            player.fortify = fortify.ticks
-        }
-        if (ward != null) {
-            player.wardPct = ward.amount
-            player.ward = ward.ticks
-        }
-        if (regen != null) {
-            player.regenAmount = regen.amount
-            player.regen = regen.ticks
-        }
-        if (haste != null) {
-            player.hastePct = haste.amount
-            player.haste = haste.ticks
-        }
+        if (!canApplyItemEffects(effects, fullMp)) return false
+        applyItemBuffs(effects)
         // The pocket of Yuki (spec 18): a roll from the seed and the number of items used so far.
         val used = counters["used"] ?: 0
         counters["used"] = used + 1
         val keep = combat.gift.pocketKeepPm > 0 && (mix64(hash64(fnv1a64("pocket") xor combat.seed, used.toLong())) % 1000uL).toInt() < combat.gift.pocketKeepPm
         if (keep) count("pocket_kept")
-        if (cleanse) {
-            player.burn = 0
-            player.burnClock = 0
-            player.chill = 0
-            player.stun = 0
-            player.weaken = 0
-        }
-        if (heal > 0L) player.hp = minOf(derived.maxHp, player.hp + heal)
-        if (mana > 0L) player.mpU = minOf(fullMp, player.mpU + mana * 6000L)
-        if (!keep) {
-            val left = (inventory[itemId] ?: 0L) - 1L
-            if (left == 0L) inventory.remove(itemId) else inventory[itemId] = left
-        }
+        if (effects.cleanse) cleanseItemStatuses()
+        if (effects.heal > 0L) player.hp = minOf(derived.maxHp, player.hp + effects.heal)
+        if (effects.mana > 0L) player.mpU = minOf(fullMp, player.mpU + effects.mana * 6000L)
+        consumeItemAfterUse(itemId, keep)
         return true
     }
 
