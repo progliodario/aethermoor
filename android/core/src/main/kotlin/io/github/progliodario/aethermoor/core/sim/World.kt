@@ -1,4 +1,4 @@
-package io.github.progliodario.aethermo        updateWorldContext()
+package io.github.progliodario.aethermoor.core.sim
 private const val FRIEND_SPEED_MIN_X100 = 320
 private const val FRIEND_RANGE = 2f
 private const val FRIEND_COOLDOWN = 50
