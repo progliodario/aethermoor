@@ -88,10 +88,14 @@ direct comparison without treating software-rendered emulator frame times as pho
 | | Android core on the JVM (`ubuntu-24.04`, JDK 17) | 0.703 ms | 0.126 ms |
 | 29 December 2026, PR #298 (`ci-desktop` / `ci-android`) | desktop, Windows MSVC (`windows-2022`) | 0.633 ms | 0.023 ms |
 | | desktop, Linux GCC (`ubuntu-24.04`) | 0.414 ms | 0.014 ms |
+| 31 December 2026, commit `1afe78a` (`ci-desktop`) | desktop, Windows MSVC (`windows-2022`) | 0.670 ms | 0.024 ms |
+| | desktop, Linux GCC (`ubuntu-24.04`) | 0.410 ms | 0.014 ms |
 | | Android core on the JVM (`ubuntu-24.04`, JDK 17) | 0.725 ms | 0.125 ms |
 
 A chunk is generated in under a millisecond and a tick takes a hundredth of a millisecond on the desktop and a tenth on the JVM: the
 simulation is far from the frame budget. What a phone spends goes to drawing, which only the phone can say.
+
+The 31 December run (`ci-desktop`, commit `1afe78a`) reported combat setup at 60.972 ms (Windows) and 22.219 ms (Linux). Indexed/scan pack loading was 14.924/280.144 ms (Windows) and 9.342/107.537 ms (Linux). Structured/string cache-key lookup medians were 10.176/18.555 ms (Windows) and 5.456/9.070 ms (Linux). These are host/CI measurements, not frame-rate claims for a physical Android device.
 
 The 29 December run is the baseline after the shared Android/desktop loading and frame-pipeline changes in PR #298. The same CI
 jobs reported combat setup at 57.221 ms (Windows), 22.595 ms (Linux), and 31.749 ms (Android JVM). Indexed/scan pack loading was
