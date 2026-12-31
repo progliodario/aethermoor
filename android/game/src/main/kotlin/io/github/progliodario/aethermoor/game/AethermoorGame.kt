@@ -4669,11 +4669,12 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         input.overlayExcludedRect = null
         if (hintFrames <= 0 || hint.isEmpty() || panelOpen(world) || world.story.dialogueActive) return
         val density = Gdx.graphics.density
-        val w = min(Gdx.graphics.width - 32f * density, 420f * density)
-        val x = (Gdx.graphics.width - w) / 2f
+        val w = min(Gdx.graphics.width - 24f * density, 360f * density)
+        val x = 12f * density
         layout.setText(font, hint, Color.WHITE, w - 32f * density, com.badlogic.gdx.utils.Align.left, true)
         val h = layout.height + 24f * density
-        val y = (Gdx.graphics.height - h - 20f * density).coerceAtLeast(12f * density)
+        // The camera uses a bottom-left origin: keep the tutorial below the playfield, above the version footer.
+        val y = 44f * density
         input.overlayExcludedRect = floatArrayOf(x, y, w, h)
         shapes.projectionMatrix = camera.combined
         Gdx.gl.glEnable(GL20.GL_BLEND)

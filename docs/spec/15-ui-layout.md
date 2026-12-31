@@ -50,7 +50,7 @@ at the top and deep at the bottom (its colour plus 70, down to its colour less 5
 - **Top centre:** the bar of a guardian within ten tiles (spec 05, "Guardians"), and Analyze for a few seconds.
 - **Bottom:** the dialogue, as wide as the screen less 24 points on each side, as high as its lines. Desktop keeps the tutorial hint
   in a centered panel at most 760 points wide, 70 points above the bottom; the hint is hidden and its eight-second timer paused while
-  a dialogue, modal panel or transient notice is active. Android centers its narrower tutorial card (at most 420 points wide) in a
+Android anchors its narrower tutorial card (at most 360 points wide) in the lower-left lane, 44 points above the bottom edge; this keeps it below the protagonist play area and left of the right-hand action controls. It excludes touches inside the card and keeps the top-right quest tracker visible.
   reserved lane 20 points above the bottom edge, away from the protagonist and visible action buttons; the card's rectangle is excluded
   from both floating-stick activation and attack touches. It is hidden while a dialogue or modal panel is open, and its visible-time
   counter pauses. Android touch controls occupy the lower edge (spec 16, "Touch").
