@@ -1,51 +1,4 @@
-package io.github.progliodario.aethermoor.core.sim
-
-import io.github.progliodario.aethermoor.core.DamageInput
-import io.github.progliodario.aethermoor.core.DerivedStats
-import io.github.progliodario.aethermoor.core.Equipment
-import io.github.progliodario.aethermoor.core.Offer
-import io.github.progliodario.aethermoor.core.Pcg32
-import io.github.progliodario.aethermoor.core.Settlement
-import io.github.progliodario.aethermoor.core.TimeSample
-import io.github.progliodario.aethermoor.core.damage
-import io.github.progliodario.aethermoor.core.deriveStream
-import io.github.progliodario.aethermoor.core.derivedStats
-import io.github.progliodario.aethermoor.core.explore
-import io.github.progliodario.aethermoor.core.fnv1a64
-import io.github.progliodario.aethermoor.core.hash64
-import io.github.progliodario.aethermoor.core.mix64
-import io.github.progliodario.aethermoor.core.offersFor
-import io.github.progliodario.aethermoor.core.personPlacement
-import io.github.progliodario.aethermoor.core.rankIndex
-import io.github.progliodario.aethermoor.core.regionAt
-import io.github.progliodario.aethermoor.core.resolveOffer
-import io.github.progliodario.aethermoor.core.sampleTime
-import io.github.progliodario.aethermoor.core.seasonIndexOf
-import io.github.progliodario.aethermoor.core.settlementContaining
-import io.github.progliodario.aethermoor.core.spawnerEnemyAt
-import io.github.progliodario.aethermoor.core.xpGain
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.floor
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.sqrt
-
-// The world: map, player, enemies, combat and camera. Spec: docs/spec/02, 03 and 05.
-// Keep this file in step with desktop/src/sim/world.cpp: same operations, same order, same random draws.
-
-private const val PLAYER_HIT_IFRAMES = 45
-
-// The parry (spec 05, "Parry"): the window, the wait before the next one, what it does to the attacker, the safety it gives.
-private const val PARRY_TICKS = 14
-
-// The companion (spec 10): it never comes farther than this from the player, and its body is this big.
-private const val COMPANION_LEASH = 8f
-private const val COMPANION_RADIUS = 0.25f
-
-// The tamed friend (spec 10, "The tamed friend"): how near it keeps, its least speed, how far it hits and how often.
-private const val FRIEND_FOLLOW = 1.6f
+package io.github.progliodario.aethermo        updateWorldContext()
 private const val FRIEND_SPEED_MIN_X100 = 320
 private const val FRIEND_RANGE = 2f
 private const val FRIEND_COOLDOWN = 50
@@ -1766,6 +1719,39 @@ class WorldSim(
 
     /** Whether the protagonist has a power strike. */
     val hasStrike: Boolean get() = combat.strike.enabled
+
+    private fun updateWorldContext() {
+        story.moveTravellers(dayNow(), tickOfDay(), dayTicksNow()) // the travellers are where their route puts them now (spec 07)
+        story.refreshQuests() // and what the bag holds now counts for the quests that collect (spec 07, "Quests")
+        syncWindow()
+        // the rain hides the player (spec 08): creatures notice from a shorter distance
+        val store = chunks
+        if (store != null) {
+            val sample = sampleTime(store.seed, store.params.time, worldTicks)
+            rainAggroPm = 1000 - sample.rainPm * store.params.time.rainAggroCutPm / 1000
+            rainPmNow = sample.rainPm
+            rainSlowPm = 1000 - sample.rainPm * store.params.time.rainSlowPm / 1000
+            nightAggroPm = 1000 - (1000 - sample.lightPm) * store.params.time.nightAggroCutPm / 1000 // the night hides the player too
+            windPm = sample.windPm // the wind at the back of the player (spec 08, "Wind")
+            windBoost = sample.windPm * store.params.time.windHastePm / 1000
+            fogAggroPm = 1000 - sample.fogPm * store.params.time.fogAggroCutPm / 1000 // the fog hides the player (spec 08, "Fog")
+            val time = store.params.time // and the season (spec 08, "Seasons and the creatures")
+            val index = if (time.dayTicks > 0) seasonIndexOf(time, worldTicks / time.dayTicks + 1) else -1
+            seasonSlowPm = 1000 - (if (index >= 0) time.seasons[index].creatureSlowPm else 0)
+            seasonAggroPm = 1000 - (if (index >= 0) time.seasons[index].creatureAggroCutPm else 0)
+        } else {
+            rainAggroPm = 1000 - combat.rainPm * combat.rainAggroCutPm / 1000
+            rainPmNow = combat.rainPm
+            rainSlowPm = 1000 - combat.rainPm * combat.rainSlowPm / 1000
+            nightAggroPm = 1000 - (1000 - combat.lightPm) * combat.nightAggroCutPm / 1000
+            windPm = combat.windPm
+            windBoost = combat.windPm * combat.windHastePm / 1000
+            fogAggroPm = 1000 - combat.fogPm * combat.fogAggroCutPm / 1000
+            seasonSlowPm = 1000 - combat.seasonSlowPm
+            seasonAggroPm = 1000 - combat.seasonAggroCutPm
+        }
+        if (chunks != null && windowValid && timeOfDayPm() != routineTod) refreshPeople(windowX, windowY) // somebody goes home or comes out (spec 08)
+    }
 
     fun tick(rawXIn: Float, rawYIn: Float, attackIn: Boolean = false, dodgeIn: Boolean = false, strikeIn: Boolean = false, parryIn: Boolean = false) {
         worldTicks++
