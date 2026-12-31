@@ -50,8 +50,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   title/destination summary and a count of the other active quests. Full stage text and objective progress remain in the Journal;
   the desktop keeps its 410-point right column and separate bottom tutorial lane.
 - **Desktop tutorial hint lane** (specs 15 and 16): keep the hint at the bottom but hide it and pause its eight-second visible-time counter while a dialogue, modal panel or transient notice is active, so it cannot cover other UI.
-- **Android tutorial overlap** (spec 15): move the hint card from the upper HUD/character area to a centered lower lane, hide it
-  while a dialogue or modal panel is active, and pause its eight-second timer until the game is free again.
+- **Android tutorial overlap** (spec 15): move the hint card from the upper HUD/character area to a centered lower lane, exclude its
+  bounds from floating-stick and attack touches, keep the quest tracker visible in its separate top-right lane, hide the card while a
+  dialogue or modal panel is active, and pause its eight-second timer until the game is free again.
 
 - **Android HUD, Journal and world-map layout**: the top-right tracker now shows compact, fitted summaries and stops above touch controls; Journal options wrap across two rows; the map legend wraps inside its panel and the open map is drawn above the HUD. Fixed interpolation of the NPC speaker key in quest destinations.
 - **Mountain terrain edges**: assign the mountain ground a higher blending rank so the rocky mass fades over neighbouring lower-ranked terrain instead of ending in a hard rectangle; collision remains unchanged.

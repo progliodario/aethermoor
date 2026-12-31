@@ -18,6 +18,9 @@ class InputController {
     /** Screen rectangle (x, y, w, h in pixels, y down) whose touches never count as the attack button. */
     var attackExcludedRect: FloatArray? = null
 
+    /** A non-interactive overlay: touches there neither start movement nor count as attacks. */
+    var overlayExcludedRect: FloatArray? = null
+
     /** Screen rectangle of the dodge button (x, y, w, h in pixels, y down); a touch on it is a dodge, never an attack. */
     var dodgeRect: FloatArray? = null
 
@@ -75,7 +78,7 @@ class InputController {
 
     private fun touching(input: Input, rect: FloatArray?): Boolean = (0 until MAX_POINTERS).any { input.isTouched(it) && inRect(rect, input.getX(it), input.getY(it)) }
 
-    private fun inExcludedRect(x: Int, y: Int): Boolean = inRect(attackExcludedRect, x, y) || inRect(dodgeRect, x, y) || inRect(analyzeRect, x, y) || inRect(strikeRect, x, y) || inRect(parryRect, x, y)
+    private fun inExcludedRect(x: Int, y: Int): Boolean = inRect(overlayExcludedRect, x, y) || inRect(attackExcludedRect, x, y) || inRect(dodgeRect, x, y) || inRect(analyzeRect, x, y) || inRect(strikeRect, x, y) || inRect(parryRect, x, y)
 
     private fun inRect(r: FloatArray?, x: Int, y: Int): Boolean {
         if (r == null) return false
@@ -92,10 +95,12 @@ class InputController {
         }
         if (stickPointer < 0) {
             for (pointer in 0 until MAX_POINTERS) {
-                if (input.isTouched(pointer) && input.getX(pointer) < Gdx.graphics.width / 2) {
+                val x = input.getX(pointer)
+                val y = input.getY(pointer)
+                if (input.isTouched(pointer) && x < Gdx.graphics.width / 2 && !inRect(overlayExcludedRect, x, y)) {
                     stickPointer = pointer
-                    originX = input.getX(pointer).toFloat()
-                    originY = input.getY(pointer).toFloat()
+                    originX = x.toFloat()
+                    originY = y.toFloat()
                     break
                 }
             }
