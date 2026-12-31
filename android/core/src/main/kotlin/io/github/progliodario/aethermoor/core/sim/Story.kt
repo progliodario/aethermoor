@@ -265,24 +265,37 @@ private fun parseCondition(element: JsonElement): Condition {
     val o = element.jsonObject
     require(o.size == 1) { "a condition must be an object with exactly one key" }
     val (key, value) = o.entries.first()
-    return when (key) {
-        "flag" -> Condition.Flag(value.jsonPrimitive.content)
-        "not" -> Condition.Negation(parseCondition(value))
-        "all" -> Condition.AllOf(value.jsonArray.map { parseCondition(it) })
-        "any" -> Condition.AnyOf(value.jsonArray.map { parseCondition(it) })
-        "quest_active" -> Condition.QuestActive(value.jsonPrimitive.content)
-        "quest_done" -> Condition.QuestDone(value.jsonPrimitive.content)
-        "quest_stage" -> Condition.QuestStage(value.jsonObject.str("quest"), value.jsonObject.str("stage"))
-        "has_item" -> Condition.HasItem(value.jsonObject.str("item"), value.jsonObject.getValue("qty").jsonPrimitive.long)
-        "level_at_least" -> Condition.LevelAtLeast(value.jsonPrimitive.long)
-        "gold_at_least" -> Condition.GoldAtLeast(value.jsonPrimitive.long)
-        "season" -> Condition.Season(value.jsonPrimitive.content)
-        "tod_between" -> Condition.TodBetween(value.jsonArray[0].jsonPrimitive.int, value.jsonArray[1].jsonPrimitive.int)
-        "renown_at_least" -> Condition.RenownAtLeast(value.jsonPrimitive.long)
-        "day_mod" -> Condition.DayMod(value.jsonObject.getValue("every").jsonPrimitive.long, value.jsonObject.getValue("at").jsonPrimitive.long)
-        "faction_at_least" -> Condition.FactionAtLeast(value.jsonObject.str("faction"), value.jsonObject.getValue("count").jsonPrimitive.long)
-        else -> throw IllegalArgumentException("unknown condition $key")
-    }
+    return parseLogicalCondition(key, value)
+        ?: parseQuestCondition(key, value)
+        ?: parseWorldCondition(key, value)
+        ?: throw IllegalArgumentException("unknown condition $key")
+}
+
+private fun parseLogicalCondition(key: String, value: JsonElement): Condition? = when (key) {
+    "flag" -> Condition.Flag(value.jsonPrimitive.content)
+    "not" -> Condition.Negation(parseCondition(value))
+    "all" -> Condition.AllOf(value.jsonArray.map { parseCondition(it) })
+    "any" -> Condition.AnyOf(value.jsonArray.map { parseCondition(it) })
+    else -> null
+}
+
+private fun parseQuestCondition(key: String, value: JsonElement): Condition? = when (key) {
+    "quest_active" -> Condition.QuestActive(value.jsonPrimitive.content)
+    "quest_done" -> Condition.QuestDone(value.jsonPrimitive.content)
+    "quest_stage" -> Condition.QuestStage(value.jsonObject.str("quest"), value.jsonObject.str("stage"))
+    "has_item" -> Condition.HasItem(value.jsonObject.str("item"), value.jsonObject.getValue("qty").jsonPrimitive.long)
+    else -> null
+}
+
+private fun parseWorldCondition(key: String, value: JsonElement): Condition? = when (key) {
+    "level_at_least" -> Condition.LevelAtLeast(value.jsonPrimitive.long)
+    "gold_at_least" -> Condition.GoldAtLeast(value.jsonPrimitive.long)
+    "season" -> Condition.Season(value.jsonPrimitive.content)
+    "tod_between" -> Condition.TodBetween(value.jsonArray[0].jsonPrimitive.int, value.jsonArray[1].jsonPrimitive.int)
+    "renown_at_least" -> Condition.RenownAtLeast(value.jsonPrimitive.long)
+    "day_mod" -> Condition.DayMod(value.jsonObject.getValue("every").jsonPrimitive.long, value.jsonObject.getValue("at").jsonPrimitive.long)
+    "faction_at_least" -> Condition.FactionAtLeast(value.jsonObject.str("faction"), value.jsonObject.getValue("count").jsonPrimitive.long)
+    else -> null
 }
 
 private fun parseEffect(element: JsonElement): Effect {
