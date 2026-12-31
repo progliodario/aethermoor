@@ -1755,36 +1755,7 @@ class WorldSim(
 
     fun tick(rawXIn: Float, rawYIn: Float, attackIn: Boolean = false, dodgeIn: Boolean = false, strikeIn: Boolean = false, parryIn: Boolean = false) {
         worldTicks++
-        story.moveTravellers(dayNow(), tickOfDay(), dayTicksNow()) // the travellers are where their route puts them now (spec 07)
-        story.refreshQuests() // and what the bag holds now counts for the quests that collect (spec 07, "Quests")
-        syncWindow()
-        // the rain hides the player (spec 08): creatures notice from a shorter distance
-        val store = chunks
-        if (store != null) {
-            val sample = sampleTime(store.seed, store.params.time, worldTicks)
-            rainAggroPm = 1000 - sample.rainPm * store.params.time.rainAggroCutPm / 1000
-            rainPmNow = sample.rainPm
-            rainSlowPm = 1000 - sample.rainPm * store.params.time.rainSlowPm / 1000
-            nightAggroPm = 1000 - (1000 - sample.lightPm) * store.params.time.nightAggroCutPm / 1000 // the night hides the player too
-            windPm = sample.windPm // the wind at the back of the player (spec 08, "Wind")
-            windBoost = sample.windPm * store.params.time.windHastePm / 1000
-            fogAggroPm = 1000 - sample.fogPm * store.params.time.fogAggroCutPm / 1000 // the fog hides the player (spec 08, "Fog")
-            val time = store.params.time // and the season (spec 08, "Seasons and the creatures")
-            val index = if (time.dayTicks > 0) seasonIndexOf(time, worldTicks / time.dayTicks + 1) else -1
-            seasonSlowPm = 1000 - (if (index >= 0) time.seasons[index].creatureSlowPm else 0)
-            seasonAggroPm = 1000 - (if (index >= 0) time.seasons[index].creatureAggroCutPm else 0)
-        } else {
-            rainAggroPm = 1000 - combat.rainPm * combat.rainAggroCutPm / 1000
-            rainPmNow = combat.rainPm
-            rainSlowPm = 1000 - combat.rainPm * combat.rainSlowPm / 1000
-            nightAggroPm = 1000 - (1000 - combat.lightPm) * combat.nightAggroCutPm / 1000
-            windPm = combat.windPm
-            windBoost = combat.windPm * combat.windHastePm / 1000
-            fogAggroPm = 1000 - combat.fogPm * combat.fogAggroCutPm / 1000
-            seasonSlowPm = 1000 - combat.seasonSlowPm
-            seasonAggroPm = 1000 - combat.seasonAggroCutPm
-        }
-        if (chunks != null && windowValid && timeOfDayPm() != routineTod) refreshPeople(windowX, windowY) // somebody goes home or comes out (spec 08)
+        updateWorldContext()
         markExplored()
         val frozen = story.dialogueActive
         val rawX = if (frozen) 0f else rawXIn
