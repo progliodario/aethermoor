@@ -40,6 +40,13 @@ data class TextureCacheStats(
     val rasterJobs: Long,
     val rasterNanos: Long,
     val rasterMaxNanos: Long,
+    val parseJobs: Long,
+    val parseNanos: Long,
+    val parseMaxNanos: Long,
+    val rasterizeJobs: Long,
+    val rasterizeNanos: Long,
+    val rasterizeMaxNanos: Long,
+    val rasterizeSlowestKey: String,
     val uploadJobs: Long,
     val uploadNanos: Long,
     val uploadMaxNanos: Long,
@@ -49,8 +56,8 @@ data class TextureCacheStats(
 
 /**
  * Bakes vector recipes away from the render thread, then creates managed GL textures on the render thread.
- * The raster worker is deliberately single-threaded and permits only a few outstanding results: a completed
- * bitmap is retained until its texture is uploaded, so an unbounded queue would trade frame stalls for heap spikes.
+ * Two bounded raster workers permit CPU parallelism while limiting outstanding results: a completed bitmap is retained
+ * until its texture is uploaded, so an unbounded queue would trade frame stalls for heap spikes.
  */
 class TextureCache(private val pack: Pack) {
     private class Entry(
@@ -71,6 +78,14 @@ class TextureCache(private val pack: Pack) {
     private val rasterJobs = AtomicLong()
     private val rasterNanos = AtomicLong()
     private val rasterMaxNanos = AtomicLong()
+    private val parseJobs = AtomicLong()
+    private val parseNanos = AtomicLong()
+    private val parseMaxNanos = AtomicLong()
+    private val rasterizeJobs = AtomicLong()
+    private val rasterizeNanos = AtomicLong()
+    private val rasterizeMaxLock = Any()
+    private var rasterizeMaxNanos = 0L
+    private var rasterizeSlowestKey = ""
     private val uploadJobs = AtomicLong()
     private val uploadNanos = AtomicLong()
     private val uploadMaxNanos = AtomicLong()
@@ -181,11 +196,44 @@ class TextureCache(private val pack: Pack) {
 
     private fun rasterizeRecipe(recipeId: String, bucket: Int, variant: String?): BakedRecipe {
         val started = System.nanoTime()
+        var parseAttempted = false
+        var parseElapsed = 0L
+        var rasterizeAttempted = false
+        var rasterizeElapsed = 0L
         try {
-            val text = pack.readDocument(recipeId) ?: throw IllegalArgumentException("missing art recipe")
-            val recipe = parseRecipe(text).getOrThrow()
-            return BakedRecipe(recipe, rasterize(recipe, bucket / 32f, variant))
+            parseAttempted = true
+            val parseStarted = System.nanoTime()
+            val recipe = try {
+                val text = pack.readDocument(recipeId) ?: throw IllegalArgumentException("missing art recipe")
+                parseRecipe(text).getOrThrow()
+            } finally {
+                parseElapsed = System.nanoTime() - parseStarted
+            }
+
+            rasterizeAttempted = true
+            val rasterizeStarted = System.nanoTime()
+            val bitmap = try {
+                rasterize(recipe, bucket / 32f, variant)
+            } finally {
+                rasterizeElapsed = System.nanoTime() - rasterizeStarted
+            }
+            return BakedRecipe(recipe, bitmap)
         } finally {
+            if (parseAttempted) {
+                parseJobs.incrementAndGet()
+                parseNanos.addAndGet(parseElapsed)
+                updateMax(parseMaxNanos, parseElapsed)
+            }
+            if (rasterizeAttempted) {
+                rasterizeJobs.incrementAndGet()
+                rasterizeNanos.addAndGet(rasterizeElapsed)
+                synchronized(rasterizeMaxLock) {
+                    if (rasterizeElapsed > rasterizeMaxNanos) {
+                        rasterizeMaxNanos = rasterizeElapsed
+                        rasterizeSlowestKey = "$recipeId|${variant.orEmpty()}|$bucket"
+                    }
+                }
+            }
             val elapsed = System.nanoTime() - started
             rasterJobs.incrementAndGet()
             rasterNanos.addAndGet(elapsed)
@@ -321,6 +369,12 @@ class TextureCache(private val pack: Pack) {
             val pixmap = entry.pixmap
             if (pixmap == null) 0L else pixmap.width.toLong() * pixmap.height.toLong() * 8L
         }
+        val rasterizeMaximum = synchronized(rasterizeMaxLock) {
+            val snapshot = rasterizeMaxNanos to rasterizeSlowestKey
+            rasterizeMaxNanos = 0L
+            rasterizeSlowestKey = ""
+            snapshot
+        }
         return TextureCacheStats(
             entries = retained.size,
             pending = outstanding.get(),
@@ -328,6 +382,13 @@ class TextureCache(private val pack: Pack) {
             rasterJobs = rasterJobs.getAndSet(0),
             rasterNanos = rasterNanos.getAndSet(0),
             rasterMaxNanos = rasterMaxNanos.getAndSet(0),
+            parseJobs = parseJobs.getAndSet(0),
+            parseNanos = parseNanos.getAndSet(0),
+            parseMaxNanos = parseMaxNanos.getAndSet(0),
+            rasterizeJobs = rasterizeJobs.getAndSet(0),
+            rasterizeNanos = rasterizeNanos.getAndSet(0),
+            rasterizeMaxNanos = rasterizeMaximum.first,
+            rasterizeSlowestKey = rasterizeMaximum.second,
             uploadJobs = uploadJobs.getAndSet(0),
             uploadNanos = uploadNanos.getAndSet(0),
             uploadMaxNanos = uploadMaxNanos.getAndSet(0),

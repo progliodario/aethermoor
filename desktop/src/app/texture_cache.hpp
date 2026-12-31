@@ -41,6 +41,13 @@ struct TextureCacheStats {
     std::uint64_t raster_jobs = 0;
     std::uint64_t raster_nanos = 0;
     std::uint64_t raster_max_nanos = 0;
+    std::uint64_t parse_jobs = 0;
+    std::uint64_t parse_nanos = 0;
+    std::uint64_t parse_max_nanos = 0;
+    std::uint64_t rasterize_jobs = 0;
+    std::uint64_t rasterize_nanos = 0;
+    std::uint64_t rasterize_max_nanos = 0;
+    std::string rasterize_slowest_key;
     std::uint64_t upload_jobs = 0;
     std::uint64_t upload_nanos = 0;
     std::uint64_t upload_max_nanos = 0;
@@ -113,7 +120,7 @@ private:
 
     void request(const std::string& recipe_id, int bucket, std::string_view variant);
     void worker_loop();
-    BakedRecipe bake(const BakeTask& task) const;
+    BakedRecipe bake(const BakeTask& task);
     void upload_ready();
 
     static constexpr int kRasterWorkers = 2;
@@ -138,6 +145,14 @@ private:
     std::atomic<std::uint64_t> m_raster_jobs_{0};
     std::atomic<std::uint64_t> m_raster_nanos_{0};
     std::atomic<std::uint64_t> m_raster_max_nanos_{0};
+    std::atomic<std::uint64_t> m_parse_jobs_{0};
+    std::atomic<std::uint64_t> m_parse_nanos_{0};
+    std::atomic<std::uint64_t> m_parse_max_nanos_{0};
+    std::atomic<std::uint64_t> m_rasterize_jobs_{0};
+    std::atomic<std::uint64_t> m_rasterize_nanos_{0};
+    std::mutex m_rasterize_max_mutex_;
+    std::uint64_t m_rasterize_max_nanos_ = 0;
+    std::string m_rasterize_slowest_key_;
     std::atomic<std::uint64_t> m_upload_jobs_{0};
     std::atomic<std::uint64_t> m_upload_nanos_{0};
     std::atomic<std::uint64_t> m_upload_max_nanos_{0};

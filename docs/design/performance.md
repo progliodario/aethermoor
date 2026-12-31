@@ -56,8 +56,10 @@ GPU texture copies and the rest of the app.
 ### Frame-time breakdown
 
 Both renderers report the expensive visual stages separately: world scene (tiles, ground blending, props, characters and floating
-text), atmosphere, dynamic lights, ambience and interface. Texture summaries report raster jobs and render-thread uploads separately,
-including average and maximum duration, outstanding work, failures and deferred requests. These measurements are deliberately kept
+text), atmosphere, dynamic lights, ambience and interface. Texture summaries report end-to-end bake jobs and render-thread uploads separately,
+including average and maximum duration, outstanding work, failures and deferred requests. The end-to-end `raster_*` time includes
+reading the art document, parsing its recipe and rasterizing its pixels. New `parse_*` and `rasterize_*` metrics split those phases,
+and `rasterize_slowest_key` identifies the slowest recipe, variant and pixel bucket in each diagnostic window. These measurements are deliberately kept
 separate from simulation tick time: a fast tick does not imply a fast frame.
 
 The Android light renderer groups light definitions by art once, then checks only the matching definitions for each visible prop.
@@ -143,9 +145,9 @@ graphics that was used. The numbers go in the table below.
 
 Both clients write a private local `diagnostics.log` beside their save data. Writes are asynchronous, capped at 2 MiB, and rotate to
 `diagnostics.previous.log`; no log data is uploaded. Android emits startup and world-load timings plus five-second summaries of frame, update, world scene, atmosphere, lights,
-ambience, interface and simulation-tick time, slow frames, loaded chunks and enemy count; texture summaries separate background
-rasterization from render-thread uploads, and memory summaries report Java heap use. Desktop emits the same frame-stage and texture
-summaries plus individual frames over 100 ms. The existing `crash.txt` remains the crash report; it is separate from the performance
+ambience, interface and simulation-tick time, slow frames, loaded chunks and enemy count; texture summaries split document parsing,
+CPU rasterization and render-thread uploads, and identify the slowest raster recipe in each window. Memory summaries report Java heap
+use. Desktop emits the same frame-stage and texture summaries plus individual frames over 100 ms. The existing `crash.txt` remains the crash report; it is separate from the performance
 trace.
 
 To capture a useful trace, start the game, load a save, reproduce one stall or slow area for at least 30 seconds, then export:

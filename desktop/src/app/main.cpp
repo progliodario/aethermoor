@@ -6459,6 +6459,13 @@ int run_game(int argc, char** argv) {
                             " raster_jobs=" + std::to_string(texture.raster_jobs) +
                             " raster_avg_ms=" + std::to_string(texture.raster_jobs ? texture.raster_nanos / texture.raster_jobs / 1'000'000.0 : 0.0) +
                             " raster_max_ms=" + std::to_string(texture.raster_max_nanos / 1'000'000.0) +
+                            " parse_jobs=" + std::to_string(texture.parse_jobs) +
+                            " parse_avg_ms=" + std::to_string(texture.parse_jobs ? texture.parse_nanos / texture.parse_jobs / 1'000'000.0 : 0.0) +
+                            " parse_max_ms=" + std::to_string(texture.parse_max_nanos / 1'000'000.0) +
+                            " rasterize_jobs=" + std::to_string(texture.rasterize_jobs) +
+                            " rasterize_avg_ms=" + std::to_string(texture.rasterize_jobs ? texture.rasterize_nanos / texture.rasterize_jobs / 1'000'000.0 : 0.0) +
+                            " rasterize_max_ms=" + std::to_string(texture.rasterize_max_nanos / 1'000'000.0) +
+                            " rasterize_slowest_key=" + texture.rasterize_slowest_key +
                             " upload_jobs=" + std::to_string(texture.upload_jobs) +
                             " upload_avg_ms=" + std::to_string(texture.upload_jobs ? texture.upload_nanos / texture.upload_jobs / 1'000'000.0 : 0.0) +
                             " upload_max_ms=" + std::to_string(texture.upload_max_nanos / 1'000'000.0) +

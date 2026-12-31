@@ -103,23 +103,43 @@ void TextureCache::prefetch(const std::vector<std::string>& recipe_ids, int tile
     }
 }
 
-TextureCache::BakedRecipe TextureCache::bake(const BakeTask& task) const {
+TextureCache::BakedRecipe TextureCache::bake(const BakeTask& task) {
     BakedRecipe baked;
     baked.key = task.key;
+    const Uint64 parse_started = SDL_GetTicksNS();
     const auto text = m_pack_.read_document(task.key.recipe_id);
     if (!text) {
+        const std::uint64_t elapsed = SDL_GetTicksNS() - parse_started;
+        m_parse_jobs_.fetch_add(1, std::memory_order_relaxed);
+        m_parse_nanos_.fetch_add(elapsed, std::memory_order_relaxed);
+        update_max(m_parse_max_nanos_, elapsed);
         baked.failed = true;
         baked.error = "missing art recipe";
         return baked;
     }
     std::string error;
     const auto recipe = parse_recipe(*text, error);
+    const std::uint64_t parse_elapsed = SDL_GetTicksNS() - parse_started;
+    m_parse_jobs_.fetch_add(1, std::memory_order_relaxed);
+    m_parse_nanos_.fetch_add(parse_elapsed, std::memory_order_relaxed);
+    update_max(m_parse_max_nanos_, parse_elapsed);
     if (!recipe) {
         baked.failed = true;
         baked.error = std::move(error);
         return baked;
     }
+    const Uint64 rasterize_started = SDL_GetTicksNS();
     const Bitmap bitmap = rasterize(*recipe, static_cast<float>(task.key.bucket) / 32.0F, task.key.variant);
+    const std::uint64_t rasterize_elapsed = SDL_GetTicksNS() - rasterize_started;
+    m_rasterize_jobs_.fetch_add(1, std::memory_order_relaxed);
+    m_rasterize_nanos_.fetch_add(rasterize_elapsed, std::memory_order_relaxed);
+    {
+        const std::lock_guard lock(m_rasterize_max_mutex_);
+        if (rasterize_elapsed > m_rasterize_max_nanos_) {
+            m_rasterize_max_nanos_ = rasterize_elapsed;
+            m_rasterize_slowest_key_ = task.key.recipe_id + "|" + task.key.variant + "|" + std::to_string(task.key.bucket);
+        }
+    }
     baked.width = recipe->width;
     baked.height = recipe->height;
     baked.origin_x = recipe->origin_x;
@@ -267,6 +287,18 @@ TextureCacheStats TextureCache::take_stats() {
     stats.raster_jobs = m_raster_jobs_.exchange(0, std::memory_order_relaxed);
     stats.raster_nanos = m_raster_nanos_.exchange(0, std::memory_order_relaxed);
     stats.raster_max_nanos = m_raster_max_nanos_.exchange(0, std::memory_order_relaxed);
+    stats.parse_jobs = m_parse_jobs_.exchange(0, std::memory_order_relaxed);
+    stats.parse_nanos = m_parse_nanos_.exchange(0, std::memory_order_relaxed);
+    stats.parse_max_nanos = m_parse_max_nanos_.exchange(0, std::memory_order_relaxed);
+    stats.rasterize_jobs = m_rasterize_jobs_.exchange(0, std::memory_order_relaxed);
+    stats.rasterize_nanos = m_rasterize_nanos_.exchange(0, std::memory_order_relaxed);
+    {
+        const std::lock_guard lock(m_rasterize_max_mutex_);
+        stats.rasterize_max_nanos = m_rasterize_max_nanos_;
+        stats.rasterize_slowest_key = std::move(m_rasterize_slowest_key_);
+        m_rasterize_max_nanos_ = 0;
+        m_rasterize_slowest_key_.clear();
+    }
     stats.upload_jobs = m_upload_jobs_.exchange(0, std::memory_order_relaxed);
     stats.upload_nanos = m_upload_nanos_.exchange(0, std::memory_order_relaxed);
     stats.upload_max_nanos = m_upload_max_nanos_.exchange(0, std::memory_order_relaxed);

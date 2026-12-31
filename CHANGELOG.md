@@ -25,8 +25,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   costs.
 
 - **Local performance diagnostics**: desktop and Android write bounded, asynchronous traces with frame and simulation-tick timings,
-  slow-frame counts, loaded chunk counts and runtime context. Android now separates visible-art prefetch, base terrain, ground blending
-  and entity rendering within the scene, so device traces can attribute its main scene cost. Logs stay on the device and rotate at 2 MiB.
+  slow-frame counts, loaded chunk counts and runtime context. Android separates visible-art prefetch, base terrain, ground blending
+  and entity rendering; both clients now split art-document parsing from pixel rasterization and report the slowest recipe key per
+  diagnostic window. Logs stay on the device and rotate at 2 MiB.
 - **Odo's visible wagon** (spec 07): the generated prop travels beside Odo on desktop and Android. The optional `vehicle_art` field
   is presentation only and does not change routes, positions, collision or saved state.
 - **Faster texture-cache lookups** (spec 13): Desktop and Android use structured recipe, variant and size-bucket keys instead of
