@@ -1605,6 +1605,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
         val blendingNanos = System.nanoTime() - blendingStarted
         val entitiesStarted = System.nanoTime()
+
         // Props, enemies and the player, sorted by feet y (smaller first; ties keep list order, the player last).
         class Item(val feetY: Float, val prop: Prop?, val enemy: Enemy?, val npc: NpcDef? = null, val companion: Boolean = false, val friend: Boolean = false)
         val items = ArrayList<Item>()
