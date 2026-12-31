@@ -2901,7 +2901,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val status = listOf(p.burn to "burn", p.chill to "chill", p.stun to "stun", p.weaken to "weaken", p.fortify to "fortify", p.ward to "ward", p.regen to "regen", p.haste to "haste")
             .filter { it.first > 0 }.joinToString("  ") { data.pack.text(language, "\$i18n:ui.status_${it.second}") }
         drawPlayerStatus(status, statusX, hud, density)
-        drawClockAndRegion(world, data, p, hud, density)
+        drawClockAndRegion(world, data, hud, density)
         for (f in floating) {
             font.color = when {
                 f.onPlayer -> Color(1f, 0.35f, 0.35f, 1f)
