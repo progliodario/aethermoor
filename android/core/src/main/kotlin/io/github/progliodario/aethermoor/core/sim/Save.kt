@@ -184,14 +184,20 @@ private fun JsonObjectBuilder.putRandomStates(s: SaveState) {
     put(
         "rng",
         buildJsonObject {
-            put("combat", buildJsonObject {
-                put("state", hex64(s.combatState))
-                put("inc", hex64(s.combatInc))
-            })
-            put("loot", buildJsonObject {
-                put("state", hex64(s.lootState))
-                put("inc", hex64(s.lootInc))
-            })
+            put(
+                "combat",
+                buildJsonObject {
+                    put("state", hex64(s.combatState))
+                    put("inc", hex64(s.combatInc))
+                },
+            )
+            put(
+                "loot",
+                buildJsonObject {
+                    put("state", hex64(s.lootState))
+                    put("inc", hex64(s.lootInc))
+                },
+            )
         },
     )
 }
