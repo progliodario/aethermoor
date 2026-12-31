@@ -1318,7 +1318,11 @@ class WorldSim(
     private fun canApplyItemEffects(effects: ItemUseEffects, fullMp: Long): Boolean =
         (effects.heal > 0L && player.hp < derived.maxHp) ||
             (effects.mana > 0L && player.mpU < fullMp) ||
-            effects.fortify != null || effects.ward != null || effects.regen != null || effects.haste != null || effects.cleanse
+            effects.fortify != null ||
+            effects.ward != null ||
+            effects.regen != null ||
+            effects.haste != null ||
+            effects.cleanse
 
     private fun applyItemBuffs(effects: ItemUseEffects) {
         effects.fortify?.let {
