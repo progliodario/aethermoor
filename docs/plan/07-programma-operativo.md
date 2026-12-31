@@ -11,7 +11,7 @@ progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni batch su `m
 
 | Voce | Che cosa | Stato | PR / commit | Issue |
 |---|---|---|---|---|
-| B1.1 | Baseline di detekt a zero | **in corso**: baseline attuale 41 (27 complessità, 13 annidamenti, 1 ciclo); 9 firme obsolete rimosse dopo report non filtrato, nessuna nuova violazione | #258, #265, #268, #271, #293, commit diretti su `main` | #224 aperta |
+| B1.1 | Baseline di detekt a zero | **in corso**: baseline attuale 39 (25 complessità, 13 annidamenti, 1 ciclo); 11 firme obsolete rimosse dopo report non filtrato, nessuna nuova violazione | #258, #265, #268, #271, #293, commit diretti su `main` | #224 aperta |
 | B1.2 | Spec 15 e ADR 0014 | fatta | #258 | #225 |
 | B1.3 | Licenze in CI | fatta | #258 | #226 |
 | B1.4 | Matrice di parità | fatta | #258 | #227 |
