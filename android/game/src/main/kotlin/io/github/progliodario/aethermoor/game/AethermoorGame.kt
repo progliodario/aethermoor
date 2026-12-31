@@ -3377,7 +3377,11 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         batch.projectionMatrix = camera.combined
         batch.begin()
         // Landscape uses the top-right column; portrait places the tracker beside, not over, the minimap.
-        val hud = AndroidHudMetrics.forViewport(width / density, height / density)
+        val hud = AndroidHudMetrics.forViewport(
+            width / density,
+            height / density,
+            additionalRows = additionalHudRows(world),
+        )
         val x = if (hud.portrait) hud.trackerXdp * density else width - 300f * density
         val y = if (hud.portrait) hud.trackerTopDp * density + font.lineHeight else 12f * density + font.lineHeight * 2.6f
         font.color = Color(1f, 0.84f, 0.47f, 1f)
@@ -4417,7 +4421,11 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val store = world.chunks ?: return
         miniRect = null
         val density = Gdx.graphics.density
-        val hud = AndroidHudMetrics.forViewport(Gdx.graphics.width / density, Gdx.graphics.height / density)
+        val hud = AndroidHudMetrics.forViewport(
+            Gdx.graphics.width / density,
+            Gdx.graphics.height / density,
+            additionalRows = additionalHudRows(world),
+        )
         if (!showMinimap || !hud.showMinimap || showMap || world.story.dialogueActive) return
         val n = 40
         val step = 16
@@ -4760,15 +4768,30 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     }
 
     /** The buttons of the active abilities that were learned (spec 11, "Active abilities"), in a third row; dim while one waits. */
+    private fun companionHudSlotCount(world: WorldSim): Int =
+        if (world.companionDef == null) 0 else if (world.party.size > 1) 3 else 2
+
+    private fun learnedAbilityKinds(world: WorldSim): List<String> =
+        listOf("burst", "mend").filter { world.abilityTalent(it) != null } +
+            if (world.combat.gift.tameHpPct > 0) listOf("tame") else emptyList()
+
+    private fun additionalHudRows(world: WorldSim): Int {
+        val slots = companionHudSlotCount(world) + learnedAbilityKinds(world).size
+        return ((slots + 4) / 5 - 1).coerceAtLeast(0)
+    }
+
     private fun drawAbilityButtons(world: WorldSim, data: Assets) {
         val density = Gdx.graphics.density
-        // the abilities that were learned, and taming for the protagonist who has that gift (spec 18)
-        val kinds = listOf("burst", "mend").filter { world.abilityTalent(it) != null } + if (world.combat.gift.tameHpPct > 0) listOf("tame") else emptyList()
+        val kinds = learnedAbilityKinds(world)
         if (kinds.isEmpty() || showCraft || world.story.dialogueActive || showMap || showInventory || showJournal) {
             abilityRects = emptyList()
             return
         }
-        val rects = kinds.mapIndexed { i, kind -> Pair(kind, hudSlot(1, 3 + i)) } // after the three of the companion
+        val firstSlot = companionHudSlotCount(world)
+        val rects = kinds.mapIndexed { i, kind ->
+            val slot = firstSlot + i
+            Pair(kind, hudSlot(1 + slot / 5, slot % 5))
+        }
         abilityRects = rects
         shapes.projectionMatrix = camera.combined
         Gdx.gl.glEnable(GL20.GL_BLEND)
