@@ -64,8 +64,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Changed
 
-- **Detekt baseline refresh**: remove eight obsolete fingerprints confirmed absent by the unfiltered CI report; the baseline now contains 42 live findings (28 CyclomaticComplexMethod, 13 NestedBlockDepth and 1 LoopWithTooManyJumpStatements), with no new findings introduced.
-- **Android save serialization** (spec 12): split the save writer into focused ordered JSON builders while preserving field order, optional-field rules and the newline-terminated format. JVM round-trip, reference-save and frozen-fixture tests pass.
+- **Detekt baseline refresh**: remove nine obsolete fingerprints confirmed absent by the unfiltered CI report; the baseline now contains 41 live findings (27 CyclomaticComplexMethod, 13 NestedBlockDepth and 1 LoopWithTooManyJumpStatements), with no new findings introduced.
+- **Android save serialization** (spec 12): split the save writer and reader into focused JSON helpers while preserving field order, optional-field rules, defaults and validation behavior. JVM round-trip, reference-save and frozen-fixture tests pass; malformed dialogue input remains rejected.
 
 - **Android water rendering and scene diagnostics**: calculate the shared water animation phase once per frame instead of allocating
   arrays, reading the clock and evaluating the same sine waves for each water tile. Split the scene trace into prefetch, base terrain,
