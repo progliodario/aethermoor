@@ -64,6 +64,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Changed
 
+- **Detekt baseline refresh**: remove seven obsolete fingerprints confirmed absent by the unfiltered CI report; the baseline now contains 43 live findings (29 CyclomaticComplexMethod, 13 NestedBlockDepth and 1 LoopWithTooManyJumpStatements), with no new findings introduced.
+
 - **Android water rendering and scene diagnostics**: calculate the shared water animation phase once per frame instead of allocating
   arrays, reading the clock and evaluating the same sine waves for each water tile. Split the scene trace into prefetch, base terrain,
   blending and entity phases without changing their draw order or visual parameters.
