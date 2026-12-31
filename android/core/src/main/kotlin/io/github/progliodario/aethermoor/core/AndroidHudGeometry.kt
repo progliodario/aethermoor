@@ -37,7 +37,7 @@ data class AndroidHudMetrics(
             val portrait = height > width
             if (portrait) {
                 val barWidth = min(152f, max(120f, width * 0.39f)).coerceAtMost(width - 24f)
-                val clockX = max(170f, barWidth + 20f).coerceAtMost(width - 72f)
+                val clockX = max(barWidth + 18f, width * 0.43f).coerceAtMost(width * 0.58f)
                 val rowTop = 116f
                 val minimapTop = rowTop + (2 + extraRows) * 36f
                 val trackerX = 104f.coerceAtMost(width * 0.31f)

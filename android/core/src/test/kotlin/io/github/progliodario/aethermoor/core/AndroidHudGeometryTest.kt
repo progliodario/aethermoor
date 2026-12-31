@@ -22,6 +22,15 @@ class AndroidHudGeometryTest {
     }
 
     @Test
+    fun narrowPortraitKeepsEnoughWidthForClockAndRegion() {
+        val hud = AndroidHudMetrics.forViewport(320f, 740f)
+        assertTrue(hud.portrait)
+        assertTrue(hud.clockXdp >= hud.healthBarWidthDp + 18f)
+        assertTrue(hud.clockWidthDp >= 150f)
+        assertTrue(hud.clockXdp + hud.clockWidthDp <= 320f)
+    }
+
+    @Test
     fun landscapeKeepsTheWideHeaderAndMovesMinimapBelowNavigation() {
         val hud = AndroidHudMetrics.forViewport(852f, 393f)
         assertFalse(hud.portrait)
