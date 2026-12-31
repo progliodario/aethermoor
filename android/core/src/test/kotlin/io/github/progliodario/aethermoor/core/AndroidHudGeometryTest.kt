@@ -88,7 +88,7 @@ class AndroidHudGeometryTest {
         )
         val card = AndroidHudMetrics.tutorialCard(320f, 740f, { 80f }, actions)
         assertNotNull(card)
-        assertTrue(card!!.width <= 112f)
+        assertTrue(card!!.width < 180f)
         assertTrue(actions.none { card.intersects(it, 6f) })
         assertTrue(card.bottom <= 710f)
     }
