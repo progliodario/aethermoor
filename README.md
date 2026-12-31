@@ -54,7 +54,7 @@ I numeri del gioco, contati dai dati (non si scrivono a mano: li aggiorna `pytho
 | Combattimento | completo: elementi, stati, parata, stagger, guardiani, abilità a comando | ritocchi, sempre verso scontri facili |
 | Mondo | enorme, otto regioni, città, sotterranei, meteo che nasconde e rallenta, vento che spinge, nebbia e temporali; il mondo davanti generato su un thread; prestazioni misurate in CI | i numeri di un telefono |
 | Missioni e storie | storie in sei atti per ogni protagonista, storie dei paesani, gilda, leggende, taglie, il Dungeon di Gideon | nulla |
-| Vita | raccolta, pesca, caccia, orti, animali, bauli condivisi, il cottage dell'Ospite con i suoi mobili, venditori ambulanti, ricette segrete, cibi con effetti | carri che si vedono viaggiare, una casa più grande |
+| Vita | raccolta, pesca, caccia, orti, animali, bauli condivisi, il cottage dell'Ospite con mobili e tre stanze nell'annesso, venditori ambulanti, ricette segrete, cibi con effetti; viaggiatori e carro di Odo visibili in movimento | — |
 | Compagni | uno per protagonista con comandi, legame e cura; Haruka doma un secondo compagno; un gruppo con i quattro randagi del cottage, uno alla volta; il colpo di coppia | — |
 | Progressione | talenti con abilità, titoli con effetti, bestiario, reincarnazione con eredità, imprese che danno echi, rune sulle armi, tag da indossare, armi e armature con affissi tirati a sorte (anche su ventiquattro pezzi comuni) e ritemprati all'incudine o dai fabbri, pezzi con due affissi, affissi scelti al prisma, doni delle imprese | — |
 | Accessibilità | consigli (secondo l'ultimo dispositivo), numeri dei danni e lampi disattivabili, testo grande, tasti configurabili, controller anche su Android, pulsanti touch spostabili | — |
@@ -218,7 +218,7 @@ Il progetto è sviluppato dal proprietario insieme a Claude, un assistente AI ch
 - **Prima la specifica**, poi riferimento, vettori, desktop e Android nella stessa modifica.
 - **Tutto è dato**: niente nomi, testi o numeri nel codice; ogni testo in italiano **e** inglese.
 - **Generato è generato**: i vettori, il catalogo, i numeri dei README e molti dati escono da strumenti; si cambia la fonte e si rilancia lo strumento.
-- **PR grandi**: a ogni richiesta Claude porta avanti molte voci della roadmap insieme e le spedisce in una PR sola con `tools/ship.py`, unita solo con la CI verde.
+- **Batch ampi, commit diretti**: si portano avanti insieme voci compatibili della roadmap, con commit direttamente su `main` e CI verde; non si aprono PR ordinarie.
 - Le decisioni di design sono delegate a Claude; pubblicazione e gestione del repository restano al proprietario, che prova ogni modifica in gioco.
 
 ## Documentazione
@@ -242,8 +242,8 @@ Il progetto è sviluppato dal proprietario insieme a Claude, un assistente AI ch
 
 Le prossime cose, in ordine. Il programma completo, con i batch, i file e i criteri di ogni voce, è in [docs/plan/07-programma-operativo.md](docs/plan/07-programma-operativo.md); la lista breve della roadmap è nella [sezione 8.4](docs/plan/06-roadmap-rischi-backlog.md#84-che-cosa-resta-da-fare-in-ordine).
 
-- **A breve:** la baseline di detekt a zero (un po' a ogni batch); i carri dei viaggiatori disegnati; i numeri delle prestazioni su un telefono.
-- **Verso la 1.0:** le scritte dell'HUD secondo l'ultimo dispositivo; una prova della pipeline di rilascio con un tag (decide il proprietario).
+- **A breve:** ridurre a zero la baseline Detekt (39 fingerprint registrati all'ultimo report verificato); completare la verifica prestazionale su un telefono Android reale; risolvere e verificare sul dispositivo la disposizione del tutorial Android.
+- **Verso la 1.0:** rifiniture e verifiche finali di accessibilità, interfaccia e pacchetti; la prova della pipeline con un tag e la pubblicazione restano decisioni del proprietario.
 - **Dopo la 1.0:** nuovi protagonisti, regioni e lingue; il caricamento dei mod nel gioco (la guida e il controllo dei mod ci sono già).
 - **Decide il proprietario:** quando pubblicare la prima release (Alpha 0.1), le impostazioni del repository, le chiavi di firma e le altre decisioni elencate nel programma.
 
