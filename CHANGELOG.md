@@ -5,7 +5,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ## [Unreleased]
 
 ### Fixed
-- **Android tutorial placement**: move the tutorial card from the upper-centre overlay into a compact lower-left safe lane. The old calculation used the height as if the camera origin were at the top; the Android camera origin is bottom-left, which placed the card over the protagonist and quest HUD.
+- **Android responsive HUD and tutorial safe area**: correct the tutorial's y-down coordinate calculation and measure its lower-left card in the current viewport (up to 180 dp in portrait, 360 dp in landscape). The card shrinks around active touch controls, excludes its exact hitbox from input and pauses its visible-time counter when no safe rectangle is available. Portrait now separates the health bar from clock/region, moves navigation and the tracker to reserved rows/columns, and the minimap follows all navigation rows or hides on short screens. Ability buttons wrap instead of escaping the right edge.
 
 ### Changed
 - **Controller-aware interaction prompts**: nearby talk, Threshold Stone and gathering prompts now show the controller's `[X]` action when the gamepad was the last active device; keyboard and mouse prompts retain `[E]`.
@@ -13,6 +13,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 - **Android simulation maintenance**: split consumable dispatch, pocket-keep rolls and resource restoration into focused helpers while preserving effect order and deterministic counters; the verified `useItem` Detekt fingerprint is removed.
 
 ### Added
+
+- **Android entity rendering culling**: skip off-camera enemies and NPCs before requesting their art or adding them to the depth-sorted draw list; apply the same conservative bounds to enemy health/stagger bars. Simulation state and entity update order are untouched.
+- **Progressive world-map labels** (spec 09): keep town/village names visible at every zoom, reveal hamlets at 8x and detailed points of interest at 16x to reduce low-zoom label congestion.
+- **Responsive Android HUD geometry tests**: exercise portrait, landscape, short-landscape, tutorial/action-button exclusions, third-row overflow and zoom-dependent map labels.
 
 - **Verifica incrociata desktop/Android**: `ci-desktop` viene ora eseguita anche quando cambia `android/**`, così ogni intervento Android di interfaccia o prestazioni passa anche dalla build Windows/Linux e dal confronto dei frame desktop.
 - **Desktop visible-art warm-up** (spec 13): the desktop renderer now queues visible ground, higher-ranked blending neighbours,

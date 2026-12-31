@@ -39,21 +39,25 @@ at the top and deep at the bottom (its colour plus 70, down to its colour less 5
 
 ## Where things are
 
-- **HUD**, top left, 12 points from the corner: the health bar (220 x 16, red), the mana bar under it (7 high, blue), the experience bar
-  (6 high, green), then the level, the keys of the bag and of the map, and the status effects. Right of the bars, squares of 15 points
-  for the abilities that wait (the roll `L`, the power strike `K`, the Eternal Aegis `A`): lit when ready, filling while they wait.
-- **Top right:** the clock and the region, then the status and quest tracker. Android combines gold and coordinates on one line,
-  puts the goal on the next, and shows one active quest title and destination with a count of the other active quests; it fits this
-  tracker above the highest visible touch-control rectangle; it remains visible while the tutorial uses the separate bottom lane.
-  Desktop keeps guild rank and gold, coordinates, goal and one active quest title/destination (with the same count of other active
-  quests) in its own 410-point column from the right edge. Full stage text and objective progress remain in the Journal on both clients.
+- **HUD:** desktop keeps its 220 x 16 health bar, mana and experience bars and three cooldown pips. Android adapts the header to the
+  viewport: in portrait the health bar is at most 152 points wide, the clock and region use a separate right-hand column, and the
+  cooldown pips sit on their own row; in landscape the wider 220-point bar and adjacent pips remain. The navigation begins below the
+  complete header (116 points in portrait, 70 in landscape), not at a fixed top offset shared by both orientations.
+- **Navigation and small map (Android):** the first row holds the panels; the second holds companion commands and learned abilities.
+  When those controls exceed five slots, abilities wrap into a third row and the small map moves below all rows; the small map is
+  hidden on viewports too short to fit it above the combat controls.
+- **Top right:** desktop keeps the clock, region and its 410-point status/quest column. Android landscape keeps the clock and tracker
+  in the top-right column. In portrait, the clock/region occupy the header column above the tracker; the tracker moves beside the
+  minimap, combines gold and coordinates, goal and one active quest title/destination with a count of the remaining quests. Full
+  stage text and objective progress remain in the Journal on both clients.
 - **Top centre:** the bar of a guardian within ten tiles (spec 05, "Guardians"), and Analyze for a few seconds.
 - **Bottom:** the dialogue, as wide as the screen less 24 points on each side, as high as its lines. Desktop keeps the tutorial hint
-  in a centered panel at most 760 points wide, 70 points above the bottom; the hint is hidden and its eight-second timer paused while
-Android anchors its narrower tutorial card (at most 360 points wide) in the lower-left lane, 44 points above the bottom edge; this keeps it below the protagonist play area and left of the right-hand action controls. It excludes touches inside the card and keeps the top-right quest tracker visible.
-  reserved lane 20 points above the bottom edge, away from the protagonist and visible action buttons; the card's rectangle is excluded
-  from both floating-stick activation and attack touches. It is hidden while a dialogue or modal panel is open, and its visible-time
-  counter pauses. Android touch controls occupy the lower edge (spec 16, "Touch").
+  in a centered panel at most 760 points wide, 70 points above the bottom; it is hidden and its eight-second visible-time counter
+  pauses while a dialogue, modal panel or transient notice is active. Android uses a measured lower-left safe lane: at most 180 points
+  wide in portrait and 360 in landscape, with the height determined by the localized wrapped text. Coordinates use the Android
+  y-down screen origin. The card stays above the app footer, is reduced when needed to avoid active action buttons, and is not drawn
+  (its timer pauses) when no safe rectangle remains. Its exact rectangle is excluded from floating-stick and attack touches. Android
+  touch controls occupy the lower edge (spec 16, "Touch").
 - **Centre:** the shop and the chests, the board, the stones, the craft, the journal, the settings and the keys: centred, at most 560
   points wide (and the width of the screen less 40), as high as their rows; a list longer than the screen scrolls with the cursor, which
   stays near the middle (`first = clamp(cursor - rows / 2, 0, total - rows)`).
@@ -68,7 +72,8 @@ The two clients agree on the theme, the accents and the places above. They diffe
 - the width of the shop: 560 points on desktop, 460 on Android, where the buy and sell tabs are two buttons at the top of the panel
   (desktop writes the side in the title and switches it with `A`/`D`);
 - the touch screen: Android has buttons for the actions (spec 16), which desktop does not draw;
-- the tutorial hint: both clients use a bottom lane; Android excludes touches inside its card and keeps the top-right quest tracker visible;
+- the tutorial hint: both clients use a bottom lane; Android measures it in y-down screen coordinates, uses a narrower portrait card,
+  excludes its exact rectangle from touch input, and pauses its timer whenever it cannot be drawn safely;
 - a few small panels of Android (the board, the world map, the title screen) draw plain rectangles of the theme's colours instead of the
   full glass.
 

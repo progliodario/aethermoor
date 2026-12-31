@@ -315,7 +315,9 @@ The view is presentation, not rules (no vectors): both clients draw the same thi
   biome code of the tile at `(cell_x * 128 + (2i + 1) * 128 / (2n), cell_y * 128 + (2j + 1) * 128 / (2n))` (`biome_code_at`, integer division): at `n = 1` the center of the cell, as before; at `n = 16` one square is 8 x 8 tiles. Coasts, mountain ranges, deserts and snow are visible as shapes when zoomed in. Cells and markers outside the view are not drawn.
 - Markers: settlements (hamlets, villages, towns) in yellow, the other sites (dungeons, lairs, nests) in violet; their size grows with the level.
   A name is drawn at the first free side of its marker (right, left, below, above) where it is entirely inside the view and over no marker and no name already drawn, in this order of priority:
-  towns, villages, other sites, then hamlets (hamlets only from level 3). The names of the regions follow (below their center, above it, or on it, the same way) when their center is explored. Text on the map has a dark edge.
+  towns and villages at every zoom, hamlets from level 3, then other sites (dungeons, lairs and nests) from level 4, so a low-zoom map
+  is not covered by labels for every point of interest. The names of the regions follow (below their center, above it, or on it, the same
+  way) when their center is explored. Text on the map has a dark edge.
 - The player is a red square with a white edge that pulses; when it is outside the view, it stays on the edge of the view, in orange, so the way back is always shown.
 - **The goal.** The player can mark a place of the world as the goal (not saved, one at a time, cleared when returning to the title screen): `P` marks the center of the view,
   a right click marks the pointer's position, `X` removes it (on touch screens a button marks the center of the view and, pressed again, removes it). The map shows it as a green square joined to the player by a green line, both kept inside

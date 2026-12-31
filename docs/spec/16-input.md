@@ -53,12 +53,14 @@ Several things share a key because they never happen together: `E` talks next to
 
 ## Android
 
-**The HUD** stays small and nothing of it lies over a button: the bars at the top left; under them two compact rows of buttons
-(30 dp tall), the first with `Bag`, `Map`, `Journal`, `Craft` and `Options`, the second with the commands of the companion and the
-abilities; the small map under the two rows; the clock at the top right; the talk button left of the strike button; the buttons of
-the fight at the bottom right (they can be moved, "The layout of the buttons"). The buttons of a row shrink to fit five on a narrow
-screen. The top-right tracker combines gold and coordinates, then shows the goal and at most one active quest summary with a
-`+N` count for the remaining quests; each line is fitted to the screen and stays above the highest visible combat control.
+**The HUD adapts to both orientations.** In landscape the health/mana/experience bars and cooldown pips use the wide header;
+the first navigation row begins at 70 dp and the second row holds companion commands and abilities. In portrait the health bar is
+capped at 152 dp, the clock and region use a separate right-hand header column, and cooldown pips sit on a compact row of their own;
+navigation begins at 116 dp. The first row contains `Bag`, `Map`, `Journal`, `Craft` and `Options`. The second row contains
+companion commands and learned abilities. If they exceed five slots, abilities wrap into a third row; the minimap is moved below all
+rows and hidden when the remaining height is insufficient to keep it clear of combat controls. The combat buttons remain at the
+lower right and can be moved/resized ("The layout of the buttons"). In portrait the compact gold/coordinates/goal/quest tracker is
+beside the minimap, not over the clock or health bar; in landscape it remains in the top-right column.
 
 | Device | Mapping |
 |---|---|
@@ -175,6 +177,11 @@ run (`python tools/check_frames.py --write <folders>`). Windows and Linux draw t
 
 ## Orientation (Android)
 
-The app allows portrait and landscape (`fullUser`) and handles configuration changes itself (no activity restart).
-The camera adapts: the visible area in tiles is `screen_px / tile_px`, with `tile_px` derived from the screen density
-(`tile_px = round(view * density)`, bucketed, where `view` is the size of a tile of the view distance, "Settings").
+The app allows portrait and landscape (`fullUser`) and handles configuration changes itself (no activity restart). The camera adapts:
+the visible area in tiles is `screen_px / tile_px`, with `tile_px` derived from the screen density
+(`tile_px = round(view * density)`, bucketed, where `view` is the size of a tile of the view distance ("Settings")). The HUD uses the logical
+viewport in density-independent points and recomputes its portrait or landscape regions after every resize. The tutorial uses the same
+y-down screen coordinate system as touch input; its hit-test exclusion rectangle is recomputed with the card. The portrait header,
+navigation rows, tracker and minimap have separate reserved regions, and the minimap yields when extra navigation rows or a short
+viewport leave insufficient clearance above combat controls. Pure JVM tests cover representative portrait, landscape and short-landscape
+geometry; they do not replace the owner's visual check on a physical phone.
