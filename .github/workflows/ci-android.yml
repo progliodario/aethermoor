@@ -76,14 +76,28 @@ jobs:
       - name: detekt
         if: success() || failure()
         run: |
-          args=(--input android --excludes "**/build/**" --config android/config/detekt.yml --build-upon-default-config
-                --baseline android/config/detekt-baseline.xml)
+          base_args=(--input android --excludes "**/build/**" --config android/config/detekt.yml --build-upon-default-config)
+          args=("${base_args[@]}" --baseline android/config/detekt-baseline.xml)
+          set +e
           if [ -f android/config/detekt-baseline.xml ]; then
             java -jar /tmp/detekt.jar "${args[@]}"
+            gate_code=$?
           else
             java -jar /tmp/detekt.jar "${args[@]}" --create-baseline
             echo "the baseline was written: it is in the artifact kotlin-style, commit it as android/config/detekt-baseline.xml"
-            exit 1
+            gate_code=1
+          fi
+          # Inventory every live finding without the committed baseline. Exit code 2 means findings were reported;
+          # codes 1 and 3 indicate that the inventory itself could not be produced.
+          java -jar /tmp/detekt.jar "${base_args[@]}" --report txt:detekt-unfiltered.txt
+          inventory_code=$?
+          set -e
+          echo "Detekt baseline gate exit: $gate_code; unfiltered inventory exit: $inventory_code"
+          if [ "$inventory_code" -eq 1 ] || [ "$inventory_code" -eq 3 ]; then
+            exit "$inventory_code"
+          fi
+          if [ "$gate_code" -ne 0 ]; then
+            exit "$gate_code"
           fi
       - uses: actions/upload-artifact@v7
         if: success() || failure()
@@ -93,5 +107,6 @@ jobs:
             ktlint.txt
             ktlint-left.txt
             ktlint-format.patch
+            detekt-unfiltered.txt
             android/config/detekt-baseline.xml
           if-no-files-found: ignore

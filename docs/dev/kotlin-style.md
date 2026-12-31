@@ -18,5 +18,7 @@ gh run download <run id> -n kotlin-style -D <a new empty folder>
 git apply <that folder>/ktlint-format.patch     # then fix by hand what ktlint-left.txt lists
 ```
 
-When `android/config/detekt-baseline.xml` is missing the job writes it (to the same artifact) and fails; commit it. Write the baseline
-again only for code that is old; new code should pass detekt as it is.
+The job also attaches `detekt-unfiltered.txt`, a Detekt report produced without the committed baseline. Use that report to see all
+live findings and their signatures before removing baseline entries; the regular gate still checks only findings not covered by the
+baseline. When `android/config/detekt-baseline.xml` is missing the job writes it (to the same artifact) and fails; commit it. Write the
+baseline again only for code that is old; new code should pass detekt as it is.
