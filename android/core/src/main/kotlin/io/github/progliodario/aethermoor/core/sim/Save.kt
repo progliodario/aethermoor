@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
@@ -155,69 +156,195 @@ private fun parsePhase(name: String): AttackPhase = AttackPhase.valueOf(name.upp
 private fun parseEnemyState(name: String): EnemyState =
     EnemyState.values().firstOrNull { it.id == name } ?: throw IllegalArgumentException("unknown enemy state $name")
 
-fun saveToJson(s: SaveState, meta: SaveMeta): String {
-    val root = buildJsonObject {
+private fun JsonObjectBuilder.putPlayerState(s: SaveState) {
+    put(
+        "player",
+        buildJsonObject {
+            put("x", s.x)
+            put("y", s.y)
+            put("facing", JsonArray(listOf(JsonPrimitive(s.facingX), JsonPrimitive(s.facingY))))
+            put("facing_left", s.facingLeft)
+            put("moving", s.moving)
+            put("clip_tick", s.clipTick)
+            put("hp", s.hp)
+            put("level", s.level)
+            put("xp", s.xp)
+            put("deaths", s.deaths)
+            put("kills", s.kills)
+            put("iframes", s.iframes)
+            put("cooldown", s.cooldown)
+            put("phase", phaseName(s.phase))
+            put("phase_tick", s.phaseTick)
+            put("hit_set", JsonArray(s.hitSet.map { JsonPrimitive(it) }))
+        },
+    )
+}
+
+private fun JsonObjectBuilder.putRandomStates(s: SaveState) {
+    put(
+        "rng",
+        buildJsonObject {
+            put("combat", buildJsonObject {
+                put("state", hex64(s.combatState))
+                put("inc", hex64(s.combatInc))
+            })
+            put("loot", buildJsonObject {
+                put("state", hex64(s.lootState))
+                put("inc", hex64(s.lootInc))
+            })
+        },
+    )
+}
+
+private fun JsonObjectBuilder.putEnemyList(enemies: List<SaveEnemy>) {
+    put(
+        "enemies",
+        JsonArray(
+            enemies.map {
+                buildJsonObject {
+                    put("x", it.x)
+                    put("y", it.y)
+                    put("hp", it.hp)
+                    put("state", it.state.id)
+                    put("state_tick", it.stateTick)
+                    it.spawner?.let { spawner ->
+                        put("spawner", JsonArray(listOf(JsonPrimitive(spawner.first), JsonPrimitive(spawner.second))))
+                    }
+                }
+            },
+        ),
+    )
+}
+
+private fun JsonObjectBuilder.putEquippedItems(s: SaveState) {
+    put(
+        "equipped",
+        buildJsonObject {
+            put("weapon", s.equippedWeapon ?: "")
+            put("armor", s.equippedArmor)
+            if (s.equippedAccessory.isNotEmpty()) put("accessory", s.equippedAccessory)
+        },
+    )
+}
+
+private fun JsonObjectBuilder.putStorageSections(s: SaveState) {
+    if (s.chest.isNotEmpty()) {
+        put("chest", buildJsonObject { for ((item, qty) in s.chest.toSortedMap()) put(item, qty) })
+    }
+    if (s.plots.isNotEmpty()) {
+        put("plots", JsonArray(s.plots.map { p -> JsonArray(listOf(JsonPrimitive(p.x), JsonPrimitive(p.y), JsonPrimitive(p.seed), JsonPrimitive(p.ripe))) }))
+    }
+    if (s.rolls.isNotEmpty()) put("rolls", buildJsonObject { for ((item, pct) in s.rolls.toSortedMap()) put(item, pct) })
+    if (s.runes.isNotEmpty()) put("runes", buildJsonObject { for ((weapon, rune) in s.runes.toSortedMap()) put(weapon, rune) })
+    if (s.tag.isNotEmpty()) put("tag", s.tag)
+    if (s.furniture.isNotEmpty()) {
+        put("furniture", JsonArray(s.furniture.map { f -> JsonArray(listOf(JsonPrimitive(f.x), JsonPrimitive(f.y), JsonPrimitive(f.item))) }))
+    }
+}
+
+private fun JsonObjectBuilder.putBestiarySections(s: SaveState) {
+    if (s.talents.isNotEmpty()) put("talents", buildJsonObject { for ((id, rank) in s.talents) put(id, rank) })
+    if (s.counters.isNotEmpty()) put("counters", buildJsonObject { for ((name, count) in s.counters) put(name, count) })
+    if (s.bestiary.isNotEmpty()) put("bestiary", buildJsonObject { for ((id, count) in s.bestiary) put(id, count) })
+}
+
+private fun JsonObjectBuilder.putTamedFriend(s: SaveState) {
+    s.tamedFriend?.let { friend ->
+        put(
+            "friend",
+            buildJsonObject {
+                put("enemy", friend.enemy)
+                put("x", friend.x)
+                put("y", friend.y)
+                put("cooldown", friend.cooldown)
+                if (friend.stay) put("stay", true)
+            },
+        )
+    }
+}
+
+private fun JsonObjectBuilder.putCompanionState(s: SaveState) {
+    s.companion?.let { companion ->
+        put(
+            "companion",
+            buildJsonObject {
+                put("x", companion.first)
+                put("y", companion.second)
+                put("cooldown", companion.third)
+                if (s.companionStay) put("stay", true)
+                if (s.companionBond > 0) put("bond", s.companionBond)
+                if (s.companionId.isNotEmpty()) put("id", s.companionId)
+            },
+        )
+    }
+}
+
+private fun JsonObjectBuilder.putPartyAndRules(s: SaveState) {
+    if (s.party.isNotEmpty()) put("party", JsonArray(s.party.map { JsonPrimitive(it) })) // spec 10, "The party"
+    if (s.bonds.isNotEmpty()) put("bonds", JsonObject(s.bonds.mapValues { JsonPrimitive(it.value) }))
+    if (!s.rules.isDefault) put("rules", rulesJson(s.rules)) // spec 04: only values that are not 100
+}
+
+private fun JsonObjectBuilder.putWorldProgress(s: SaveState, meta: SaveMeta) {
+    if (meta.map == "world") {
+        put("explored", JsonArray(s.explored.map { JsonArray(listOf(JsonPrimitive(it.first), JsonPrimitive(it.second))) }))
+        put("stones", JsonArray(s.stones.map { JsonArray(listOf(JsonPrimitive(it.first), JsonPrimitive(it.second))) }))
+    }
+}
+
+private fun JsonObjectBuilder.putStoryState(story: StoryState) {
+    put(
+        "story",
+        buildJsonObject {
+            put("flags", buildJsonObject { for ((flag, value) in story.flags) put(flag, value) })
+            put("gold", story.gold)
+            put("guild_points", story.guildPoints)
+            put(
+                "quests",
+                buildJsonObject {
+                    for ((id, quest) in story.quests) {
+                        put(
+                            id,
+                            buildJsonObject {
+                                put("stage", quest.stage)
+                                put("progress", JsonArray(quest.progress.map { JsonPrimitive(it) }))
+                                put("done", quest.done)
+                                if (quest.day > 0L) put("day", quest.day) // spec 07, "Timed quests"
+                            },
+                        )
+                    }
+                },
+            )
+            if (story.dialogueActive) {
+                put(
+                    "dialogue",
+                    buildJsonObject {
+                        put("id", story.dialogueId)
+                        put("node", story.node)
+                        if (story.dialogueArgs.isNotEmpty()) {
+                            put("args", buildJsonObject { for ((key, value) in story.dialogueArgs) put(key, value) })
+                        }
+                    },
+                )
+            } else {
+                put("dialogue", JsonNull)
+            }
+        },
+    )
+}
+
+/** Writes a save document in the stable field order of spec 12. */
+fun saveToJson(s: SaveState, meta: SaveMeta): String =
+    buildJsonObject {
         put("save_version", SAVE_VERSION)
         put("game_version", meta.gameVersion)
         put("data_format_version", meta.dataFormatVersion)
         put("protagonist", meta.protagonist)
         put("seed", hex64(meta.seed))
         put("map", meta.map)
-        put(
-            "player",
-            buildJsonObject {
-                put("x", s.x)
-                put("y", s.y)
-                put("facing", JsonArray(listOf(JsonPrimitive(s.facingX), JsonPrimitive(s.facingY))))
-                put("facing_left", s.facingLeft)
-                put("moving", s.moving)
-                put("clip_tick", s.clipTick)
-                put("hp", s.hp)
-                put("level", s.level)
-                put("xp", s.xp)
-                put("deaths", s.deaths)
-                put("kills", s.kills)
-                put("iframes", s.iframes)
-                put("cooldown", s.cooldown)
-                put("phase", phaseName(s.phase))
-                put("phase_tick", s.phaseTick)
-                put("hit_set", JsonArray(s.hitSet.map { JsonPrimitive(it) }))
-            },
-        )
-        put(
-            "rng",
-            buildJsonObject {
-                put(
-                    "combat",
-                    buildJsonObject {
-                        put("state", hex64(s.combatState))
-                        put("inc", hex64(s.combatInc))
-                    },
-                )
-                put(
-                    "loot",
-                    buildJsonObject {
-                        put("state", hex64(s.lootState))
-                        put("inc", hex64(s.lootInc))
-                    },
-                )
-            },
-        )
-        put(
-            "enemies",
-            JsonArray(
-                s.enemies.map {
-                    buildJsonObject {
-                        put("x", it.x)
-                        put("y", it.y)
-                        put("hp", it.hp)
-                        put("state", it.state.id)
-                        put("state_tick", it.stateTick)
-                        it.spawner?.let { spawner -> put("spawner", JsonArray(listOf(JsonPrimitive(spawner.first), JsonPrimitive(spawner.second)))) }
-                    }
-                },
-            ),
-        )
+        putPlayerState(s)
+        putRandomStates(s)
+        putEnemyList(s.enemies)
         if (meta.map == "world") {
             put(
                 "cleared_spawners",
@@ -225,99 +352,16 @@ fun saveToJson(s: SaveState, meta: SaveMeta): String {
             )
         }
         put("world_ticks", s.worldTicks)
-        put(
-            "equipped",
-            buildJsonObject {
-                put("weapon", s.equippedWeapon ?: "")
-                put("armor", s.equippedArmor)
-                if (s.equippedAccessory.isNotEmpty()) put("accessory", s.equippedAccessory)
-            },
-        )
-        if (s.chest.isNotEmpty()) put("chest", buildJsonObject { for ((item, qty) in s.chest.toSortedMap()) put(item, qty) })
-        if (s.plots.isNotEmpty()) {
-            put("plots", JsonArray(s.plots.map { p -> JsonArray(listOf(JsonPrimitive(p.x), JsonPrimitive(p.y), JsonPrimitive(p.seed), JsonPrimitive(p.ripe))) }))
-        }
-        if (s.rolls.isNotEmpty()) put("rolls", buildJsonObject { for ((item, pct) in s.rolls.toSortedMap()) put(item, pct) })
-        if (s.runes.isNotEmpty()) put("runes", buildJsonObject { for ((weapon, rune) in s.runes.toSortedMap()) put(weapon, rune) })
-        if (s.tag.isNotEmpty()) put("tag", s.tag)
-        if (s.furniture.isNotEmpty()) {
-            put("furniture", JsonArray(s.furniture.map { f -> JsonArray(listOf(JsonPrimitive(f.x), JsonPrimitive(f.y), JsonPrimitive(f.item))) }))
-        }
-        if (s.talents.isNotEmpty()) put("talents", buildJsonObject { for ((id, rank) in s.talents) put(id, rank) })
-        if (s.counters.isNotEmpty()) put("counters", buildJsonObject { for ((name, count) in s.counters) put(name, count) })
-        if (s.bestiary.isNotEmpty()) put("bestiary", buildJsonObject { for ((id, count) in s.bestiary) put(id, count) })
-        s.tamedFriend?.let { f ->
-            put(
-                "friend",
-                buildJsonObject {
-                    put("enemy", f.enemy)
-                    put("x", f.x)
-                    put("y", f.y)
-                    put("cooldown", f.cooldown)
-                    if (f.stay) put("stay", true)
-                },
-            )
-        }
-        s.companion?.let { c ->
-            put(
-                "companion",
-                buildJsonObject {
-                    put("x", c.first)
-                    put("y", c.second)
-                    put("cooldown", c.third)
-                    if (s.companionStay) put("stay", true)
-                    if (s.companionBond > 0) put("bond", s.companionBond)
-                    if (s.companionId.isNotEmpty()) put("id", s.companionId)
-                },
-            )
-        }
-        if (s.party.isNotEmpty()) put("party", JsonArray(s.party.map { JsonPrimitive(it) })) // spec 10, "The party"
-        if (s.bonds.isNotEmpty()) put("bonds", JsonObject(s.bonds.mapValues { JsonPrimitive(it.value) }))
-        if (!s.rules.isDefault) put("rules", rulesJson(s.rules)) // the rules of the game (spec 04): only those that are not 100
-        if (meta.map == "world") {
-            put("explored", JsonArray(s.explored.map { JsonArray(listOf(JsonPrimitive(it.first), JsonPrimitive(it.second))) }))
-            put("stones", JsonArray(s.stones.map { JsonArray(listOf(JsonPrimitive(it.first), JsonPrimitive(it.second))) }))
-        }
+        putEquippedItems(s)
+        putStorageSections(s)
+        putBestiarySections(s)
+        putTamedFriend(s)
+        putCompanionState(s)
+        putPartyAndRules(s)
+        putWorldProgress(s, meta)
         put("inventory", buildJsonObject { for ((item, quantity) in s.inventory) put(item, quantity) })
-        put(
-            "story",
-            buildJsonObject {
-                put("flags", buildJsonObject { for ((flag, value) in s.story.flags) put(flag, value) })
-                put("gold", s.story.gold)
-                put("guild_points", s.story.guildPoints)
-                put(
-                    "quests",
-                    buildJsonObject {
-                        for ((id, q) in s.story.quests) {
-                            put(
-                                id,
-                                buildJsonObject {
-                                    put("stage", q.stage)
-                                    put("progress", JsonArray(q.progress.map { JsonPrimitive(it) }))
-                                    put("done", q.done)
-                                    if (q.day > 0L) put("day", q.day) // a timed quest (spec 07, "Timed quests")
-                                },
-                            )
-                        }
-                    },
-                )
-                if (s.story.dialogueActive) {
-                    put(
-                        "dialogue",
-                        buildJsonObject {
-                            put("id", s.story.dialogueId)
-                            put("node", s.story.node)
-                            if (s.story.dialogueArgs.isNotEmpty()) put("args", buildJsonObject { for ((k, v) in s.story.dialogueArgs) put(k, v) })
-                        },
-                    )
-                } else {
-                    put("dialogue", JsonNull)
-                }
-            },
-        )
-    }
-    return root.toString() + "\n"
-}
+        putStoryState(s.story)
+    }.toString() + "\n"
 
 /** Parses a save document; the failure carries the reason (invalid JSON, missing field, newer save_version). */
 fun saveFromJson(text: String): Result<SaveState> =
