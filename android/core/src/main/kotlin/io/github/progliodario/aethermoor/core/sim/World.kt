@@ -1365,20 +1365,34 @@ class WorldSim(
         item.rune?.let { return engrave(itemId, it) }
         item.temperStation?.let { return temper(itemId, it) }
         if (item.furniture != null) return placeFurniture(itemId)
+        return useConsumable(itemId, item)
+    }
+
+    private fun useConsumable(itemId: String, item: ItemDef): Boolean {
         val effects = itemUseEffects(item)
         val fullMp = derived.maxMp * 6000L
         if (!canApplyItemEffects(effects, fullMp)) return false
         applyItemBuffs(effects)
-        // The pocket of Yuki (spec 18): a roll from the seed and the number of items used so far.
-        val used = counters["used"] ?: 0
-        counters["used"] = used + 1
-        val keep = combat.gift.pocketKeepPm > 0 && (mix64(hash64(fnv1a64("pocket") xor combat.seed, used.toLong())) % 1000uL).toInt() < combat.gift.pocketKeepPm
-        if (keep) count("pocket_kept")
+        val keep = rollPocketKeep()
         if (effects.cleanse) cleanseItemStatuses()
-        if (effects.heal > 0L) player.hp = minOf(derived.maxHp, player.hp + effects.heal)
-        if (effects.mana > 0L) player.mpU = minOf(fullMp, player.mpU + effects.mana * 6000L)
+        restoreItemResources(effects, fullMp)
         consumeItemAfterUse(itemId, keep)
         return true
+    }
+
+    /** The pocket of Yuki (spec 18): a roll from the seed and the number of items used so far. */
+    private fun rollPocketKeep(): Boolean {
+        val used = counters["used"] ?: 0
+        counters["used"] = used + 1
+        val keep = combat.gift.pocketKeepPm > 0 &&
+            (mix64(hash64(fnv1a64("pocket") xor combat.seed, used.toLong())) % 1000uL).toInt() < combat.gift.pocketKeepPm
+        if (keep) count("pocket_kept")
+        return keep
+    }
+
+    private fun restoreItemResources(effects: ItemUseEffects, fullMp: Long) {
+        if (effects.heal > 0L) player.hp = minOf(derived.maxHp, player.hp + effects.heal)
+        if (effects.mana > 0L) player.mpU = minOf(fullMp, player.mpU + effects.mana * 6000L)
     }
 
     /** Events produced since the last call (damage numbers). */
