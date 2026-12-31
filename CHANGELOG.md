@@ -10,7 +10,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ### Changed
 - **Controller-aware interaction prompts**: nearby talk, Threshold Stone and gathering prompts now show the controller's `[X]` action when the gamepad was the last active device; keyboard and mouse prompts retain `[E]`.
 - **Roadmap accuracy**: reconcile the detailed M0-M11 gap table with delivered milestones, distinguish code completion from device/owner verification, and track the unresolved Android tutorial overlap as C4.3.
-- **Android simulation maintenance**: split item-use effect collection, eligibility, buff application, cleansing and consumption into focused helpers while preserving effect order and deterministic pocket rolls.
+- **Android simulation maintenance**: split consumable dispatch, pocket-keep rolls and resource restoration into focused helpers while preserving effect order and deterministic counters; the verified `useItem` Detekt fingerprint is removed.
 
 ### Added
 
