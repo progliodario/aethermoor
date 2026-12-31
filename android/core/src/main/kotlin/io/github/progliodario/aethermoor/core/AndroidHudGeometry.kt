@@ -9,8 +9,10 @@ data class HudRectDp(val x: Float, val y: Float, val width: Float, val height: F
     val bottom: Float get() = y + height
 
     fun intersects(other: HudRectDp, gap: Float = 0f): Boolean =
-        x < other.right + gap && other.x < right + gap &&
-            y < other.bottom + gap && other.y < bottom + gap
+        x < other.right + gap
+            && other.x < right + gap
+            && y < other.bottom + gap
+            && other.y < bottom + gap
 }
 
 /** Responsive screen regions shared by every Android HUD layer. */
@@ -96,8 +98,10 @@ data class AndroidHudMetrics(
                     width = cardWidth,
                     height = cardHeight,
                 )
-                val fits = card.x >= 0f && card.y >= 8f && card.right <= width - 8f &&
-                    card.bottom <= height - max(footerInsetDp, 24f)
+                val fits = card.x >= 0f
+                    && card.y >= 8f
+                    && card.right <= width - 8f
+                    && card.bottom <= height - max(footerInsetDp, 24f)
                 if (fits && actionRects.none { card.intersects(it, gap = 6f) }) return card
                 cardWidth -= 8f
             }

@@ -12,11 +12,11 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import io.github.progliodario.aethermoor.core.AndroidHudMetrics
 import io.github.progliodario.aethermoor.core.CrashLog
-import io.github.progliodario.aethermoor.core.HudRectDp
 import io.github.progliodario.aethermoor.core.CreditLine
 import io.github.progliodario.aethermoor.core.DiagnosticLog
 import io.github.progliodario.aethermoor.core.GameInfo
 import io.github.progliodario.aethermoor.core.HintDef
+import io.github.progliodario.aethermoor.core.HudRectDp
 import io.github.progliodario.aethermoor.core.MAP_CELL
 import io.github.progliodario.aethermoor.core.Pack
 import io.github.progliodario.aethermoor.core.TimeSample
@@ -2699,67 +2699,93 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     }
 
     private fun drawOverlays(world: WorldSim, camX: Float, camY: Float, tile: Float, k: Float, viewW: Float, viewH: Float) {
-        val renderBounds = WorldRenderBounds.aroundCamera(camX, camY, viewW, viewH)
+        val bounds = WorldRenderBounds.aroundCamera(camX, camY, viewW, viewH)
         shapes.projectionMatrix = camera.combined
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         shapes.begin(ShapeRenderer.ShapeType.Filled)
+        drawEnemyOverlayBars(world, bounds, camX, camY, tile, k)
+        drawAttackOverlay(world, camX, camY, tile)
+        drawPlayerBars(world)
+        shapes.end()
+    }
+
+    private fun drawEnemyOverlayBars(
+        world: WorldSim,
+        bounds: WorldRenderBounds,
+        camX: Float,
+        camY: Float,
+        tile: Float,
+        k: Float,
+    ) {
         for (enemy in world.enemies) {
-            if (enemy.state == EnemyState.DEAD || enemy.hp >= enemy.def.hp ||
-                !renderBounds.contains(enemy.position.x, enemy.position.y)
-            ) continue
-            val sprite = cache.get(enemy.def.art, max(16, tile.roundToInt())) ?: continue
-            val fx = (enemy.position.x - camX) * tile
-            val fy = (enemy.position.y - camY) * tile - sprite.height * k - 3f * k
-            val barW = 28f * k
-            shapes.color = Color(0.08f, 0.08f, 0.08f, 0.8f)
-            shapes.rect(fx - barW / 2f, fy, barW, 2f * k)
-            shapes.color = Color(0.86f, 0.27f, 0.27f, 1f)
-            shapes.rect(fx - barW / 2f, fy, barW * enemy.hp.toFloat() / enemy.def.hp.toFloat(), 2f * k)
-            // The stagger bar (spec 05, "Stagger") under the health: yellow while it fills, white and emptying while the creature is broken.
-            val need = max(1L, enemy.def.hp * enemy.def.staggerPct / 100)
-            val stagger = if (enemy.broken > 0) enemy.broken / 120f else enemy.stagger.toFloat() / need.toFloat()
-            if (enemy.def.staggerPct > 0 && stagger > 0f) {
-                shapes.color = Color(0.08f, 0.08f, 0.08f, 0.8f)
-                shapes.rect(fx - barW / 2f, fy + 2.5f * k, barW, 1f * k)
-                shapes.color = if (enemy.broken > 0) Color.WHITE else Color(1f, 0.82f, 0.31f, 1f)
-                shapes.rect(fx - barW / 2f, fy + 2.5f * k, barW * minOf(stagger, 1f), 1f * k)
+            val hidden = enemy.state == EnemyState.DEAD || enemy.hp >= enemy.def.hp
+            val outside = !bounds.contains(enemy.position.x, enemy.position.y)
+            if (!hidden && !outside) {
+                val sprite = cache.get(enemy.def.art, max(16, tile.roundToInt()))
+                if (sprite != null) {
+                    val fx = (enemy.position.x - camX) * tile
+                    val fy = (enemy.position.y - camY) * tile - sprite.height * k - 3f * k
+                    val barWidth = 28f * k
+                    shapes.color = Color(0.08f, 0.08f, 0.08f, 0.8f)
+                    shapes.rect(fx - barWidth / 2f, fy, barWidth, 2f * k)
+                    shapes.color = Color(0.86f, 0.27f, 0.27f, 1f)
+                    shapes.rect(fx - barWidth / 2f, fy, barWidth * enemy.hp.toFloat() / enemy.def.hp.toFloat(), 2f * k)
+                    drawEnemyStaggerBar(enemy, fx, fy, barWidth, k)
+                }
             }
         }
+    }
 
-        val p = world.player
-        if (p.phase == AttackPhase.ACTIVE || p.phase == AttackPhase.RECOVERY) {
-            val skill = world.combat.skill
-            val radius = skill.radiusX100 / 100f * tile
-            val centerDeg = atan2(p.facing.y, p.facing.x) * 180f / PI.toFloat()
-            shapes.color = Color(1f, 1f, 1f, if (p.phase == AttackPhase.ACTIVE) 0.35f else 0.12f)
-            shapes.arc(
-                (p.position.x - camX) * tile,
-                (p.position.y - camY) * tile - 0.5f * tile,
-                radius,
-                centerDeg - skill.angleDeg / 2f,
-                skill.angleDeg.toFloat(),
-            )
-        }
+    private fun drawEnemyStaggerBar(enemy: Enemy, fx: Float, fy: Float, barWidth: Float, k: Float) {
+        val need = max(1L, enemy.def.hp * enemy.def.staggerPct / 100)
+        val stagger = if (enemy.broken > 0) enemy.broken / 120f else enemy.stagger.toFloat() / need.toFloat()
+        if (enemy.def.staggerPct <= 0 || stagger <= 0f) return
+        shapes.color = Color(0.08f, 0.08f, 0.08f, 0.8f)
+        shapes.rect(fx - barWidth / 2f, fy + 2.5f * k, barWidth, 1f * k)
+        shapes.color = if (enemy.broken > 0) Color.WHITE else Color(1f, 0.82f, 0.31f, 1f)
+        shapes.rect(fx - barWidth / 2f, fy + 2.5f * k, barWidth * minOf(stagger, 1f), 1f * k)
+    }
 
+    private fun drawAttackOverlay(world: WorldSim, camX: Float, camY: Float, tile: Float) {
+        val player = world.player
+        if (player.phase != AttackPhase.ACTIVE && player.phase != AttackPhase.RECOVERY) return
+        val skill = world.combat.skill
+        val radius = skill.radiusX100 / 100f * tile
+        val centerDeg = atan2(player.facing.y, player.facing.x) * 180f / PI.toFloat()
+        shapes.color = Color(1f, 1f, 1f, if (player.phase == AttackPhase.ACTIVE) 0.35f else 0.12f)
+        shapes.arc(
+            (player.position.x - camX) * tile,
+            (player.position.y - camY) * tile - 0.5f * tile,
+            radius,
+            centerDeg - skill.angleDeg / 2f,
+            skill.angleDeg.toFloat(),
+        )
+    }
+
+    private fun drawPlayerBars(world: WorldSim) {
         val density = Gdx.graphics.density
         val hud = AndroidHudMetrics.forViewport(Gdx.graphics.width / density, Gdx.graphics.height / density)
-        val barW = hud.healthBarWidthDp * density
-        val barH = 16f * density
+        val player = world.player
+        val barWidth = hud.healthBarWidthDp * density
+        val barHeight = 16f * density
         val x = 12f * density
         val y = 12f * density
-        val hpRatio = (p.hp.toFloat() / world.derived.maxHp.toFloat()).coerceIn(0f, 1f)
-        val need = world.combat.xpTable.getOrNull((p.level - 1).toInt()) ?: 0L
-        val xpRatio = if (need > 0) (p.xp.toFloat() / need.toFloat()).coerceIn(0f, 1f) else 0f
+        val hpRatio = (player.hp.toFloat() / world.derived.maxHp.toFloat()).coerceIn(0f, 1f)
+        val xpNeed = world.combat.xpTable.getOrNull((player.level - 1).toInt()) ?: 0L
+        val xpRatio = if (xpNeed > 0) (player.xp.toFloat() / xpNeed.toFloat()).coerceIn(0f, 1f) else 0f
         val mpRatio = (world.mp.toFloat() / maxOf(world.derived.maxMp, 1L).toFloat()).coerceIn(0f, 1f)
-        val below = 10f * density // the mana bar sits between the health bar and the experience bar
-        drawBar(x, y + barH + 4f, barW, 7f * density, mpRatio, Color(0.31f, 0.55f, 1f, 1f))
-        drawBar(x, y, barW, barH, hpRatio, Color(0.82f, 0.24f, 0.24f, 1f))
-        drawBar(x, y + barH + 6f + below, barW, 6f * density, xpRatio, Color(0.35f, 0.78f, 0.47f, 1f))
-        // The two abilities next to the bars: a square that fills while the cooldown runs and is lit when the ability is ready
-        // (green: the dodge roll, blue: the power strike, which also needs enough mana).
+        val below = 10f * density
+        drawBar(x, y + barHeight + 4f, barWidth, 7f * density, mpRatio, Color(0.31f, 0.55f, 1f, 1f))
+        drawBar(x, y, barWidth, barHeight, hpRatio, Color(0.82f, 0.24f, 0.24f, 1f))
+        drawBar(x, y + barHeight + 6f + below, barWidth, 6f * density, xpRatio, Color(0.35f, 0.78f, 0.47f, 1f))
+        drawAbilityPips(world, x, y, barWidth, density, hud)
+    }
+
+    private fun drawAbilityPips(world: WorldSim, x: Float, y: Float, barWidth: Float, density: Float, hud: AndroidHudMetrics) {
+        val player = world.player
         val pip = 15f * density
-        var pipX = if (hud.portrait) x else x + barW + 8f * density
+        var pipX = if (hud.portrait) x else x + barWidth + 8f * density
         val pipY = if (hud.portrait) hud.abilityPipsTopDp * density else y
         fun drawPip(ready: Float, lit: Boolean, color: Color) {
             shapes.color = Color(0.04f, 0.08f, 0.16f, 0.85f)
@@ -2769,16 +2795,87 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             shapes.rect(pipX, pipY + pip * (1f - filled), pip, pip * filled)
             pipX += pip + 6f * density
         }
-        val combatSetup = world.combat
-        if (combatSetup.dodge.enabled) drawPip(1f - p.dodgeCooldown.toFloat() / maxOf(combatSetup.dodge.cooldown, 1), p.dodgeCooldown == 0, Color(0.35f, 0.86f, 0.47f, 1f))
-        if (combatSetup.gift.deathSaveTicks > 0) { // the Eternal Aegis: lit when the death save is ready
-            drawPip(1f - p.deathSaveCd.toFloat() / combatSetup.gift.deathSaveTicks, p.deathSaveCd == 0, Color(1f, 0.84f, 0.35f, 1f))
+        val combat = world.combat
+        if (combat.dodge.enabled) {
+            drawPip(1f - player.dodgeCooldown.toFloat() / maxOf(combat.dodge.cooldown, 1), player.dodgeCooldown == 0, Color(0.35f, 0.86f, 0.47f, 1f))
         }
-        if (combatSetup.strike.enabled) {
-            val strikeCooldown = combatSetup.strike.skill.cooldown
-            drawPip(1f - minOf(p.cooldown, strikeCooldown).toFloat() / maxOf(strikeCooldown, 1), p.cooldown == 0 && world.mp >= combatSetup.strike.mp, Color(0.39f, 0.63f, 1f, 1f))
+        if (combat.gift.deathSaveTicks > 0) {
+            drawPip(1f - player.deathSaveCd.toFloat() / combat.gift.deathSaveTicks, player.deathSaveCd == 0, Color(1f, 0.84f, 0.35f, 1f))
         }
-        shapes.end()
+        if (combat.strike.enabled) {
+            val cooldown = combat.strike.skill.cooldown
+            drawPip(1f - minOf(player.cooldown, cooldown).toFloat() / maxOf(cooldown, 1), player.cooldown == 0 && world.mp >= combat.strike.mp, Color(0.39f, 0.63f, 1f, 1f))
+        }
+    }
+
+    private fun drawPlayerStatus(status: String, statusX: Float, hud: AndroidHudMetrics, density: Float) {
+        if (status.isEmpty()) return
+        font.color = Color(1f, 0.59f, 0.35f, 1f)
+        val text = if (hud.portrait) fitHudLine(status, max(1f, hud.clockXdp * density - statusX - 8f * density)) else status
+        font.draw(batch, text, statusX, 12f * density + 16f * density + 20f + 10f * density)
+        font.color = Color.WHITE
+    }
+
+    private fun drawClockAndRegion(world: WorldSim, data: Assets, hud: AndroidHudMetrics, density: Float) {
+        val time = world.time() ?: return
+        val hour = time.todPm * 24 / 1000
+        val minute = time.todPm * 1440 / 1000 % 60
+        val clock = data.pack.text(
+            language,
+            "\$i18n:ui.clock",
+            mapOf(
+                "day" to time.day,
+                "time" to "%02d:%02d".format(hour, minute),
+                "season" to seasonName(world, time),
+                "weather" to data.pack.text(language, "\$i18n:weather.${time.kind}"),
+            ),
+        )
+        if (hud.portrait) {
+            drawPortraitClock(world, data, hud, density, clock)
+        } else {
+            drawLandscapeClock(world, data, density, clock)
+        }
+    }
+
+    private fun drawPortraitClock(world: WorldSim, data: Assets, hud: AndroidHudMetrics, density: Float, clock: String) {
+        val clockX = hud.clockXdp * density
+        val clockWidth = hud.clockWidthDp * density
+        layout.setText(font, clock, Color.WHITE, clockWidth, com.badlogic.gdx.utils.Align.right, true)
+        val clockY = 12f * density + font.lineHeight
+        font.draw(batch, layout, clockX, clockY)
+        var nextY = clockY + layout.height + font.lineHeight * 0.25f
+        val region = currentRegionName(world, data)
+        if (region != null) {
+            font.color = Color(1f, 0.84f, 0.47f, 1f)
+            layout.setText(font, region, font.color, clockWidth, com.badlogic.gdx.utils.Align.right, true)
+            font.draw(batch, layout, clockX, nextY + layout.height)
+            nextY += layout.height + font.lineHeight * 0.35f
+            font.color = Color.WHITE
+        }
+        if (world.defenseActive) drawDefenseLine(world, data, clockX, nextY + font.lineHeight, clockWidth)
+    }
+
+    private fun drawLandscapeClock(world: WorldSim, data: Assets, density: Float, clock: String) {
+        layout.setText(font, clock)
+        hudText(clock, Gdx.graphics.width - layout.width - 12f * density, 12f * density + 2f)
+        drawDefenseLine(world, data)
+        val region = currentRegionName(world, data) ?: return
+        font.color = Color(1f, 0.84f, 0.47f, 1f)
+        layout.setText(font, region)
+        hudText(region, Gdx.graphics.width - layout.width - 12f * density, 12f * density + 2f + font.lineHeight * 1.2f)
+        font.color = Color.WHITE
+    }
+
+    private fun currentRegionName(world: WorldSim, data: Assets): String? {
+        val store = world.chunks ?: return null
+        val player = world.player
+        val regionIndex = regionAt(store.params, floor(player.position.x).toInt(), floor(player.position.y).toInt())
+        val name = data.pack.text(language, store.params.regions[regionIndex].name)
+        if (lastRegion >= 0 && regionIndex != lastRegion) {
+            showNotice(data.pack.text(language, "\$i18n:ui.region_enter", mapOf("region" to name)))
+        }
+        lastRegion = regionIndex
+        return name
     }
 
     /** The name of the season of the time sample (spec 08), empty without seasons. */
@@ -2803,60 +2900,8 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         // In portrait, the effects stay in the left header column rather than colliding with the clock.
         val status = listOf(p.burn to "burn", p.chill to "chill", p.stun to "stun", p.weaken to "weaken", p.fortify to "fortify", p.ward to "ward", p.regen to "regen", p.haste to "haste")
             .filter { it.first > 0 }.joinToString("  ") { data.pack.text(language, "\$i18n:ui.status_${it.second}") }
-        if (status.isNotEmpty()) {
-            font.color = Color(1f, 0.59f, 0.35f, 1f)
-            val statusText = if (hud.portrait) fitHudLine(status, max(1f, hud.clockXdp * density - statusX - 8f * density)) else status
-            font.draw(batch, statusText, statusX, 12f * density + 16f * density + 20f + 10f * density)
-            font.color = Color.WHITE
-        }
-        world.time()?.let { time ->
-            val hour = time.todPm * 24 / 1000
-            val minute = time.todPm * 1440 / 1000 % 60
-            val clock = data.pack.text(
-                language,
-                "\$i18n:ui.clock",
-                mapOf(
-                    "day" to time.day,
-                    "time" to "%02d:%02d".format(hour, minute),
-                    "season" to seasonName(world, time),
-                    "weather" to data.pack.text(language, "\$i18n:weather.${time.kind}"),
-                ),
-            )
-            if (hud.portrait) {
-                val clockX = hud.clockXdp * density
-                val clockWidth = hud.clockWidthDp * density
-                layout.setText(font, clock, Color.WHITE, clockWidth, com.badlogic.gdx.utils.Align.right, true)
-                val clockY = 12f * density + font.lineHeight
-                font.draw(batch, layout, clockX, clockY)
-                var nextY = clockY + layout.height + font.lineHeight * 0.25f
-                world.chunks?.let { store ->
-                    val regionIndex = regionAt(store.params, floor(p.position.x).toInt(), floor(p.position.y).toInt())
-                    val name = data.pack.text(language, store.params.regions[regionIndex].name)
-                    if (lastRegion >= 0 && regionIndex != lastRegion) showNotice(data.pack.text(language, "\$i18n:ui.region_enter", mapOf("region" to name)))
-                    lastRegion = regionIndex
-                    font.color = Color(1f, 0.84f, 0.47f, 1f)
-                    layout.setText(font, name, font.color, clockWidth, com.badlogic.gdx.utils.Align.right, true)
-                    font.draw(batch, layout, clockX, nextY + layout.height)
-                    nextY += layout.height + font.lineHeight * 0.35f
-                    font.color = Color.WHITE
-                }
-                if (world.defenseActive) drawDefenseLine(world, data, clockX, nextY + font.lineHeight, clockWidth)
-            } else {
-                layout.setText(font, clock)
-                hudText(clock, Gdx.graphics.width - layout.width - 12f * density, 12f * density + 2f)
-                drawDefenseLine(world, data)
-                world.chunks?.let { store ->
-                    val regionIndex = regionAt(store.params, floor(p.position.x).toInt(), floor(p.position.y).toInt())
-                    val name = data.pack.text(language, store.params.regions[regionIndex].name)
-                    if (lastRegion >= 0 && regionIndex != lastRegion) showNotice(data.pack.text(language, "\$i18n:ui.region_enter", mapOf("region" to name)))
-                    lastRegion = regionIndex
-                    font.color = Color(1f, 0.84f, 0.47f, 1f)
-                    layout.setText(font, name)
-                    hudText(name, Gdx.graphics.width - layout.width - 12f * density, 12f * density + 2f + font.lineHeight * 1.2f)
-                    font.color = Color.WHITE
-                }
-            }
-        }
+        drawPlayerStatus(status, statusX, hud, density)
+        drawClockAndRegion(world, data, p, hud, density)
         for (f in floating) {
             font.color = when {
                 f.onPlayer -> Color(1f, 0.35f, 0.35f, 1f)
@@ -4769,11 +4814,16 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     /** The buttons of the active abilities that were learned (spec 11, "Active abilities"), in a third row; dim while one waits. */
     private fun companionHudSlotCount(world: WorldSim): Int =
-        if (world.companionDef == null) 0 else if (world.party.size > 1) 3 else 2
+        when {
+            world.companionDef == null -> 0
+            world.party.size > 1 -> 3
+            else -> 2
+        }
 
-    private fun learnedAbilityKinds(world: WorldSim): List<String> =
-        listOf("burst", "mend").filter { world.abilityTalent(it) != null } +
-            if (world.combat.gift.tameHpPct > 0) listOf("tame") else emptyList()
+    private fun learnedAbilityKinds(world: WorldSim): List<String> {
+        val kinds = listOf("burst", "mend").filter { world.abilityTalent(it) != null }
+        return if (world.combat.gift.tameHpPct > 0) kinds + "tame" else kinds
+    }
 
     private fun additionalHudRows(world: WorldSim): Int {
         val slots = companionHudSlotCount(world) + learnedAbilityKinds(world).size
@@ -6292,7 +6342,6 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         private const val JOURNAL_OPTION_ROW_STEP = 44f
 
         /** The compact rows of buttons of the HUD (spec 16, "Android"), in dp: the top of the first, the step to the next, their height. */
-        private const val HUD_ROW_TOP = 70f
         private const val HUD_ROW_STEP = 36f
         private const val HUD_BUTTON_H = 30f
 
