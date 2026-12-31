@@ -606,32 +606,32 @@ Questo elenco confronta le consegne dei documenti 06 (M0-M12) con lo stato reale
 
 | Milestone | Consegna del piano | Stato oggi | Dove |
 |---|---|---|---|
-| M0 | tag `v0.0.1` | non creato | G1 |
-| M2 | prova della perdita del contesto GL su Android | non provata | C4.2 |
-| M2 | rotazione Android senza perdita di stato; 60 FPS nello scenario di prestazione | non misurati | C4.2 |
-| M2 | golden con tolleranza sulle tre piattaforme | c'è la suite `raster` e il controllo dei fotogrammi del desktop; manca il confronto su Android | C4.2 |
-| M4 | schermate dichiarative (ADR 0008) | non fatte: le schermate sono nel codice | B1.2 (ADR 0014) |
-| M4 | tema "Finestra di sistema" | non dichiarato come tema | B1.2 |
-| M4 | cambio di lingua a caldo | i due client hanno una scelta della lingua; il cambio a caldo va provato dal proprietario | checklist (B1.6) |
-| M5 | streaming dei chunk con thread di lavoro | non fatto: la generazione è sul thread principale | C4.1 |
-| M5 | persistenza dei delta per chunk | non fatta: il piano la rimandava alla reincarnazione (`docs/spec/12`) | G1: raccomandazione, non serve (sezione 8) |
-| M5 | prestazioni: tempo di generazione entro budget, 60 FPS | non misurate | C4.2 |
-| M6 | carri che si vedono viaggiare | non fatto | B3.1 |
-| M6 | paesani che vanno alla festa | non fatto | B3.2 |
-| M6 | scenario "una settimana di gioco senza anomalie" | non esiste | C5.1 |
-| M6 | suite con i nomi del piano (`crafting_quality`, `economy_price`, `time_season`, `weather`) | i casi ci sono con altri nomi; la corrispondenza non è scritta | C5.1 |
-| M7 | party da tre, abilità di coppia | non risulta fatto: c'è un compagno per protagonista | C2.1 |
-| M7 | controller per i comandi dei compagni | non verificato; il piano lo dà come mancante | E2.2 |
-| M8 | difficoltà e Hardcore | non fatte. Hardcore va contro la regola della facilità | G1: raccomandazione (sezione 8) |
-| M8 | alberi di abilità con doni e classi | i doni ci sono; le classi no | G1: conferma che i doni sostituiscono le classi |
-| M8 | affissi che si scelgono | non fatto | C1.2 |
-| M9 | altre storie per protagonista | non fatte | D1-D4 |
-| M9 | modalità Dungeon di Gideon | non fatta | C3.1 |
-| M10 | modalità qualità; effetti visivi completi | non fatte | E1.1 |
-| M10 | log dei crash in locale | non fatto | E1.2 |
-| M10 | rimappatura e editor del layout tattile | la rimappatura è solo sul desktop; l'editor non c'è | E2.1 |
-| M10 | localizzazione revisionata; checklist di accessibilità | il controllo automatico c'è; la revisione e la checklist no | E1.3 |
-| M11 | pacchetti firmati; pagina di download; documentazione per i mod | non fatti | E3, E4 |
+| M0 | tag `v0.0.1` | non creato; il tag e la pubblicazione restano decisioni del proprietario | G1 |
+| M2 | prova della perdita del contesto GL su Android | la gestione delle texture è implementata e il test notturno esiste; la prova dedicata e stabile sul dispositivo non è ancora dimostrata | C4.2 |
+| M2 | rotazione Android senza perdita di stato; 60 FPS nello scenario di prestazione | la rotazione ha test strumentati; il test notturno più recente ha rilevato una regressione del ciclo Activity su API 34; 60 FPS reali non misurati | C4.2 |
+| M2 | golden con tolleranza sulle tre piattaforme | suite raster e frame golden desktop presenti; confronto raster Android non documentato come gate equivalente | C4.2 |
+| M4 | schermate dichiarative (ADR 0008) | rinviate fino alla 1.0: le schermate restano nel codice dei client per ADR 0014 | decisione architetturale fatta (B1.2) |
+| M4 | tema "Finestra di sistema" | regole e valori descritti nella spec 15; il tema resta implementato nel codice dei client | B1.2 |
+| M4 | cambio di lingua a caldo | scelta lingua presente; prova manuale di cambio durante una sessione ancora da registrare | checklist (B1.6) |
+| M5 | streaming dei chunk con thread di lavoro | fatto: prefetch asincrono, consumo deterministico nel tick e ThreadSanitizer notturno | C4.1 |
+| M5 | persistenza dei delta per chunk | non implementata; non necessaria per il modello attuale, salvo diversa decisione architetturale | G1 |
+| M5 | prestazioni: tempo di generazione entro budget, 60 FPS | budget CI per chunk/tick verificati; prestazioni reali Android non ancora conformi/documentate | C4.2 |
+| M6 | carri che si vedono viaggiare | fatto: viaggiatori in movimento e carro di Odo disegnato sui due client | B3.1 |
+| M6 | paesani che vanno alla festa | fatto: condizioni di presenza e ospiti stagionali coperti dai vettori | B3.2 |
+| M6 | scenario "una settimana di gioco senza anomalie" | fatto: scenario `week_of_play` e invarianti nel riferimento e nei due client | C5.1 |
+| M6 | suite con i nomi del piano (`crafting_quality`, `economy_price`, `time_season`, `weather`) | mappatura generata in `docs/design/suites.md` | C5.1 |
+| M7 | party da tre, abilità di coppia | gruppo di compagni selezionabili e colpo di coppia presenti; non è implementato un party simultaneo di tre membri | C2.1; differenza di portata documentata |
+| M7 | controller per i comandi dei compagni | supporto controller Android presente; prova su hardware reale ancora a carico del proprietario | E2.2 |
+| M8 | difficoltà e Hardcore | difficoltà regolabile presente; Hardcore non implementato e non pianificato perché contrasta con la regola della facilità | G1 |
+| M8 | alberi di abilità con doni e classi | sistema dei doni/talenti presente; classi sostituite dai doni secondo la decisione di progetto | G1 |
+| M8 | affissi che si scelgono | fatto: prisma degli affissi e scelta deterministica tra offerte | C1.2 |
+| M9 | altre storie per protagonista | fatto: otto storie laterali, una per protagonista | D1-D4 |
+| M9 | modalità Dungeon di Gideon | fatto nella forma ridotta scelta dal proprietario | C3.1 |
+| M10 | modalità qualità; effetti visivi completi | livelli di qualità presenti; la rifinitura VFX e la verifica visiva restano parte del gate 1.0 | E1.1; roadmap M10 |
+| M10 | log dei crash in locale | fatto: log locale e test su entrambi i client | E1.2 |
+| M10 | rimappatura e editor del layout tattile | fatto: editor Android per i quattro pulsanti d'azione; tastiera desktop rimappabile | E2.1 |
+| M10 | localizzazione revisionata; checklist di accessibilità | checklist e controlli automatici presenti; rilettura editoriale completa non certificata | E1.3 |
+| M11 | pacchetti firmati; pagina di download; documentazione per i mod | documentazione mod fatta; firma e pagina di download aspettano decisioni/azioni del proprietario | E3.2, E4.2, E4.1 |
 
 ## 8. Decisioni del proprietario
 
