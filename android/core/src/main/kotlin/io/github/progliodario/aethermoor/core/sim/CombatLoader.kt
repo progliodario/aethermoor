@@ -233,6 +233,111 @@ private fun loadEnemy(pack: Pack, id: String): EnemyDef {
     )
 }
 
+private data class StartingCombatKit(
+    val startWeapon: String,
+    val weaponAtk: Long,
+    val weaponMatk: Long,
+    val skill: SkillDef,
+    val dodge: DodgeDef,
+    val strike: StrikeDef,
+)
+
+private fun loadStartingCombatKit(pack: Pack, protagonist: ProtagonistDef): StartingCombatKit {
+    // The weapon in hand: the first starting item that is a weapon.
+    val startWeapon = protagonist.startingItems.firstOrNull {
+        document(pack, it).getValue("kind").jsonPrimitive.content == "weapon"
+    } ?: ""
+    val weapon = if (startWeapon.isEmpty()) null else document(pack, startWeapon).getValue("weapon").jsonObject
+    val weaponAtk = weapon?.getValue("atk")?.jsonPrimitive?.long ?: 0L
+    val weaponMatk = weapon?.getValue("matk")?.jsonPrimitive?.long ?: 0L
+
+    val skills = protagonist.startingSkills.map { document(pack, it) }
+    val withHitbox = skills.filter { it["hitbox"] != null }
+    // The attack: the first skill with a hitbox; the power strike: the second one.
+    val skill = skillOf(requireNotNull(withHitbox.firstOrNull()) { "the protagonist has no skill with a hitbox" })
+    val strike = withHitbox.getOrNull(1)?.let {
+        StrikeDef(enabled = true, mp = it.getValue("cost").jsonObject.getValue("mp").jsonPrimitive.long, skill = skillOf(it))
+    } ?: StrikeDef()
+    // The dodge roll: the first skill with a movement block.
+    val dodge = skills.firstOrNull { it["movement"] != null }?.let { dodgeOf(it) } ?: DodgeDef()
+    return StartingCombatKit(startWeapon, weaponAtk, weaponMatk, skill, dodge, strike)
+}
+
+private fun loadCombatSpawns(pack: Pack, map: TileMap): List<EnemySpawn> {
+    val enemies = HashMap<String, EnemyDef>()
+    return map.spawners.map { spawn ->
+        EnemySpawn(enemies.getOrPut(spawn.enemy) { loadEnemy(pack, spawn.enemy) }, spawn.x, spawn.y)
+    }
+}
+
+private fun loadStorySetup(pack: Pack, map: TileMap): StorySetup {
+    val quests = HashMap<String, QuestDef>()
+    val dialogues = HashMap<String, DialogueDef>()
+    // Every quest and dialogue document of the pack, in pack order.
+    for ((id, path) in pack.documentPaths) {
+        val isQuest = path.startsWith("quests/")
+        val isDialogue = path.startsWith("dialogues/")
+        if (!isQuest && !isDialogue) continue
+        val text = requireNotNull(pack.readFile(path)) { "cannot read $id" }
+        if (isQuest) {
+            quests[id] = parseQuest(text).getOrThrow()
+        } else {
+            dialogues[id] = parseDialogue(text).getOrThrow()
+        }
+    }
+    val npcs = map.npcs.map {
+        NpcDef(
+            it.key,
+            it.dialogue,
+            it.variant,
+            it.x,
+            it.y,
+            whenCond = it.whenJson.takeIf(String::isNotEmpty)?.let(::parseConditionText),
+            route = it.route,
+            walk = it.walk,
+            vehicleArt = it.vehicleArt,
+        )
+    }
+    return StorySetup(quests, dialogues, npcs)
+}
+
+private fun loadItemDefinition(pack: Pack, id: String): ItemDef {
+    val doc = document(pack, id)
+    return ItemDef(
+        effects = doc["use"]?.jsonObject?.getValue("effects")?.jsonArray?.map {
+            val effect = it.jsonObject
+            ItemEffect(
+                effect.getValue("effect").jsonPrimitive.content,
+                effect["amount"]?.jsonPrimitive?.long ?: 0L,
+                effect["ticks"]?.jsonPrimitive?.int ?: 0,
+            )
+        } ?: emptyList(),
+        kind = doc.getValue("kind").jsonPrimitive.content,
+        price = doc.getValue("price").jsonPrimitive.long,
+        stackMax = doc["stack_max"]?.jsonPrimitive?.int ?: 0,
+        weapon = doc["weapon"]?.jsonObject?.let {
+            WeaponStats(it.getValue("atk").jsonPrimitive.long, it.getValue("matk").jsonPrimitive.long, it["element"]?.jsonPrimitive?.content ?: "none")
+        },
+        armor = doc["armor"]?.jsonObject?.let { ArmorStats(it.getValue("def").jsonPrimitive.long, it.getValue("mdef").jsonPrimitive.long) },
+        accessory = doc["accessory"]?.jsonObject?.let { accessoryOf(it) },
+        rune = doc["rune"]?.jsonObject?.let { runeOf(it) },
+        affix = doc["affix"]?.jsonObject?.let { accessoryOf(it) },
+        affixRoll = doc["affix_roll"]?.jsonObject?.let { Pair(it.getValue("min_pct").jsonPrimitive.int, it.getValue("max_pct").jsonPrimitive.int) },
+        furniture = doc["furniture"]?.jsonObject?.let { furnitureOf(it) },
+        temperStation = doc["temper"]?.jsonObject?.let { it["station"]?.jsonPrimitive?.content ?: "" },
+        reforgeStation = doc["reforge"]?.jsonObject?.let { it["station"]?.jsonPrimitive?.content ?: "" },
+        affixFamily = doc["affix_family"]?.jsonPrimitive?.content ?: "",
+    )
+}
+
+private fun loadItemDefinitions(pack: Pack): HashMap<String, ItemDef> {
+    val items = HashMap<String, ItemDef>()
+    for ((id, path) in pack.documentPaths) {
+        if (path.startsWith("items/")) items[id] = loadItemDefinition(pack, id)
+    }
+    return items
+}
+
 /**
  * Reads the protagonist, its first weapon and first skill with a hitbox, the enemies named by the map spawners
  * (with their behaviors) and the XP table.
@@ -250,86 +355,25 @@ fun loadCombatSetup(
 ): Result<CombatSetup> =
     runCatching {
         val protagonist = parseProtagonist(requireNotNull(pack.readDocument(protagonistId)) { "missing $protagonistId" }).getOrThrow()
-
-        // the weapon in hand: the first starting item that is a weapon
-        val startWeapon = protagonist.startingItems.firstOrNull { document(pack, it).getValue("kind").jsonPrimitive.content == "weapon" } ?: ""
-        val weapon = if (startWeapon.isEmpty()) null else document(pack, startWeapon).getValue("weapon").jsonObject
-        val weaponAtk = weapon?.getValue("atk")?.jsonPrimitive?.long ?: 0L
-        val weaponMatk = weapon?.getValue("matk")?.jsonPrimitive?.long ?: 0L
-
-        val skills = protagonist.startingSkills.map { document(pack, it) }
-        val withHitbox = skills.filter { it["hitbox"] != null }
-        // the attack: the first skill with a hitbox; the power strike: the second one
-        val skill = skillOf(requireNotNull(withHitbox.firstOrNull()) { "the protagonist has no skill with a hitbox" })
-        val strike = withHitbox.getOrNull(1)?.let {
-            StrikeDef(enabled = true, mp = it.getValue("cost").jsonObject.getValue("mp").jsonPrimitive.long, skill = skillOf(it))
-        } ?: StrikeDef()
-        // the dodge roll: the first skill with a `movement` block
-        val dodge = skills.firstOrNull { it["movement"] != null }?.let { dodgeOf(it) } ?: DodgeDef()
-
-        val enemies = HashMap<String, EnemyDef>()
-        val spawns = map.spawners.map { spawn ->
-            EnemySpawn(enemies.getOrPut(spawn.enemy) { loadEnemy(pack, spawn.enemy) }, spawn.x, spawn.y)
-        }
-
-        // Story: every quest and dialogue document of the pack, and the NPCs of the map.
-        val quests = HashMap<String, QuestDef>()
-        val dialogues = HashMap<String, DialogueDef>()
-        for ((id, path) in pack.documentPaths) {
-            val isQuest = path.startsWith("quests/")
-            val isDialogue = path.startsWith("dialogues/")
-            if (!isQuest && !isDialogue) continue
-            val text = requireNotNull(pack.readFile(path)) { "cannot read $id" }
-            if (isQuest) {
-                quests[id] = parseQuest(text).getOrThrow()
-            } else {
-                dialogues[id] = parseDialogue(text).getOrThrow()
-            }
-        }
-        val npcs = map.npcs.map { NpcDef(it.key, it.dialogue, it.variant, it.x, it.y, whenCond = it.whenJson.takeIf { w -> w.isNotEmpty() }?.let { w -> parseConditionText(w) }, route = it.route, walk = it.walk, vehicleArt = it.vehicleArt) }
+        val starting = loadStartingCombatKit(pack, protagonist)
+        val spawns = loadCombatSpawns(pack, map)
+        val story = loadStorySetup(pack, map)
         val talentData = loadTalents(pack)
         val chestData = pack.readDocument("base:storage/chests")?.let { Json.parseToJsonElement(it).jsonObject }
         val homeData = pack.readDocument("base:home/cottage")?.let { Json.parseToJsonElement(it).jsonObject }
-
-        // Items that can be used (spec 06).
-        val items = HashMap<String, ItemDef>()
-        for ((id, path) in pack.documentPaths) {
-            if (!path.startsWith("items/")) continue
-            val doc = document(pack, id)
-            items[id] = ItemDef(
-                effects = doc["use"]?.jsonObject?.getValue("effects")?.jsonArray?.map {
-                    val o = it.jsonObject
-                    ItemEffect(o.getValue("effect").jsonPrimitive.content, o["amount"]?.jsonPrimitive?.long ?: 0L, o["ticks"]?.jsonPrimitive?.int ?: 0)
-                } ?: emptyList(),
-                kind = doc.getValue("kind").jsonPrimitive.content,
-                price = doc.getValue("price").jsonPrimitive.long,
-                stackMax = doc["stack_max"]?.jsonPrimitive?.int ?: 0,
-                weapon = doc["weapon"]?.jsonObject?.let {
-                    WeaponStats(it.getValue("atk").jsonPrimitive.long, it.getValue("matk").jsonPrimitive.long, it["element"]?.jsonPrimitive?.content ?: "none")
-                },
-                armor = doc["armor"]?.jsonObject?.let { ArmorStats(it.getValue("def").jsonPrimitive.long, it.getValue("mdef").jsonPrimitive.long) },
-                accessory = doc["accessory"]?.jsonObject?.let { accessoryOf(it) },
-                rune = doc["rune"]?.jsonObject?.let { runeOf(it) },
-                affix = doc["affix"]?.jsonObject?.let { accessoryOf(it) },
-                affixRoll = doc["affix_roll"]?.jsonObject?.let { Pair(it.getValue("min_pct").jsonPrimitive.int, it.getValue("max_pct").jsonPrimitive.int) },
-                furniture = doc["furniture"]?.jsonObject?.let { furnitureOf(it) },
-                temperStation = doc["temper"]?.jsonObject?.let { it["station"]?.jsonPrimitive?.content ?: "" },
-                reforgeStation = doc["reforge"]?.jsonObject?.let { it["station"]?.jsonPrimitive?.content ?: "" },
-                affixFamily = doc["affix_family"]?.jsonPrimitive?.content ?: "",
-            )
-        }
+        val items = loadItemDefinitions(pack)
 
         CombatSetup(
             enabled = true,
-            player = PlayerSetup(protagonist.baseStats, protagonist.growthPm, weaponAtk, weaponMatk),
-            skill = skill,
-            dodge = dodge,
-            strike = strike,
+            player = PlayerSetup(protagonist.baseStats, protagonist.growthPm, starting.weaponAtk, starting.weaponMatk),
+            skill = starting.skill,
+            dodge = starting.dodge,
+            strike = starting.strike,
             gift = protagonist.gift,
             spawns = spawns,
             xpTable = pack.intTables["base:table/xp"]?.values ?: emptyList(),
             seed = seed,
-            story = StorySetup(quests, dialogues, npcs),
+            story = story,
             startInventory = protagonist.startingInventory,
             streamEnemies = streamEnemyIds.toSet().associateWith {
                 val def = loadEnemy(pack, it)
@@ -351,7 +395,7 @@ fun loadCombatSetup(
             companion = loadCompanion(pack, protagonist.companion),
             companions = loadCompanions(pack),
             defense = loadDefense(pack),
-            startWeapon = startWeapon,
+            startWeapon = starting.startWeapon,
         )
     }
 
