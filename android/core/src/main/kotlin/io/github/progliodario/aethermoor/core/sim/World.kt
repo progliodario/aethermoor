@@ -2466,44 +2466,75 @@ class WorldSim(
         )
     }
 
-    /** Overwrites the mutable state. On a mismatch with the loaded data it fails and changes nothing. */
-    fun restore(saved: SaveState): Result<Unit> {
-        var s = saved // a streamed save of older data is repaired below (spec 12, "Rules")
-        if (chunks != null) {
-            // The saved enemies must be exactly those of the window around the saved position (spec 12).
-            val cx = chunkOf(floor(s.x).toInt())
-            val cy = chunkOf(floor(s.y).toInt())
-            chunks.keepAround(cx, cy)
-            val clearedSet = s.cleared.map { Pair(it.x, it.y) }.toSet()
-            val inWindow = HashSet<Pair<Int, Int>>()
-            for (j in cy - ACTIVE_RADIUS..cy + ACTIVE_RADIUS) {
-                for (i in cx - ACTIVE_RADIUS..cx + ACTIVE_RADIUS) inWindow.addAll(chunks.find(i, j)!!.spawners)
-            }
-            if (s.hitSet.size != s.enemies.size) return Result.failure(IllegalArgumentException("the save has different enemies than the generated world"))
-            // When the data of the world changed since the save, the save is repaired instead of refused: an enemy whose spawner is no
-            // longer in the window is dropped, the enemy of a cleared spawner is dead, a spawner without its enemy gets a fresh one.
-            val found = HashSet<Pair<Int, Int>>()
-            val enemiesOut = ArrayList<SaveEnemy>()
-            val hitsOut = ArrayList<Boolean>()
-            for ((i, e) in s.enemies.withIndex()) {
-                val spawner = e.spawner
-                if (spawner == null || spawner !in inWindow || !found.add(spawner)) continue
-                enemiesOut.add(if (spawner in clearedSet && e.state != EnemyState.DEAD) SaveEnemy(e.x, e.y, 0L, EnemyState.DEAD, e.stateTick, e.spawner) else e)
-                hitsOut.add(s.hitSet[i])
-            }
-            for (spawner in inWindow) {
-                if (spawner in clearedSet || spawner in found || combat.streamEnemies.isEmpty()) continue
-                enemiesOut.add(SaveEnemy(spawner.first + 0.5f, spawner.second + 0.5f, ruledEnemy(streamEnemyAt(spawner.first, spawner.second), s.rules.clamped()).hp, EnemyState.IDLE, 0, spawner))
-                hitsOut.add(false)
-            }
-            s = s.copy(enemies = enemiesOut, hitSet = hitsOut)
-        } else if (s.enemies.size != enemies.size || s.hitSet.size != hitSet.size) {
-            return Result.failure(IllegalArgumentException("the save has a different number of enemies than the loaded map"))
+    private fun collectRestoreWindow(store: ChunkStore, cx: Int, cy: Int): HashSet<Pair<Int, Int>> {
+        val inWindow = HashSet<Pair<Int, Int>>()
+        for (j in cy - ACTIVE_RADIUS..cy + ACTIVE_RADIUS) {
+            for (i in cx - ACTIVE_RADIUS..cx + ACTIVE_RADIUS) inWindow.addAll(store.find(i, j)!!.spawners)
         }
-        if (s.level < 1 || s.level > MAX_LEVEL) return Result.failure(IllegalArgumentException("invalid level in the save"))
-        if (!story.restore(s.story)) {
-            return Result.failure(IllegalArgumentException("the save refers to a quest or dialogue that does not exist"))
+        return inWindow
+    }
+
+    private fun repairStreamedEnemies(
+        saved: SaveState,
+        inWindow: Set<Pair<Int, Int>>,
+        clearedSet: Set<Pair<Int, Int>>,
+    ): SaveState {
+        val found = HashSet<Pair<Int, Int>>()
+        val enemiesOut = ArrayList<SaveEnemy>()
+        val hitsOut = ArrayList<Boolean>()
+        for ((index, enemy) in saved.enemies.withIndex()) {
+            val spawner = enemy.spawner
+            if (spawner == null || spawner !in inWindow || !found.add(spawner)) continue
+            enemiesOut.add(
+                if (spawner in clearedSet && enemy.state != EnemyState.DEAD) {
+                    SaveEnemy(enemy.x, enemy.y, 0L, EnemyState.DEAD, enemy.stateTick, enemy.spawner)
+                } else {
+                    enemy
+                },
+            )
+            hitsOut.add(saved.hitSet[index])
         }
+        for (spawner in inWindow) {
+            if (spawner in clearedSet || spawner in found || combat.streamEnemies.isEmpty()) continue
+            enemiesOut.add(
+                SaveEnemy(
+                    spawner.first + 0.5f,
+                    spawner.second + 0.5f,
+                    ruledEnemy(streamEnemyAt(spawner.first, spawner.second), saved.rules.clamped()).hp,
+                    EnemyState.IDLE,
+                    0,
+                    spawner,
+                ),
+            )
+            hitsOut.add(false)
+        }
+        return saved.copy(enemies = enemiesOut, hitSet = hitsOut)
+    }
+
+    private fun reconcileSavedState(saved: SaveState): Result<SaveState> {
+        val store = chunks
+        if (store == null) {
+            if (saved.enemies.size != enemies.size || saved.hitSet.size != hitSet.size) {
+                return Result.failure(IllegalArgumentException("the save has a different number of enemies than the loaded map"))
+            }
+            return Result.success(saved)
+        }
+
+        // The saved enemies must be exactly those of the window around the saved position (spec 12).
+        val cx = chunkOf(floor(saved.x).toInt())
+        val cy = chunkOf(floor(saved.y).toInt())
+        store.keepAround(cx, cy)
+        val clearedSet = saved.cleared.map { Pair(it.x, it.y) }.toSet()
+        val inWindow = collectRestoreWindow(store, cx, cy)
+        if (saved.hitSet.size != saved.enemies.size) {
+            return Result.failure(IllegalArgumentException("the save has different enemies than the generated world"))
+        }
+
+        // When the data of the world changed since the save, repair it instead of refusing it.
+        return Result.success(repairStreamedEnemies(saved, inWindow, clearedSet))
+    }
+
+    private fun restoreSavedPlayer(s: SaveState) {
         val p = player
         p.position = Vec2(s.x, s.y)
         p.facing = Vec2(s.facingX, s.facingY)
@@ -2529,14 +2560,20 @@ class WorldSim(
         p.usingStrike = false
         p.phase = s.phase
         p.phaseTick = s.phaseTick
+    }
+
+    private fun restoreSavedWorldWindow(s: SaveState) {
         val store = chunks
         if (store != null) {
-            // the clock first: the creature of a spawner depends on the season of the day (spec 09, "Seasonal visitors")
+            // The clock first: the creature of a spawner depends on the season of the day (spec 09, "Seasonal visitors").
             worldTicks = if (s.worldTicks >= 0) s.worldTicks else store.params.time.startTick
             enemies.clear()
-            for (e in s.enemies) {
-                val spawner = requireNotNull(e.spawner)
-                val enemy = Enemy(ruledEnemy(streamEnemyAt(spawner.first, spawner.second), rules), Vec2(spawner.first + 0.5f, spawner.second + 0.5f))
+            for (savedEnemy in s.enemies) {
+                val spawner = requireNotNull(savedEnemy.spawner)
+                val enemy = Enemy(
+                    ruledEnemy(streamEnemyAt(spawner.first, spawner.second), rules),
+                    Vec2(spawner.first + 0.5f, spawner.second + 0.5f),
+                )
                 enemy.spawnerX = spawner.first
                 enemy.spawnerY = spawner.second
                 enemies.add(enemy)
@@ -2544,7 +2581,7 @@ class WorldSim(
             hitSet.clear()
             hitSet.addAll(s.hitSet)
             cleared.clear()
-            for (c in s.cleared) cleared[Pair(c.x, c.y)] = c.died
+            for (spawner in s.cleared) cleared[Pair(spawner.x, spawner.y)] = spawner.died
             npcList.clear()
             for (j in chunkOf(floor(s.y).toInt()) - ACTIVE_RADIUS..chunkOf(floor(s.y).toInt()) + ACTIVE_RADIUS) {
                 for (i in chunkOf(floor(s.x).toInt()) - ACTIVE_RADIUS..chunkOf(floor(s.x).toInt()) + ACTIVE_RADIUS) addChunkPeople(i, j)
@@ -2554,17 +2591,21 @@ class WorldSim(
             windowX = chunkOf(floor(s.x).toInt())
             windowY = chunkOf(floor(s.y).toInt())
         } else {
-            s.hitSet.forEachIndexed { i, hit -> hitSet[i] = hit }
+            s.hitSet.forEachIndexed { index, hit -> hitSet[index] = hit }
         }
-        combatRng.setState(s.combatState, s.combatInc)
-        lootRng.setState(s.lootState, s.lootInc)
-        for ((i, e) in enemies.withIndex()) {
-            e.position = Vec2(s.enemies[i].x, s.enemies[i].y)
-            e.hp = s.enemies[i].hp
-            e.state = s.enemies[i].state
-            e.stateTick = s.enemies[i].stateTick
-            e.hitFlash = 0
+    }
+
+    private fun restoreSavedEnemyStates(s: SaveState) {
+        for ((index, enemy) in enemies.withIndex()) {
+            enemy.position = Vec2(s.enemies[index].x, s.enemies[index].y)
+            enemy.hp = s.enemies[index].hp
+            enemy.state = s.enemies[index].state
+            enemy.stateTick = s.enemies[index].stateTick
+            enemy.hitFlash = 0
         }
+    }
+
+    private fun restoreSavedInventoryAndProgress(s: SaveState) {
         inventory.clear()
         inventory.putAll(s.inventory)
         equippedWeapon = s.equippedWeapon ?: combat.startWeapon
@@ -2585,29 +2626,35 @@ class WorldSim(
         chest.putAll(s.chest)
         chestOpen = false
         plots.clear()
-        for (p in s.plots) plots[Pair(p.x, p.y)] = Pair(p.seed, p.ripe)
+        for (plot in s.plots) plots[Pair(plot.x, plot.y)] = Pair(plot.seed, plot.ripe)
         runes.clear()
         runes.putAll(s.runes)
         rolls.clear()
         rolls.putAll(s.rolls)
         furniture.clear()
-        for (f in s.furniture) furniture[Pair(f.x, f.y)] = f.item
+        for (item in s.furniture) furniture[Pair(item.x, item.y)] = item.item
         wornTag = s.tag
         recomputeDerived() // the talents change the derived stats
         restoreParty(s)
-        companionDef?.let { c ->
+    }
+
+    private fun restoreSavedCompanionAndFriend(s: SaveState) {
+        companionDef?.let { definition ->
             // a save without a companion (an older one) puts it next to the player
             val saved = s.companion
             companionPosition = if (saved != null) Vec2(saved.first, saved.second) else player.position
-            companionCooldown = saved?.third ?: c.cooldownTicks
+            companionCooldown = saved?.third ?: definition.cooldownTicks
             companionStaying = saved != null && s.companionStay
             companionBond = if (saved != null) s.companionBond else 0
         }
         // the tamed friend: its creature from the fauna of the world, or from the creatures of the map
         tamedFriend = s.tamedFriend?.let { saved ->
-            val def = combat.streamEnemies[saved.enemy] ?: combat.spawns.firstOrNull { it.def.id == saved.enemy }?.def
-            def?.let { Friend(it, Vec2(saved.x, saved.y), saved.cooldown, saved.stay) }
+            val definition = combat.streamEnemies[saved.enemy] ?: combat.spawns.firstOrNull { it.def.id == saved.enemy }?.def
+            definition?.let { Friend(it, Vec2(saved.x, saved.y), saved.cooldown, saved.stay) }
         }
+    }
+
+    private fun finishRestore(s: SaveState) {
         recomputeDerived()
         player.hp = minOf(s.hp, derived.maxHp)
         explored.clear()
@@ -2617,6 +2664,23 @@ class WorldSim(
         story.moveTravellers(dayNow(), tickOfDay(), dayTicksNow()) // the travellers are where the saved time puts them (spec 07, "Travellers")
         if (chunks != null && windowValid) refreshPeople(windowX, windowY) // the people of the saved time of day
         events.clear()
+    }
+
+    /** Overwrites the mutable state. On a mismatch with the loaded data it fails and changes nothing. */
+    fun restore(saved: SaveState): Result<Unit> {
+        val state = reconcileSavedState(saved).getOrElse { return Result.failure(it) }
+        if (state.level < 1 || state.level > MAX_LEVEL) return Result.failure(IllegalArgumentException("invalid level in the save"))
+        if (!story.restore(state.story)) {
+            return Result.failure(IllegalArgumentException("the save refers to a quest or dialogue that does not exist"))
+        }
+        restoreSavedPlayer(state)
+        restoreSavedWorldWindow(state)
+        combatRng.setState(state.combatState, state.combatInc)
+        lootRng.setState(state.lootState, state.lootInc)
+        restoreSavedEnemyStates(state)
+        restoreSavedInventoryAndProgress(state)
+        restoreSavedCompanionAndFriend(state)
+        finishRestore(state)
         return Result.success(Unit)
     }
 
