@@ -4828,12 +4828,12 @@ RenderTimings render(SDL_Renderer* renderer, aether::TextureCache& cache, const 
 
     if (!sim.story().dialogue_active() && sim.story().npc_in_range() == nullptr) {
         if (const auto stone = sim.stone_near()) {
-            const std::string hint = assets.pack.text(ui.lang, "$i18n:ui.interact_stone");
+            const std::string hint = assets.pack.text(ui.lang, g_last_pad ? "$i18n:ui.pad_interact_stone" : "$i18n:ui.interact_stone");
             SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
             debug_text(renderer, (stone->first - cam.x) * tile - text_columns(hint) * 4.0F,
                        (stone->second - cam.y) * tile - 2.4F * tile, hint.c_str());
         } else if (const auto node = sim.gather_near()) {  // something to gather from: the same key, its own word
-            const std::string hint = assets.pack.text(ui.lang, "$i18n:ui.interact_gather");
+            const std::string hint = assets.pack.text(ui.lang, g_last_pad ? "$i18n:ui.pad_interact_gather" : "$i18n:ui.interact_gather");
             SDL_SetRenderDrawColor(renderer, 190, 255, 190, 255);
             debug_text(renderer, (node->first - cam.x) * tile - text_columns(hint) * 4.0F,
                        (node->second - cam.y) * tile - 1.8F * tile, hint.c_str());
@@ -4841,7 +4841,7 @@ RenderTimings render(SDL_Renderer* renderer, aether::TextureCache& cache, const 
     }
     if (!sim.story().dialogue_active()) {
         if (const aether::NpcDef* npc = sim.story().npc_in_range()) {
-            const std::string hint = assets.pack.text(ui.lang, "$i18n:ui.interact");
+            const std::string hint = assets.pack.text(ui.lang, g_last_pad ? "$i18n:ui.pad_interact" : "$i18n:ui.interact");
             const float hx = (npc->x - cam.x) * tile - text_columns(hint) * 4.0F;
             const float hy = (npc->y - cam.y) * tile - 2.2F * tile;
             SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);

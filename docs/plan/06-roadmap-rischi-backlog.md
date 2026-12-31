@@ -516,8 +516,6 @@ su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è 
 
 4. **Una prova del rilascio** (E3.1, #252): la pipeline c'è e la prova a mano è verde; la bozza di un tag di prova la decide il
    proprietario.
-5. **I suggerimenti del controller nell'HUD** (spec 16, "The last device"): oggi seguono l'ultimo dispositivo solo i consigli; le scritte
-   dell'HUD (per esempio "E: parla") mostrano ancora i tasti.
 6. **Tutorial Android senza sovrapposizioni** (C4.3, #300): definire e testare una fascia sicura adattiva per la scheda tutorial, che non copra ritratto, HUD, tracker, bersagli d'interazione o comandi touch; se non c'è spazio, compattare o accodare il consiglio. La verifica visiva sul telefono resta del proprietario.
 
 **Decide il proprietario** (programma, sezione 8; issue #234)

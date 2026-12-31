@@ -83,7 +83,8 @@ screen. The top-right tracker combines gold and coordinates, then shows the goal
 The device the player used last decides the text of a hint (section "Hints"): a key or a mouse button on desktop, a touch on Android, a
 key of a physical keyboard on Android (but Back, a key of every phone) or a button or the stick of a controller (pushed past the middle) on
 both. A keyboard shows `text`, a touch screen `text_touch`, a controller `text_pad` (`text` when the hint has none). The hint keeps the
-text it was shown with. The rest of the HUD does not change.
+text it was shown with. The nearby interaction prompt also follows the last device: keyboard/mouse shows the `[E]` action and a controller
+shows `[X]` for talking, touching a Threshold Stone or gathering. Other HUD labels remain device-independent.
 
 ## Lists that do not fit
 
