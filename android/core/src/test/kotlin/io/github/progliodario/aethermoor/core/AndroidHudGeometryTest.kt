@@ -81,6 +81,31 @@ class AndroidHudGeometryTest {
     }
 
     @Test
+    fun narrowPortraitTutorialShrinksClearOfRightSideActions() {
+        val actions = listOf(
+            HudRectDp(136f, 652f, 64f, 64f),
+            HudRectDp(236f, 632f, 72f, 72f),
+        )
+        val card = AndroidHudMetrics.tutorialCard(320f, 740f, { 80f }, actions)
+        assertNotNull(card)
+        assertTrue(card!!.width <= 112f)
+        assertTrue(actions.none { card.intersects(it, 6f) })
+        assertTrue(card.bottom <= 710f)
+    }
+
+    @Test
+    fun tutorialGeometryUsesDensityIndependentCoordinates() {
+        val card = AndroidHudMetrics.tutorialCard(393f, 852f, { 48f }, emptyList())
+        assertNotNull(card)
+        val density = 3.5f
+        val physicalWidth = 393f * density
+        val physicalRight = card!!.right * density
+        val physicalMargin = (393f - card.right) * density
+        assertEquals(physicalWidth, card.x * density + card.width * density + physicalMargin, 0.001f)
+        assertTrue(physicalRight <= physicalWidth)
+    }
+
+    @Test
     fun tutorialCardYieldsWhenAnEditedControlLeavesNoSafeSpace() {
         val actions = listOf(HudRectDp(12f, 700f, 180f, 120f))
         val card = AndroidHudMetrics.tutorialCard(393f, 852f, { 48f }, actions)

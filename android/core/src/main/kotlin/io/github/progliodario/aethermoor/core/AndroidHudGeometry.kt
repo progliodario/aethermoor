@@ -87,7 +87,7 @@ data class AndroidHudMetrics(
             val height = max(1f, heightDp)
             val portrait = height > width
             val maxCardWidth = min(if (portrait) 180f else 360f, width - 24f)
-            val minCardWidth = min(if (portrait) 120f else 160f, maxCardWidth)
+            val minCardWidth = min(if (portrait) 104f else 160f, maxCardWidth)
             var cardWidth = maxCardWidth
             while (cardWidth >= minCardWidth) {
                 val textHeight = contentHeightDp(max(1f, cardWidth - 32f))
