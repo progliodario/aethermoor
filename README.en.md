@@ -54,7 +54,7 @@ The numbers of the game, counted from the data (never written by hand: `python t
 | Combat | complete: elements, statuses, parry, stagger, guardians, abilities on command | touches, always toward easy fights |
 | World | huge, eight regions, towns, dungeons, weather that hides and slows, wind that pushes, fog and storms | performance measured on a phone |
 | Quests and stories | a story in six acts for every protagonist, tales of the villagers, guild, legends, bounties, Gideon's Dungeon | nothing |
-| Life | gathering, fishing, hunting, gardens, animals, shared chests, the Guest's cottage and its furniture, pedlars, secret recipes, food with effects | wagons seen travelling, a bigger house |
+| Life | gathering, fishing, hunting, gardens, animals, shared chests, the Guest's cottage with furniture and three rooms in its annex, pedlars, secret recipes, food with effects; travellers and Odo's wagon visibly move | — |
 | Companions | one per protagonist with commands, bond and care; Haruka tames a second one; a party with the four strays of the cottage, one at a time | the abilities of pairs |
 | Progression | talents with abilities, titles with effects, bestiary, reincarnation with an heirloom, deeds that give echoes, runes on the weapons, tags to wear, weapons and armors with rolled affixes (also on twenty-four common pieces) tempered at an anvil or by the smiths, pieces with two affixes, gifts of the deeds | affixes to choose |
 | Accessibility | hints, damage numbers and flashes can be turned off, large text, configurable keys | — |
@@ -218,7 +218,7 @@ The project is developed by the owner together with Claude, an AI assistant that
 - **Spec first**, then reference, vectors, desktop and Android in the same change.
 - **Everything is data**: no names, texts or numbers in code; every text in Italian **and** English.
 - **Generated is generated**: the vectors, the catalog, the numbers of the READMEs and much of the data come out of tools; change the source and run the tool again.
-- **Big PRs**: at every request Claude moves many roadmap items forward together and ships them in one PR with `tools/ship.py`, merged only on green CI.
+- **Large batches, direct commits**: compatible roadmap items move forward together, committed directly to `main` and verified by green CI; ordinary pull requests are not used.
 - Design decisions are delegated to Claude; publishing and repository governance stay with the owner, who play-tests every change.
 
 ## Documentation
@@ -242,8 +242,8 @@ The project is developed by the owner together with Claude, an AI assistant that
 
 The next things, in order. The full program, with the batches, the files and the acceptance of each item, is in [docs/plan/07-programma-operativo.md](docs/plan/07-programma-operativo.md) (in Italian); the short list of the roadmap is in [section 8.4](docs/plan/06-roadmap-rischi-backlog.md#84-che-cosa-resta-da-fare-in-ordine).
 
-- **Soon:** a detekt baseline down to zero (a little in every batch); chunk streaming on a worker thread; measures of the performance on Android.
-- **Toward 1.0:** a controller and an editor of the touch layout on Android; quality settings; the release pipeline (packages, without publishing).
+- **Soon:** reduce the Detekt baseline to zero (39 recorded fingerprints in the last verified report); complete performance measurements on a physical Android phone; resolve and device-verify the Android tutorial placement.
+- **Toward 1.0:** final accessibility, interface and packaging checks; a release-tag pipeline rehearsal and publication remain owner decisions.
 - **After 1.0:** new protagonists, regions and languages; loading mods in the game (the guide and the check of a mod are there).
 - **The owner decides:** when to publish the first release (Alpha 0.1), the repository settings, the signing keys and the other decisions listed in the program.
 
