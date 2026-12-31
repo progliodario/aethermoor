@@ -453,6 +453,7 @@ Ogni voce dice la regola (con la sua specifica) e da quando c'è. Tutto ciò che
   Fatto); la disposizione resta dopo un riavvio e una rotazione (è in millesimi dello schermo).
 - **I consigli seguono l'ultimo dispositivo** (dal 25 novembre, spec 16 "The last device"): tastiera, tocco o controller; nove consigli
   hanno un testo per il controller. `Start` apre lo zaino e `Back` il diario, sul desktop e su Android.
+- **HUD e consigli più leggibili** (30-31 dicembre, spec 15 e 16): il tracker delle missioni è stato compattato su Android e desktop, con testo adattato allo spazio disponibile; su Android la scheda tutorial ha una fascia dedicata e cede temporaneamente il tracker; sul desktop il consiglio si nasconde durante dialoghi, pannelli e avvisi e il suo tempo visibile si ferma. La build desktop Windows/Linux verifica anche ogni modifica Android di interfaccia e prestazioni.
 
 **Qualità e strumenti**
 
@@ -461,7 +462,7 @@ Ogni voce dice la regola (con la sua specifica) e da quando c'è. Tutto ciò che
 - **Fondamenta B1** (dal 23 novembre): le copie congelate dei salvataggi di ogni versione (`tests/saves/`, suite `save_fixtures`, spec 12),
   che il riferimento e i due client devono caricare; la matrice di parità generata (`docs/design/parity.md`) e il controllo delle licenze
   (`tools/licenses.py`), tutti e due in `ci-data`; la spec 15 (il tema "Finestra di sistema" e dove sta ogni pannello) e l'ADR 0014 (le
-  schermate restano nel codice fino all'1.0); la lista di rilascio (`docs/dev/release-checklist.md`); la baseline di detekt da 104 a 96, poi a 90 (i cicli del modulo `core` hanno ognuno una sola uscita), poi a 87 (i suoni, i consigli e la partita nuova di Android in funzioni più piccole), poi a 82 (l'interazione, i viaggi, la bacheca, la mappa e il negozio), poi a 73 (la lettura del tempo, del mondo, delle mappe, dei messaggi, del profilo, dei pacchetti di salvataggi, delle ricette dell'arte e del pack, e l'input di Android), poi a 69 (i bersagli dei colpi e i drop alla morte dei nemici), poi a 68 (il disegno dell'atmosfera Android).
+  schermate restano nel codice fino all'1.0); la lista di rilascio (`docs/dev/release-checklist.md`); la baseline di detekt da 104 a 96, poi a 90 (i cicli del modulo `core` hanno ognuno una sola uscita), poi a 87 (i suoni, i consigli e la partita nuova di Android in funzioni più piccole), poi a 82 (l'interazione, i viaggi, la bacheca, la mappa e il negozio), poi a 73 (la lettura del tempo, del mondo, delle mappe, dei messaggi, del profilo, dei pacchetti di salvataggi, delle ricette dell'arte e del pack, e l'input di Android), poi a 69 (i bersagli dei colpi e i drop alla morte dei nemici), poi a 68 (il disegno dell'atmosfera Android), poi a 51 (36 complessità, 14 annidamenti e un ciclo: rifiniture successive dei renderer e della logica di gioco).
 - Catalogo dei contenuti e rapporto di bilanciamento generati dai dati; anteprime dell'arte in PNG senza avviare il gioco.
 - **Mod** (dal 24 novembre, E4.1): una guida passo per passo al primo mod (`docs/modding/README.md`), un mod di esempio
   (`examples/mod-example/`, una creatura e una missione) e il validatore che controlla un pacchetto qualsiasi sopra quelli da cui dipende;
@@ -481,7 +482,7 @@ Ogni voce dice la regola (con la sua specifica) e da quando c'è. Tutto ciò che
   confronta i due percorsi sugli stessi contenuti e stampa le mediane; la prima misura CI ha ridotto il tempo del caricamento pack di
   circa il 91–95% su Windows MSVC, Linux GCC e JVM Android (i numeri sono in `docs/design/performance.md`).
 - **Chiavi della cache texture** (dal 28 dicembre, spec 13): i due client cercano le texture con una chiave composta da ricetta, variante
-  e bucket; il desktop usa lookup trasparente senza stringa temporanea. Test dedicati proteggono l'identit? e la CI stampa il benchmark
+  e bucket; il desktop usa lookup trasparente senza stringa temporanea. Test dedicati proteggono l'identità e la CI stampa il benchmark
   isolato delle chiavi; rasterizzazione e upload restano fuori da questa misura.
 - **Il mondo davanti su un thread** (dal 25 novembre, C4.1, spec 09 "Streaming"): i due client generano su un thread l'anello di
   chunk appena fuori dalla finestra, che la finestra prende quando sono pronti; la simulazione li carica sempre nello stesso punto del
