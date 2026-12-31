@@ -320,8 +320,8 @@ void add_span(float* row, int width, float xa, float xb) {
 void coverage(const std::vector<Polygon>& polys, Mask& mask) {
     struct Edge {
         float x0, y0, x1, y1;
-        int dir;
         float ymin, ymax;
+        Crossing crossing;
     };
     for (int y = mask.y0; y < mask.y1; ++y) {  // forget the layer before
         std::fill(mask.row(y) + mask.x0, mask.row(y) + mask.x1, 0.0F);
@@ -351,7 +351,8 @@ void coverage(const std::vector<Polygon>& polys, Mask& mask) {
             if (p.y == q.y) {
                 continue;
             }
-            edges.push_back({p.x, p.y, q.x, q.y, q.y > p.y ? 1 : -1, std::min(p.y, q.y), std::max(p.y, q.y)});
+            edges.push_back({p.x, p.y, q.x, q.y, std::min(p.y, q.y), std::max(p.y, q.y),
+                             {0.0F, q.y > p.y ? 1 : -1}});
         }
     }
     if (edges.empty()) {
@@ -364,28 +365,49 @@ void coverage(const std::vector<Polygon>& polys, Mask& mask) {
     if (row_end < row_begin || col_end <= col_begin) {
         return;
     }
-    std::vector<Crossing> crossings;
+    // Bucket edges into only the 4x sub-scanlines they can cross. This avoids rescanning every short path
+    // segment for every row of the full bitmap and reuses the crossing storage owned by each edge.
+    const int scan_begin = row_begin * kSubScanlines;
+    const int scan_end = (row_end + 1) * kSubScanlines;
+    std::vector<std::vector<Edge*>> scan_edges(static_cast<std::size_t>(height) * kSubScanlines);
+    for (Edge& edge : edges) {
+        const int first_sample = static_cast<int>(std::ceil(static_cast<double>(edge.ymin) * kSubScanlines - 0.5));
+        const int end_sample = static_cast<int>(std::ceil(static_cast<double>(edge.ymax) * kSubScanlines - 0.5));
+        const int first = std::max(scan_begin, first_sample);
+        const int end = std::min(scan_end, end_sample);
+        for (int sample = first; sample < end; ++sample) {
+            scan_edges[static_cast<std::size_t>(sample)].push_back(&edge);
+        }
+    }
+
+    const auto crossing_order = [](const Edge* a, const Edge* b) {
+        const Crossing& left = a->crossing;
+        const Crossing& right = b->crossing;
+        return left.x < right.x || (left.x == right.x && left.dir < right.dir);
+    };
+    for (int sample = scan_begin; sample < scan_end; ++sample) {
+        auto& active = scan_edges[static_cast<std::size_t>(sample)];
+        if (active.empty()) {
+            continue;
+        }
+        const int row_index = sample / kSubScanlines;
+        const int sub = sample % kSubScanlines;
+        const float ys = static_cast<float>(row_index) + (static_cast<float>(sub) + 0.5F) / 4.0F;
+        for (Edge* edge : active) {
+            edge->crossing.x = edge->x0 + (ys - edge->y0) * (edge->x1 - edge->x0) / (edge->y1 - edge->y0);
+        }
+        std::sort(active.begin(), active.end(), crossing_order);
+        float* row = mask.row(row_index);
+        int winding = 0;
+        for (std::size_t i = 0; i < active.size(); ++i) {
+            if (i > 0 && winding != 0) {
+                add_span(row, width, active[i - 1]->crossing.x, active[i]->crossing.x);
+            }
+            winding += active[i]->crossing.dir;
+        }
+    }
     for (int r = row_begin; r <= row_end; ++r) {
         float* row = mask.row(r);
-        for (int k = 0; k < kSubScanlines; ++k) {
-            const float ys = static_cast<float>(r) + (static_cast<float>(k) + 0.5F) / 4.0F;
-            crossings.clear();
-            for (const Edge& e : edges) {
-                if (ys >= e.ymin && ys < e.ymax) {
-                    const float x = e.x0 + (ys - e.y0) * (e.x1 - e.x0) / (e.y1 - e.y0);
-                    crossings.push_back({x, e.dir});
-                }
-            }
-            std::sort(crossings.begin(), crossings.end(),
-                      [](const Crossing& a, const Crossing& b) { return a.x < b.x || (a.x == b.x && a.dir < b.dir); });
-            int winding = 0;
-            for (std::size_t i = 0; i < crossings.size(); ++i) {
-                if (i > 0 && winding != 0) {
-                    add_span(row, width, crossings[i - 1].x, crossings[i].x);
-                }
-                winding += crossings[i].dir;
-            }
-        }
         for (int x = col_begin; x < col_end; ++x) {
             row[x] = std::min(row[x], 1.0F);
         }

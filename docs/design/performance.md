@@ -22,6 +22,8 @@ their speed changes from run to run, so a budget is tens of times the time measu
 
 ### Android and desktop frame and resource pipeline
 
+Both clients now index vector edges into the 4x sub-scanlines they can actually cross, rather than testing every edge on every sub-scanline of the bitmap. Reusable per-edge crossing records avoid allocating a new object for each edge/sample pair. The normative sample positions, crossing expression, sort order, winding and coverage calculations remain unchanged. The effect on large noisy ground recipes is not claimed until verified by device/CI measurements.
+
 Both clients now parse and rasterize vector art on two bounded background workers. At most eight recipes are queued, being rasterized,
 or waiting for texture upload; this bounds intermediate bitmap memory while allowing more than one CPU core to prepare the first scene.
 The current protagonist's rig art is prefetched before the first gameplay frame, so its body parts are not left behind the ground and

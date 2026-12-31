@@ -27,9 +27,10 @@ private class Subpath(val pts: MutableList<Pt> = ArrayList(), var closed: Boolea
 private class Edge(val x0: Float, val y0: Float, val x1: Float, val y1: Float, val dir: Int) {
     val ymin = min(y0, y1)
     val ymax = max(y0, y1)
+    val crossing = Crossing(0f, dir)
 }
 
-private class Crossing(val x: Float, val dir: Int)
+private class Crossing(var x: Float, val dir: Int)
 
 // ----------------------------------------------------------------------------------- geometry
 
@@ -333,25 +334,51 @@ private fun coverage(polys: List<List<Pt>>, mask: Mask) {
     val colBegin = max(0, floor(minX).toInt())
     val colEnd = min(width, floor(maxX).toInt() + 1)
     if (rowEnd < rowBegin || colEnd <= colBegin) return
-    val crossings = ArrayList<Crossing>()
-    val order = Comparator<Crossing> { a, b -> if (a.x != b.x) a.x.compareTo(b.x) else a.dir.compareTo(b.dir) }
-    for (r in rowBegin..rowEnd) {
-        for (k in 0 until SUB_SCANLINES) {
-            val ys = r.toFloat() + (k.toFloat() + 0.5f) / 4f
-            crossings.clear()
-            for (e in edges) {
-                if (ys >= e.ymin && ys < e.ymax) {
-                    val x = e.x0 + (ys - e.y0) * (e.x1 - e.x0) / (e.y1 - e.y0)
-                    crossings.add(Crossing(x, e.dir))
-                }
+    // Bucket each edge only into the four-times-subdivided scanlines it can cross. A small path made of
+    // thousands of short contours must not be rescanned for every row of the complete bitmap.
+    val scanEdges = arrayOfNulls<MutableList<Edge>>(height * SUB_SCANLINES)
+    val scanBegin = rowBegin * SUB_SCANLINES
+    val scanEnd = (rowEnd + 1) * SUB_SCANLINES
+    for (edge in edges) {
+        val firstSample = ceil(edge.ymin.toDouble() * SUB_SCANLINES - 0.5).toInt()
+        val endSample = ceil(edge.ymax.toDouble() * SUB_SCANLINES - 0.5).toInt()
+        val first = max(scanBegin, firstSample)
+        val end = min(scanEnd, endSample)
+        for (sample in first until end) {
+            var active = scanEdges[sample]
+            if (active == null) {
+                active = ArrayList()
+                scanEdges[sample] = active
             }
-            crossings.sortWith(order)
-            var winding = 0
-            for (i in crossings.indices) {
-                if (i > 0 && winding != 0) addSpan(cov, r * width, width, crossings[i - 1].x, crossings[i].x)
-                winding += crossings[i].dir
-            }
+            active.add(edge)
         }
+    }
+
+    val order = Comparator<Edge> { a, b ->
+        if (a.crossing.x != b.crossing.x) {
+            a.crossing.x.compareTo(b.crossing.x)
+        } else {
+            a.crossing.dir.compareTo(b.crossing.dir)
+        }
+    }
+    for (sample in scanBegin until scanEnd) {
+        val active = scanEdges[sample] ?: continue
+        val row = sample / SUB_SCANLINES
+        val sub = sample % SUB_SCANLINES
+        val ys = row.toFloat() + (sub.toFloat() + 0.5f) / 4f
+        for (edge in active) {
+            edge.crossing.x = edge.x0 + (ys - edge.y0) * (edge.x1 - edge.x0) / (edge.y1 - edge.y0)
+        }
+        active.sortWith(order)
+        var winding = 0
+        for (i in active.indices) {
+            if (i > 0 && winding != 0) {
+                addSpan(cov, row * width, width, active[i - 1].crossing.x, active[i].crossing.x)
+            }
+            winding += active[i].crossing.dir
+        }
+    }
+    for (r in rowBegin..rowEnd) {
         for (x in colBegin until colEnd) cov[r * width + x] = min(cov[r * width + x], 1f)
     }
     mask.x0 = colBegin

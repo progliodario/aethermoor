@@ -15,6 +15,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ### Added
 
 - **Android entity rendering culling**: skip off-camera enemies and NPCs before requesting their art or adding them to the depth-sorted draw list; apply the same conservative bounds to enemy health/stagger bars. Simulation state and entity update order are untouched.
+- **Shared vector raster coverage indexing** (spec 13): build per-sub-scanline edge buckets in Kotlin and C++, and reuse each edge's crossing record. The four-sample coverage, sort/winding rules, pixel paint and output format are unchanged; performance gains remain unmeasured.
 - **Progressive world-map labels** (spec 09): keep town/village names visible at every zoom, reveal hamlets at 8x and detailed points of interest at 16x to reduce low-zoom label congestion.
 - **Responsive Android HUD geometry tests**: exercise portrait, landscape, short-landscape, tutorial/action-button exclusions, third-row overflow and zoom-dependent map labels.
 
