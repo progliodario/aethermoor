@@ -302,31 +302,58 @@ private fun loadStorySetup(pack: Pack, map: TileMap): StorySetup {
     return StorySetup(quests, dialogues, npcs)
 }
 
+private fun itemEffectsOf(doc: JsonObject): List<ItemEffect> =
+    doc["use"]?.jsonObject?.getValue("effects")?.jsonArray?.map { element ->
+        val effect = element.jsonObject
+        ItemEffect(
+            effect.getValue("effect").jsonPrimitive.content,
+            effect["amount"]?.jsonPrimitive?.long ?: 0L,
+            effect["ticks"]?.jsonPrimitive?.int ?: 0,
+        )
+    } ?: emptyList()
+
+private fun itemWeaponOf(doc: JsonObject) =
+    doc["weapon"]?.jsonObject?.let {
+        WeaponStats(
+            it.getValue("atk").jsonPrimitive.long,
+            it.getValue("matk").jsonPrimitive.long,
+            it["element"]?.jsonPrimitive?.content ?: "none",
+        )
+    }
+
+private fun itemArmorOf(doc: JsonObject) =
+    doc["armor"]?.jsonObject?.let { ArmorStats(it.getValue("def").jsonPrimitive.long, it.getValue("mdef").jsonPrimitive.long) }
+
+private fun itemAccessoryOf(doc: JsonObject) = doc["accessory"]?.jsonObject?.let(::accessoryOf)
+
+private fun itemRuneOf(doc: JsonObject) = doc["rune"]?.jsonObject?.let(::runeOf)
+
+private fun itemAffixOf(doc: JsonObject) = doc["affix"]?.jsonObject?.let(::accessoryOf)
+
+private fun itemAffixRollOf(doc: JsonObject) =
+    doc["affix_roll"]?.jsonObject?.let { Pair(it.getValue("min_pct").jsonPrimitive.int, it.getValue("max_pct").jsonPrimitive.int) }
+
+private fun itemFurnitureOf(doc: JsonObject) = doc["furniture"]?.jsonObject?.let(::furnitureOf)
+
+private fun itemStationOf(doc: JsonObject, key: String) =
+    doc[key]?.jsonObject?.let { it["station"]?.jsonPrimitive?.content ?: "" }
+
 private fun loadItemDefinition(pack: Pack, id: String): ItemDef {
     val doc = document(pack, id)
     return ItemDef(
-        effects = doc["use"]?.jsonObject?.getValue("effects")?.jsonArray?.map {
-            val effect = it.jsonObject
-            ItemEffect(
-                effect.getValue("effect").jsonPrimitive.content,
-                effect["amount"]?.jsonPrimitive?.long ?: 0L,
-                effect["ticks"]?.jsonPrimitive?.int ?: 0,
-            )
-        } ?: emptyList(),
+        effects = itemEffectsOf(doc),
         kind = doc.getValue("kind").jsonPrimitive.content,
         price = doc.getValue("price").jsonPrimitive.long,
         stackMax = doc["stack_max"]?.jsonPrimitive?.int ?: 0,
-        weapon = doc["weapon"]?.jsonObject?.let {
-            WeaponStats(it.getValue("atk").jsonPrimitive.long, it.getValue("matk").jsonPrimitive.long, it["element"]?.jsonPrimitive?.content ?: "none")
-        },
-        armor = doc["armor"]?.jsonObject?.let { ArmorStats(it.getValue("def").jsonPrimitive.long, it.getValue("mdef").jsonPrimitive.long) },
-        accessory = doc["accessory"]?.jsonObject?.let { accessoryOf(it) },
-        rune = doc["rune"]?.jsonObject?.let { runeOf(it) },
-        affix = doc["affix"]?.jsonObject?.let { accessoryOf(it) },
-        affixRoll = doc["affix_roll"]?.jsonObject?.let { Pair(it.getValue("min_pct").jsonPrimitive.int, it.getValue("max_pct").jsonPrimitive.int) },
-        furniture = doc["furniture"]?.jsonObject?.let { furnitureOf(it) },
-        temperStation = doc["temper"]?.jsonObject?.let { it["station"]?.jsonPrimitive?.content ?: "" },
-        reforgeStation = doc["reforge"]?.jsonObject?.let { it["station"]?.jsonPrimitive?.content ?: "" },
+        weapon = itemWeaponOf(doc),
+        armor = itemArmorOf(doc),
+        accessory = itemAccessoryOf(doc),
+        rune = itemRuneOf(doc),
+        affix = itemAffixOf(doc),
+        affixRoll = itemAffixRollOf(doc),
+        furniture = itemFurnitureOf(doc),
+        temperStation = itemStationOf(doc, "temper"),
+        reforgeStation = itemStationOf(doc, "reforge"),
         affixFamily = doc["affix_family"]?.jsonPrimitive?.content ?: "",
     )
 }
