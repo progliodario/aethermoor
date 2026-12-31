@@ -262,7 +262,7 @@ Dopo l'approvazione, ogni voce diventa un issue con descrizione, criteri di acce
 
 ## 8. Stato e prossimi passi
 
-Aggiornato al 30 dicembre 2026.
+Aggiornato al 31 dicembre 2026.
 
 Questa sezione è la fotografia di **dove si è arrivati** e di **che cosa resta da fare**. Le sezioni 1-7 sono il piano di partenza e non vengono riscritte; qui si dice, voce per voce, che cosa è diventato realtà.
 
@@ -516,7 +516,7 @@ su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è 
 
 4. **Una prova del rilascio** (E3.1, #252): la pipeline c'è e la prova a mano è verde; la bozza di un tag di prova la decide il
    proprietario.
-6. **Tutorial Android senza sovrapposizioni** (C4.3, #300): definire e testare una fascia sicura adattiva per la scheda tutorial, che non copra ritratto, HUD, tracker, bersagli d'interazione o comandi touch; se non c'è spazio, compattare o accodare il consiglio. La verifica visiva sul telefono resta del proprietario.
+5. **Tutorial Android senza sovrapposizioni** (C4.3, #300): definire e testare una fascia sicura adattiva per la scheda tutorial, che non copra ritratto, HUD, tracker, bersagli d'interazione o comandi touch; se non c'è spazio, compattare o accodare il consiglio. La verifica visiva sul telefono resta del proprietario.
 
 **Decide il proprietario** (programma, sezione 8; issue #234)
 
