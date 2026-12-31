@@ -6,12 +6,12 @@
 
 ## 0. Stato delle voci
 
-Aggiornato al 30 dicembre 2026. Una voce fatta ha la nota "Fatto" sotto la sua descrizione, con ciò che differisce dal
+Aggiornato al 31 dicembre 2026. Una voce fatta ha la nota "Fatto" sotto la sua descrizione, con ciò che differisce dal
 progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni batch su `main` (sezione 11).
 
 | Voce | Che cosa | Stato | PR / commit | Issue |
 |---|---|---|---|---|
-| B1.1 | Baseline di detekt a zero | **in corso**: da 104 a 52 | #258, #265, #268, #271, #293, commit diretti su `main` | #224 aperta |
+| B1.1 | Baseline di detekt a zero | **in corso**: baseline attuale 51 (36 complessità, 14 annidamenti, 1 ciclo) | #258, #265, #268, #271, #293, commit diretti su `main` | #224 aperta |
 | B1.2 | Spec 15 e ADR 0014 | fatta | #258 | #225 |
 | B1.3 | Licenze in CI | fatta | #258 | #226 |
 | B1.4 | Matrice di parità | fatta | #258 | #227 |
@@ -27,7 +27,7 @@ progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni batch su `m
 | C2.1 | Compagni scelti (il gruppo) | fatta | #267 | #237 |
 | C3.1 | Dungeon di Gideon, forma ridotta | fatta | #268 (spec), #269 | #238 |
 | C4.1 | Streaming con thread | **fatta** | batch 14 | #239 chiusa |
-| C4.2 | Misure e pipeline prestazioni Android/desktop | **quasi fatta**: pipeline asincrona e diagnostica per fase estese ai due client; CI, test JVM, emulatori API 30/34 e ThreadSanitizer verificati; trace dispositivo del 30/12: 35-36 chunk stabili, raster max 3168.54 ms, 73 richieste rifiutate/non fallite, 0 job texture falliti; dopo il warm-up prioritario manca una nuova misura FPS sul telefono | batch 13-15 e fix UI/raster queue del 30/12, commit su `main` | #240 aperta |
+| C4.2 | Misure e pipeline prestazioni Android/desktop | **quasi fatta**: pipeline asincrona e diagnostica per fase estese ai due client; CI, test JVM, emulatori API 30/34 e ThreadSanitizer verificati; trace dispositivo del 30/12: 35-36 chunk stabili, raster max 3168.54 ms, 73 richieste rifiutate/non fallite, 0 job texture falliti; warm-up visibile esteso e verificato anche sul desktop Windows/Linux (build, test e smoke frame verdi il 31/12); manca una nuova misura FPS sul telefono | batch 13-15 e fix UI/raster queue del 30/12, commit su `main` | #240 aperta |
 | C5.1 | Una settimana di gioco | fatta | #264 | #241 |
 | C6.1 | Sintetizzatore | **bloccata**: solo con il sì del proprietario | | #242 aperta |
 | D1-D4 | Storie laterali degli otto protagonisti | fatte | #261, #262, #263 | #243-#246 |
