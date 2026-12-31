@@ -456,7 +456,7 @@ Ogni voce dice la regola (con la sua specifica) e da quando c'è. Tutto ciò che
 
 **Qualità e strumenti**
 
-- CI su Windows (MSVC), Linux (GCC) e Android (test JVM e APK), con controllo dei dati e dei vettori, dei fotogrammi del test di fumo e dello stile del Kotlin (ktlint, detekt); dal 22 novembre i controlli si concludono in pochi minuti (cache di vcpkg e ccache); la CI non resta più bloccata ore se i server di Ubuntu non rispondono (mirror alternativi e copia dei pacchetti).
+- CI su Windows (MSVC), Linux (GCC) e Android (test JVM e APK), con controllo dei dati e dei vettori, dei fotogrammi del test di fumo e dello stile del Kotlin (ktlint, detekt). Il workflow desktop include anche `android/**`: ogni modifica Android di interfaccia o prestazioni esegue quindi build, test e confronti dei frame desktop su Windows e Linux, oltre ai controlli Android. Dal 22 novembre i controlli si concludono in pochi minuti (cache di vcpkg e ccache); mirror alternativi e copia dei pacchetti evitano che la CI resti bloccata se Ubuntu non risponde.
 - `tools/ship.py` resta nel repository per compatibilità con il vecchio flusso a PR, ma non si usa per Aethermoor: il lavoro ordinario viene committato direttamente su `main` e verificato dalla CI.
 - **Fondamenta B1** (dal 23 novembre): le copie congelate dei salvataggi di ogni versione (`tests/saves/`, suite `save_fixtures`, spec 12),
   che il riferimento e i due client devono caricare; la matrice di parità generata (`docs/design/parity.md`) e il controllo delle licenze
@@ -529,7 +529,7 @@ su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è 
 
 1. **Batch ampi direttamente su `main`**: a ogni richiesta del proprietario si portano avanti molte voci della roadmap insieme. Esiste un solo ramo, `main`: niente rami temporanei e niente PR per il lavoro ordinario.
 2. Ogni batch aggiorna nella stessa modifica le specifiche, il changelog, i README, il catalogo e questa sezione.
-3. Ogni push su `main` avvia la CI; gli artefatti di prova restano disponibili nei workflow. Non si forza mai il push.
+3. I workflow si attivano in base ai percorsi modificati; `ci-desktop` include sia `desktop/**` sia `android/**`, quindi ogni modifica Android avvia anche compilazione, test e smoke test desktop su Windows e Linux. `ci-android` verifica stile, test JVM e APK per le modifiche Android; gli artefatti restano disponibili. Non si forza mai il push.
 4. I passi di una sessione di lavoro, dall'inizio alla fine, e gli errori già incontrati sono in [`CLAUDE.md`](../../CLAUDE.md) ("A session, from start to end", "Pitfalls already met").
 
 ### 8.6 Chi decide che cosa
@@ -539,6 +539,6 @@ su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è 
 
 ### 8.7 Che cosa è verificato e che cosa no
 
-- **Verificato a ogni modifica:** i dati contro gli schemi, i testi nelle due lingue, tutti i casi di conformità sui due client, la compilazione di Windows, Linux e Android, un test di fumo del desktop con fotogrammi reali.
+- **Verificato per ogni modifica pertinente:** dati contro gli schemi, testi nelle due lingue e casi di conformità dei due client; ogni modifica al codice Android avvia anche la build desktop Windows/MSVC e Linux/GCC con test e confronto dei fotogrammi. Il desktop va verificato con i propri vincoli di finestra, mouse/tastiera/controller e HUD: i controlli touch e il layout Android non si copiano automaticamente.
 - **Verificato dal proprietario:** come appare e come si gioca, sulle tre piattaforme.
 - **Non verificabile da qui:** il suono (non si ascolta), le prestazioni su un telefono reale, ciò che si vede solo giocando a lungo. Ogni aggiornamento al proprietario lo dichiara esplicitamente.

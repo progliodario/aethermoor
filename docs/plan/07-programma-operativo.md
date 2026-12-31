@@ -689,6 +689,7 @@ Tutte le decisioni sono raccolte in [progliodario/aethermoor#234](https://github
 | Allargare lo scope: troppe voci in un batch | un batch porta al massimo quattro voci piccole, o una voce grande con le sue dipendenze |
 | Contenuti: il tono lo decido io, e può non piacere | i contenuti sono dati e testi, quindi si cambiano senza toccare il codice; la guida al tono (`docs/design/`) è la misura |
 | Il threading (C4.1) può rompere il determinismo | il punto di consegna è fisso; i vettori `chunk_window` e `worldgen_chunks` lo verificano in entrambi i client |
+| Divergenza fra UI e prestazioni dei client | ogni modifica di interfaccia o rendering Android attiva anche `ci-desktop`: build, test e frame smoke su Windows e Linux; si adatta la stessa intenzione alle regole desktop senza copiare i controlli touch |
 | Costo della CI | il test strumentato su emulatore (C4.2) gira di notte, mai su ogni PR |
 
 ## 11. Come si aggiorna questo documento

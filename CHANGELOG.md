@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Added
 
+- **Verifica incrociata desktop/Android**: `ci-desktop` viene ora eseguita anche quando cambia `android/**`, così ogni intervento Android di interfaccia o prestazioni passa anche dalla build Windows/Linux e dal confronto dei frame desktop.
 - **Desktop visible-art warm-up** (spec 13): the desktop renderer now queues visible ground, higher-ranked blending neighbours,
   nearby props and living enemies nearest to the player before drawing. It retains the two-worker, eight-request cache bound and the
   3 ms SDL texture-upload budget; Android and desktop policies are aligned while keeping their own render-thread APIs.
