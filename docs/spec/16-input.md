@@ -182,6 +182,8 @@ the visible area in tiles is `screen_px / tile_px`, with `tile_px` derived from 
 (`tile_px = round(view * density)`, bucketed, where `view` is the size of a tile of the view distance ("Settings")). The HUD uses the logical
 viewport in density-independent points and recomputes its portrait or landscape regions after every resize. The tutorial uses the same
 y-down screen coordinate system as touch input; its hit-test exclusion rectangle is recomputed with the card. The portrait header,
-navigation rows, tracker and minimap have separate reserved regions, and the minimap yields when extra navigation rows or a short
-viewport leave insufficient clearance above combat controls. Pure JVM tests cover representative portrait, landscape and short-landscape
-geometry; they do not replace the owner's visual check on a physical phone.
+navigation rows, tracker and minimap have separate reserved regions. Tutorial placement rejects intersections with the header,
+navigation, tracker, minimap and active touch-button rectangles; if the remaining lower lane is too small, the hint yields and its
+visible-time counter pauses instead of covering another control. The minimap also yields when extra navigation rows or a short viewport
+leave insufficient clearance above combat controls. Pure JVM tests cover representative portrait, landscape, short-landscape and
+reserved-region cases; they do not replace the owner's visual check on a physical phone.

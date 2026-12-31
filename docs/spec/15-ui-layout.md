@@ -55,9 +55,10 @@ at the top and deep at the bottom (its colour plus 70, down to its colour less 5
   in a centered panel at most 760 points wide, 70 points above the bottom; it is hidden and its eight-second visible-time counter
   pauses while a dialogue, modal panel or transient notice is active. Android uses a measured lower-left safe lane: at most 180 points
   wide in portrait and 360 in landscape, with the height determined by the localized wrapped text. Coordinates use the Android
-  y-down screen origin. The card stays above the app footer, is reduced when needed to avoid active action buttons, and is not drawn
-  (its timer pauses) when no safe rectangle remains. Its exact rectangle is excluded from floating-stick and attack touches. Android
-  touch controls occupy the lower edge (spec 16, "Touch").
+  y-down screen origin. Candidate rectangles must stay above the app footer and clear the reserved header/navigation, minimap,
+  quest-tracker and active action-button regions. The card is reduced when a narrower width can find clearance; otherwise it is not
+  drawn and its eight-second visible-time counter pauses. Its exact rectangle is excluded from floating-stick and attack touches.
+  Android touch controls occupy the lower edge (spec 16, "Touch").
 - **Centre:** the shop and the chests, the board, the stones, the craft, the journal, the settings and the keys: centred, at most 560
   points wide (and the width of the screen less 40), as high as their rows; a list longer than the screen scrolls with the cursor, which
   stays near the middle (`first = clamp(cursor - rows / 2, 0, total - rows)`).
