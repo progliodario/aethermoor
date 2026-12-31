@@ -447,31 +447,41 @@ class Story(val setup: StorySetup, private val host: StoryHost) {
 
     fun apply(effect: Effect) {
         when (effect) {
-            is Effect.AddXp -> host.grantXp(effect.amount)
+            is Effect.AddItem -> addItem(effect)
+            is Effect.RemoveItem -> removeItem(effect)
             is Effect.AddGold -> gold += effect.amount
-            is Effect.AddItem -> {
-                host.inventory[effect.item] = (host.inventory[effect.item] ?: 0L) + effect.qty
-                refreshAll()
-            }
             is Effect.SpendGold -> gold = maxOf(0L, gold - effect.amount)
-            is Effect.HealFull -> host.healFull()
-            is Effect.Temper -> {
-                if (gold >= effect.gold && host.temperWorn()) gold -= effect.gold // paid only when it is done
-            }
-            is Effect.RecruitCompanion -> host.recruitCompanion(effect.companion) // spec 10, "The party"
-            is Effect.StartDefense -> host.startDefense() // spec 18, "Gideon's Dungeon"
-            is Effect.RemoveItem -> {
-                val held = host.inventory[effect.item] ?: 0L
-                val left = held - minOf(held, effect.qty)
-                if (left > 0L) host.inventory[effect.item] = left else host.inventory.remove(effect.item)
-                refreshAll()
-            }
+            is Effect.AddGuildPoints -> guildPoints += effect.amount
             is Effect.SetFlag -> flags[effect.flag] = effect.value
             is Effect.StartQuest -> startQuest(effect.quest)
-            is Effect.OpenShop -> if (effect.region.isEmpty()) host.openShop() else host.openShopOf(effect.region, effect.markupPct)
+            is Effect.AddXp -> host.grantXp(effect.amount)
+            is Effect.HealFull -> host.healFull()
+            is Effect.Temper -> temper(effect)
+            is Effect.RecruitCompanion -> host.recruitCompanion(effect.companion)
+            is Effect.StartDefense -> host.startDefense()
+            is Effect.OpenShop -> openShop(effect)
             is Effect.OpenBoard -> host.openBoard()
-            is Effect.AddGuildPoints -> guildPoints += effect.amount
         }
+    }
+
+    private fun addItem(effect: Effect.AddItem) {
+        host.inventory[effect.item] = (host.inventory[effect.item] ?: 0L) + effect.qty
+        refreshAll()
+    }
+
+    private fun removeItem(effect: Effect.RemoveItem) {
+        val held = host.inventory[effect.item] ?: 0L
+        val left = held - minOf(held, effect.qty)
+        if (left > 0L) host.inventory[effect.item] = left else host.inventory.remove(effect.item)
+        refreshAll()
+    }
+
+    private fun temper(effect: Effect.Temper) {
+        if (gold >= effect.gold && host.temperWorn()) gold -= effect.gold
+    }
+
+    private fun openShop(effect: Effect.OpenShop) {
+        if (effect.region.isEmpty()) host.openShop() else host.openShopOf(effect.region, effect.markupPct)
     }
 
     private fun currentStage(questId: String): QuestStage {
