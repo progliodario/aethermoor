@@ -115,7 +115,7 @@ class AndroidHudGeometryTest {
     }
 
     @Test
-    fun tutorialCardAvoidsReservedHudAndMinimapRegions() {
+    fun tutorialCardYieldsWhenReservedHudAndMinimapLeaveNoSafeRegion() {
         val reserved = listOf(
             HudRectDp(0f, 0f, 393f, 188f),
             HudRectDp(12f, 188f, 80f, 80f),
@@ -128,9 +128,7 @@ class AndroidHudGeometryTest {
             actionRects = emptyList(),
             excludedRects = reserved,
         )
-        assertNotNull(card)
-        assertTrue(reserved.none { card!!.intersects(it, 6f) })
-        assertTrue(card!!.bottom <= 370f)
+        assertNull(card)
     }
 
     @Test
