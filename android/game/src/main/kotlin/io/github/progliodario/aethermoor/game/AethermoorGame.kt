@@ -10,7 +10,9 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
+import io.github.progliodario.aethermoor.core.AndroidHudMetrics
 import io.github.progliodario.aethermoor.core.CrashLog
+import io.github.progliodario.aethermoor.core.HudRectDp
 import io.github.progliodario.aethermoor.core.CreditLine
 import io.github.progliodario.aethermoor.core.DiagnosticLog
 import io.github.progliodario.aethermoor.core.GameInfo
@@ -20,6 +22,7 @@ import io.github.progliodario.aethermoor.core.Pack
 import io.github.progliodario.aethermoor.core.TimeSample
 import io.github.progliodario.aethermoor.core.TouchLayout
 import io.github.progliodario.aethermoor.core.WorldParams
+import io.github.progliodario.aethermoor.core.WorldRenderBounds
 import io.github.progliodario.aethermoor.core.audio.MusicContext
 import io.github.progliodario.aethermoor.core.audio.MusicDirector
 import io.github.progliodario.aethermoor.core.audio.PanelsOpen
@@ -38,6 +41,7 @@ import io.github.progliodario.aethermoor.core.parseProtagonist
 import io.github.progliodario.aethermoor.core.regionAt
 import io.github.progliodario.aethermoor.core.settlementContaining
 import io.github.progliodario.aethermoor.core.settlementMarker
+import io.github.progliodario.aethermoor.core.shouldLabelMapMarker
 import io.github.progliodario.aethermoor.core.sim.AttackPhase
 import io.github.progliodario.aethermoor.core.sim.DeedDef
 import io.github.progliodario.aethermoor.core.sim.DialogueView
@@ -338,6 +342,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     private var hint = ""
     private var hintFrames = 0
     private var hintClock = 0
+    private var hintWasRendered = false
     private var sinceAutosave = 0f
     private val guided = HashSet<String>() // the quest stages that already set the goal once (spec 07, "Places")
     private var seed = 0uL
@@ -1286,6 +1291,8 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     override fun resize(width: Int, height: Int) {
         camera.setToOrtho(true, width.toFloat(), height.toFloat())
         camera.update()
+        input.overlayExcludedRect = null
+        hintWasRendered = false
     }
 
     private fun renderLoadingIfNeeded(): Boolean {
@@ -1606,12 +1613,22 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val blendingNanos = System.nanoTime() - blendingStarted
         val entitiesStarted = System.nanoTime()
 
-        // Props, enemies and the player, sorted by feet y (smaller first; ties keep list order, the player last).
+        // Props, enemies and the player, sorted by feet y; skip remote living entities before touching their art.
         class Item(val feetY: Float, val prop: Prop?, val enemy: Enemy?, val npc: NpcDef? = null, val companion: Boolean = false, val friend: Boolean = false)
         val items = ArrayList<Item>()
-        world.forEachProp(cam.x - 2f, cam.y - 1f, cam.x + viewW + 2f, cam.y + viewH + 4f) { prop -> items.add(Item(prop.y, prop, null)) }
-        for (enemy in world.enemies) if (enemy.state != EnemyState.DEAD) items.add(Item(enemy.position.y, null, enemy))
-        for (npc in world.story.setup.npcs + world.story.dynamicNpcs) if (world.story.npcPresent(npc)) items.add(Item(npc.y, null, null, npc)) // a resident once it has come
+        val renderBounds = WorldRenderBounds.aroundCamera(cam.x, cam.y, viewW, viewH)
+        world.forEachProp(renderBounds.left, renderBounds.top, renderBounds.right, renderBounds.bottom) { prop -> items.add(Item(prop.y, prop, null)) }
+        for (enemy in world.enemies) {
+            if (enemy.state != EnemyState.DEAD && renderBounds.contains(enemy.position.x, enemy.position.y)) {
+                items.add(Item(enemy.position.y, null, enemy))
+            }
+        }
+        for (npc in world.story.setup.npcs) {
+            if (renderBounds.contains(npc.x, npc.y) && world.story.npcPresent(npc)) items.add(Item(npc.y, null, null, npc))
+        }
+        for (npc in world.story.dynamicNpcs) {
+            if (renderBounds.contains(npc.x, npc.y) && world.story.npcPresent(npc)) items.add(Item(npc.y, null, null, npc))
+        }
         items.add(Item(world.player.position.y, null, null))
         world.companionPosition?.let { items.add(Item(it.y, null, null, null, true)) }
         world.tamedFriend?.let { items.add(Item(it.position.y, null, null, null, friend = true)) }
@@ -1659,7 +1676,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         drawAmbience(world, data)
         val ambienceNanos = System.nanoTime() - ambienceStarted
         val uiStarted = System.nanoTime()
-        drawOverlays(world, cam.x, cam.y, tile, k)
+        drawOverlays(world, cam.x, cam.y, tile, k, viewW, viewH)
         drawGoalArrow(world, cam.x, cam.y, tile)
         drawMinimap(world)
         drawTexts(world, data, cam.x, cam.y, tile)
@@ -2681,13 +2698,16 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         for (i in 1..9) shapes.rect(x + w * i / 10f, y + h * 0.65f, 1f, h * 0.35f)
     }
 
-    private fun drawOverlays(world: WorldSim, camX: Float, camY: Float, tile: Float, k: Float) {
+    private fun drawOverlays(world: WorldSim, camX: Float, camY: Float, tile: Float, k: Float, viewW: Float, viewH: Float) {
+        val renderBounds = WorldRenderBounds.aroundCamera(camX, camY, viewW, viewH)
         shapes.projectionMatrix = camera.combined
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         for (enemy in world.enemies) {
-            if (enemy.state == EnemyState.DEAD || enemy.hp >= enemy.def.hp) continue
+            if (enemy.state == EnemyState.DEAD || enemy.hp >= enemy.def.hp ||
+                !renderBounds.contains(enemy.position.x, enemy.position.y)
+            ) continue
             val sprite = cache.get(enemy.def.art, max(16, tile.roundToInt())) ?: continue
             val fx = (enemy.position.x - camX) * tile
             val fy = (enemy.position.y - camY) * tile - sprite.height * k - 3f * k
@@ -2723,7 +2743,8 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         }
 
         val density = Gdx.graphics.density
-        val barW = 220f * density
+        val hud = AndroidHudMetrics.forViewport(Gdx.graphics.width / density, Gdx.graphics.height / density)
+        val barW = hud.healthBarWidthDp * density
         val barH = 16f * density
         val x = 12f * density
         val y = 12f * density
@@ -2738,13 +2759,14 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         // The two abilities next to the bars: a square that fills while the cooldown runs and is lit when the ability is ready
         // (green: the dodge roll, blue: the power strike, which also needs enough mana).
         val pip = 15f * density
-        var pipX = x + barW + 8f * density
+        var pipX = if (hud.portrait) x else x + barW + 8f * density
+        val pipY = if (hud.portrait) hud.abilityPipsTopDp * density else y
         fun drawPip(ready: Float, lit: Boolean, color: Color) {
             shapes.color = Color(0.04f, 0.08f, 0.16f, 0.85f)
-            shapes.rect(pipX - 1f, y - 1f, pip + 2f, pip + 2f)
+            shapes.rect(pipX - 1f, pipY - 1f, pip + 2f, pip + 2f)
             val filled = ready.coerceIn(0f, 1f)
             shapes.color = if (lit) color else Color(0.35f, 0.39f, 0.47f, 1f)
-            shapes.rect(pipX, y + pip * (1f - filled), pip, pip * filled)
+            shapes.rect(pipX, pipY + pip * (1f - filled), pip, pip * filled)
             pipX += pip + 6f * density
         }
         val combatSetup = world.combat
@@ -2770,6 +2792,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         batch.projectionMatrix = camera.combined
         batch.begin()
         val density = Gdx.graphics.density
+        val hud = AndroidHudMetrics.forViewport(Gdx.graphics.width / density, Gdx.graphics.height / density)
         val p = world.player
         font.color = Color.WHITE
         font.draw(batch, "${data.pack.text(language, "\$i18n:ui.hp")} ${p.hp}/${world.derived.maxHp}", 12f * density + 4f, 12f * density + 2f)
@@ -2777,12 +2800,13 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         font.draw(batch, levelText, 12f * density, 12f * density + 16f * density + 20f + 10f * density)
         layout.setText(font, levelText)
         val statusX = 12f * density + layout.width + 12f * density
-        // The status effects on the player (spec 05), one word each, under the level.
+        // In portrait, the effects stay in the left header column rather than colliding with the clock.
         val status = listOf(p.burn to "burn", p.chill to "chill", p.stun to "stun", p.weaken to "weaken", p.fortify to "fortify", p.ward to "ward", p.regen to "regen", p.haste to "haste")
             .filter { it.first > 0 }.joinToString("  ") { data.pack.text(language, "\$i18n:ui.status_${it.second}") }
         if (status.isNotEmpty()) {
             font.color = Color(1f, 0.59f, 0.35f, 1f)
-            font.draw(batch, status, statusX, 12f * density + 16f * density + 20f + 10f * density) // beside the level, above the buttons
+            val statusText = if (hud.portrait) fitHudLine(status, max(1f, hud.clockXdp * density - statusX - 8f * density)) else status
+            font.draw(batch, statusText, statusX, 12f * density + 16f * density + 20f + 10f * density)
             font.color = Color.WHITE
         }
         world.time()?.let { time ->
@@ -2798,18 +2822,39 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                     "weather" to data.pack.text(language, "\$i18n:weather.${time.kind}"),
                 ),
             )
-            layout.setText(font, clock)
-            hudText(clock, Gdx.graphics.width - layout.width - 12f * density, 12f * density + 2f)
-            drawDefenseLine(world, data)
-            world.chunks?.let { store ->
-                val regionIndex = regionAt(store.params, floor(p.position.x).toInt(), floor(p.position.y).toInt())
-                val name = data.pack.text(language, store.params.regions[regionIndex].name)
-                if (lastRegion >= 0 && regionIndex != lastRegion) showNotice(data.pack.text(language, "\$i18n:ui.region_enter", mapOf("region" to name)))
-                lastRegion = regionIndex
-                font.color = Color(1f, 0.84f, 0.47f, 1f)
-                layout.setText(font, name)
-                hudText(name, Gdx.graphics.width - layout.width - 12f * density, 12f * density + 2f + font.lineHeight * 1.2f)
-                font.color = Color.WHITE
+            if (hud.portrait) {
+                val clockX = hud.clockXdp * density
+                val clockWidth = hud.clockWidthDp * density
+                layout.setText(font, clock, Color.WHITE, clockWidth, com.badlogic.gdx.utils.Align.right, true)
+                val clockY = 12f * density + font.lineHeight
+                font.draw(batch, layout, clockX, clockY)
+                var nextY = clockY + layout.height + font.lineHeight * 0.25f
+                world.chunks?.let { store ->
+                    val regionIndex = regionAt(store.params, floor(p.position.x).toInt(), floor(p.position.y).toInt())
+                    val name = data.pack.text(language, store.params.regions[regionIndex].name)
+                    if (lastRegion >= 0 && regionIndex != lastRegion) showNotice(data.pack.text(language, "\$i18n:ui.region_enter", mapOf("region" to name)))
+                    lastRegion = regionIndex
+                    font.color = Color(1f, 0.84f, 0.47f, 1f)
+                    layout.setText(font, name, font.color, clockWidth, com.badlogic.gdx.utils.Align.right, true)
+                    font.draw(batch, layout, clockX, nextY + layout.height)
+                    nextY += layout.height + font.lineHeight * 0.35f
+                    font.color = Color.WHITE
+                }
+                if (world.defenseActive) drawDefenseLine(world, data, clockX, nextY + font.lineHeight, clockWidth)
+            } else {
+                layout.setText(font, clock)
+                hudText(clock, Gdx.graphics.width - layout.width - 12f * density, 12f * density + 2f)
+                drawDefenseLine(world, data)
+                world.chunks?.let { store ->
+                    val regionIndex = regionAt(store.params, floor(p.position.x).toInt(), floor(p.position.y).toInt())
+                    val name = data.pack.text(language, store.params.regions[regionIndex].name)
+                    if (lastRegion >= 0 && regionIndex != lastRegion) showNotice(data.pack.text(language, "\$i18n:ui.region_enter", mapOf("region" to name)))
+                    lastRegion = regionIndex
+                    font.color = Color(1f, 0.84f, 0.47f, 1f)
+                    layout.setText(font, name)
+                    hudText(name, Gdx.graphics.width - layout.width - 12f * density, 12f * density + 2f + font.lineHeight * 1.2f)
+                    font.color = Color.WHITE
+                }
             }
         }
         for (f in floating) {
@@ -3331,9 +3376,10 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         shapes.end()
         batch.projectionMatrix = camera.combined
         batch.begin()
-        // Gold and the quest tracker, top right, below the clock and the name of the region (which are right-aligned in the corner).
-        val x = width - 300f * density
-        var y = 12f * density + font.lineHeight * 2.6f
+        // Landscape uses the top-right column; portrait places the tracker beside, not over, the minimap.
+        val hud = AndroidHudMetrics.forViewport(width / density, height / density)
+        val x = if (hud.portrait) hud.trackerXdp * density else width - 300f * density
+        val y = if (hud.portrait) hud.trackerTopDp * density + font.lineHeight else 12f * density + font.lineHeight * 2.6f
         font.color = Color(1f, 0.84f, 0.47f, 1f)
         drawQuestTracker(world, data, x, y, density)
         drawTalkButton(world, data, button, canTalk, density)
@@ -4370,7 +4416,9 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     private fun drawMinimap(world: WorldSim) {
         val store = world.chunks ?: return
         miniRect = null
-        if (!showMinimap || showMap || world.story.dialogueActive) return
+        val density = Gdx.graphics.density
+        val hud = AndroidHudMetrics.forViewport(Gdx.graphics.width / density, Gdx.graphics.height / density)
+        if (!showMinimap || !hud.showMinimap || showMap || world.story.dialogueActive) return
         val n = 40
         val step = 16
         val playerX = floor(world.player.position.x).toInt()
@@ -4378,11 +4426,10 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val ox = (playerX / step) * step - n / 2 * step
         val oy = (playerY / step) * step - n / 2 * step
         updateMinimapCodes(world, store, ox, oy, n, step)
-        val density = Gdx.graphics.density
         val cell = 2f * density
         val side = cell * n
         val x0 = 12f * density
-        val y0 = (HUD_ROW_TOP + 2 * HUD_ROW_STEP) * density // under the two rows of buttons (spec 16, "Android")
+        val y0 = hud.minimapTopDp * density // below the responsive navigation rows
         miniRect = floatArrayOf(x0, y0, side, side)
         shapes.projectionMatrix = camera.combined
         Gdx.gl.glEnable(GL20.GL_BLEND)
@@ -4644,9 +4691,13 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     /** Once a second, the first hint not shown yet whose moment has come; its flag remembers it. */
     private fun updateHints(world: WorldSim, data: Assets, free: Boolean) {
-        if (!free) return // an open panel or dialogue pauses the hint's visible-time budget
+        if (!free) {
+            hintWasRendered = false
+            return
+        }
         if (hintFrames > 0) {
-            hintFrames--
+            if (hintWasRendered) hintFrames--
+            hintWasRendered = false
             return
         }
         if (++hintClock < 60) return
@@ -4664,17 +4715,35 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         hintFrames = 480
     }
 
-    /** The hint shown now, in the reserved lower-centre lane, clear of the protagonist and touch controls. */
+    /** The hint uses a bottom safe lane in both orientations; it yields when touch controls leave no clear space. */
     private fun drawHint(world: WorldSim) {
         input.overlayExcludedRect = null
+        hintWasRendered = false
         if (hintFrames <= 0 || hint.isEmpty() || panelOpen(world) || world.story.dialogueActive) return
         val density = Gdx.graphics.density
-        val w = min(Gdx.graphics.width - 24f * density, 360f * density)
-        val x = 12f * density
-        layout.setText(font, hint, Color.WHITE, w - 32f * density, com.badlogic.gdx.utils.Align.left, true)
-        val h = layout.height + 24f * density
-        // The camera uses a bottom-left origin: keep the tutorial below the playfield, above the version footer.
-        val y = 44f * density
+        val widthDp = Gdx.graphics.width / density
+        val heightDp = Gdx.graphics.height / density
+        val actionRects = listOfNotNull(
+            input.dodgeRect,
+            input.strikeRect,
+            input.parryRect,
+            input.analyzeRect,
+            talkRect.takeIf { input.attackExcludedRect != null },
+        ).map { rect -> HudRectDp(rect[0] / density, rect[1] / density, rect[2] / density, rect[3] / density) }
+        val card = AndroidHudMetrics.tutorialCard(
+            widthDp = widthDp,
+            heightDp = heightDp,
+            contentHeightDp = { innerWidth ->
+                layout.setText(font, hint, Color.WHITE, innerWidth * density, com.badlogic.gdx.utils.Align.left, true)
+                layout.height / density
+            },
+            actionRects = actionRects,
+            footerInsetDp = max(30f, font.lineHeight / density + 12f),
+        ) ?: return
+        val x = card.x * density
+        val y = card.y * density
+        val w = card.width * density
+        val h = card.height * density
         input.overlayExcludedRect = floatArrayOf(x, y, w, h)
         shapes.projectionMatrix = camera.combined
         Gdx.gl.glEnable(GL20.GL_BLEND)
@@ -4687,6 +4756,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         font.draw(batch, hint, x + 16f * density, y + 14f * density, w - 32f * density, com.badlogic.gdx.utils.Align.left, true)
         font.color = Color.WHITE
         batch.end()
+        hintWasRendered = true
     }
 
     /** The buttons of the active abilities that were learned (spec 11, "Active abilities"), in a third row; dim while one waits. */
@@ -4734,12 +4804,17 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     }
 
     /** The wave of the defense, under the clock, while one runs (spec 18, "Gideon's Dungeon"). */
-    private fun drawDefenseLine(world: WorldSim, data: Assets) {
+    private fun drawDefenseLine(world: WorldSim, data: Assets, x: Float? = null, y: Float? = null, maxWidth: Float? = null) {
         if (!world.defenseActive) return
         val density = Gdx.graphics.density
         val line = data.pack.text(language, "\$i18n:ui.defense_hud", mapOf("wave" to world.defenseWave, "waves" to world.defenseWaves))
-        layout.setText(font, line)
-        hudText(line, Gdx.graphics.width - layout.width - 12f * density, 12f * density + 2f + font.lineHeight * 2.4f)
+        if (x != null && y != null && maxWidth != null) {
+            layout.setText(font, line, Color.WHITE, maxWidth, com.badlogic.gdx.utils.Align.right, true)
+            font.draw(batch, layout, x, y)
+        } else {
+            layout.setText(font, line)
+            hudText(line, Gdx.graphics.width - layout.width - 12f * density, 12f * density + 2f + font.lineHeight * 2.4f)
+        }
     }
 
     /** The button of the party (spec 10, "The party"), next to Stay and Come, when the party has another companion. */
@@ -5479,7 +5554,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             font.draw(batch, data.pack.text(language, "\$i18n:ui.map"), v.x, v.y - 30f * density)
             // A name goes to the first free side of its marker (right, left, below, above): in the view, over no other marker or name.
             // Towns first, then villages, the other sites, hamlets (from level 3).
-            val order = shown.filter { it.first.kind != "hamlet" || mapLevel >= 3 }
+            val order = shown.filter { shouldLabelMapMarker(it.first.kind, mapLevel) }
                 .sortedBy { (marker, _) ->
                     when (marker.kind) {
                         "town" -> 0
@@ -5559,8 +5634,9 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
      */
     private fun hudSlot(row: Int, slot: Int): FloatArray {
         val d = Gdx.graphics.density
+        val hud = AndroidHudMetrics.forViewport(Gdx.graphics.width / d, Gdx.graphics.height / d)
         val w = min(84f * d, (Gdx.graphics.width - 24f * d - 4 * 6f * d) / 5f)
-        return floatArrayOf(12f * d + slot * (w + 6f * d), HUD_ROW_TOP * d + row * HUD_ROW_STEP * d, w, HUD_BUTTON_H * d)
+        return floatArrayOf(12f * d + slot * (w + 6f * d), hud.rowTopDp * d + row * HUD_ROW_STEP * d, w, HUD_BUTTON_H * d)
     }
 
     /** The label of a button of the HUD: centred, and cut with a dot when it does not fit. */
