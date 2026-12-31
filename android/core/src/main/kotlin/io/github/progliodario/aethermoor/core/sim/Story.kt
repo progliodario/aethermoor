@@ -425,24 +425,48 @@ class Story(val setup: StorySetup, private val host: StoryHost) {
 
     fun holds(c: Condition): Boolean =
         when (c) {
-            is Condition.Flag -> flags[c.name] == true
-            is Condition.Negation -> !holds(c.inner)
-            is Condition.AllOf -> c.items.all { holds(it) }
-            is Condition.AnyOf -> c.items.any { holds(it) }
-            is Condition.QuestActive -> quests[c.quest]?.let { !it.done && !questOver(c.quest) } ?: false
-            is Condition.QuestDone -> quests[c.quest]?.done ?: false
-            is Condition.QuestStage -> quests[c.quest]?.let { !it.done && !questOver(c.quest) && it.stage == c.stage } ?: false
-            is Condition.HasItem -> (host.inventory[c.item] ?: 0L) >= c.qty
-            is Condition.LevelAtLeast -> host.level >= c.level
-            is Condition.GoldAtLeast -> gold >= c.gold
-            is Condition.Season -> host.seasonId() == c.id
+            is Condition.Flag, is Condition.Negation, is Condition.AllOf, is Condition.AnyOf -> holdsLogical(c)
+            is Condition.QuestActive, is Condition.QuestDone, is Condition.QuestStage -> holdsQuest(c)
+            else -> holdsWorld(c)
+        }
+
+    private fun holdsLogical(condition: Condition): Boolean =
+        when (condition) {
+            is Condition.Flag -> flags[condition.name] == true
+            is Condition.Negation -> !holds(condition.inner)
+            is Condition.AllOf -> condition.items.all { holds(it) }
+            is Condition.AnyOf -> condition.items.any { holds(it) }
+            else -> error("not a logical condition: $condition")
+        }
+
+    private fun holdsQuest(condition: Condition): Boolean =
+        when (condition) {
+            is Condition.QuestActive -> quests[condition.quest]?.let { !it.done && !questOver(condition.quest) } ?: false
+            is Condition.QuestDone -> quests[condition.quest]?.done ?: false
+            is Condition.QuestStage -> quests[condition.quest]?.let {
+                !it.done && !questOver(condition.quest) && it.stage == condition.stage
+            } ?: false
+            else -> error("not a quest condition: $condition")
+        }
+
+    private fun holdsWorld(condition: Condition): Boolean =
+        when (condition) {
+            is Condition.HasItem -> (host.inventory[condition.item] ?: 0L) >= condition.qty
+            is Condition.LevelAtLeast -> host.level >= condition.level
+            is Condition.GoldAtLeast -> gold >= condition.gold
+            is Condition.Season -> host.seasonId() == condition.id
             is Condition.TodBetween -> {
                 val tod = host.todPm()
-                if (c.from <= c.to) tod >= c.from && tod < c.to else tod >= c.from || tod < c.to
+                if (condition.from <= condition.to) {
+                    tod >= condition.from && tod < condition.to
+                } else {
+                    tod >= condition.from || tod < condition.to
+                }
             }
-            is Condition.RenownAtLeast -> host.renownHere() >= c.count
-            is Condition.FactionAtLeast -> host.counter("faction:${c.faction}") >= c.count
-            is Condition.DayMod -> c.every > 0 && (host.day() - 1) % c.every == c.at
+            is Condition.RenownAtLeast -> host.renownHere() >= condition.count
+            is Condition.FactionAtLeast -> host.counter("faction:${condition.faction}") >= condition.count
+            is Condition.DayMod -> condition.every > 0 && (host.day() - 1) % condition.every == condition.at
+            else -> error("not a world condition: $condition")
         }
 
     fun apply(effect: Effect) {
