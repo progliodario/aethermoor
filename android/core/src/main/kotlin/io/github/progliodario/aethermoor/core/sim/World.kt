@@ -1,4 +1,51 @@
 package io.github.progliodario.aethermoor.core.sim
+
+import io.github.progliodario.aethermoor.core.DamageInput
+import io.github.progliodario.aethermoor.core.DerivedStats
+import io.github.progliodario.aethermoor.core.Equipment
+import io.github.progliodario.aethermoor.core.Offer
+import io.github.progliodario.aethermoor.core.Pcg32
+import io.github.progliodario.aethermoor.core.Settlement
+import io.github.progliodario.aethermoor.core.TimeSample
+import io.github.progliodario.aethermoor.core.damage
+import io.github.progliodario.aethermoor.core.deriveStream
+import io.github.progliodario.aethermoor.core.derivedStats
+import io.github.progliodario.aethermoor.core.explore
+import io.github.progliodario.aethermoor.core.fnv1a64
+import io.github.progliodario.aethermoor.core.hash64
+import io.github.progliodario.aethermoor.core.mix64
+import io.github.progliodario.aethermoor.core.offersFor
+import io.github.progliodario.aethermoor.core.personPlacement
+import io.github.progliodario.aethermoor.core.rankIndex
+import io.github.progliodario.aethermoor.core.regionAt
+import io.github.progliodario.aethermoor.core.resolveOffer
+import io.github.progliodario.aethermoor.core.sampleTime
+import io.github.progliodario.aethermoor.core.seasonIndexOf
+import io.github.progliodario.aethermoor.core.settlementContaining
+import io.github.progliodario.aethermoor.core.spawnerEnemyAt
+import io.github.progliodario.aethermoor.core.xpGain
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sqrt
+
+// The world: map, player, enemies, combat and camera. Spec: docs/spec/02, 03 and 05.
+// Keep this file in step with desktop/src/sim/world.cpp: same operations, same order, same random draws.
+
+private const val PLAYER_HIT_IFRAMES = 45
+
+// The parry (spec 05, "Parry"): the window, the wait before the next one, what it does to the attacker, the safety it gives.
+private const val PARRY_TICKS = 14
+
+// The companion (spec 10): it never comes farther than this from the player, and its body is this big.
+private const val COMPANION_LEASH = 8f
+private const val COMPANION_RADIUS = 0.25f
+
+// The tamed friend (spec 10, "The tamed friend"): how near it keeps, its least speed, how far it hits and how often.
+private const val FRIEND_FOLLOW = 1.6f
 private const val FRIEND_SPEED_MIN_X100 = 320
 private const val FRIEND_RANGE = 2f
 private const val FRIEND_COOLDOWN = 50
