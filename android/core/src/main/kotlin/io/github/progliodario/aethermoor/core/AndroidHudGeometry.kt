@@ -82,6 +82,7 @@ data class AndroidHudMetrics(
             contentHeightDp: (innerWidthDp: Float) -> Float,
             actionRects: List<HudRectDp>,
             footerInsetDp: Float = 30f,
+            excludedRects: List<HudRectDp> = emptyList(),
         ): HudRectDp? {
             val width = max(1f, widthDp)
             val height = max(1f, heightDp)
@@ -103,7 +104,9 @@ data class AndroidHudMetrics(
                     card.right <= width - 8f
                 val aboveFooter = card.bottom <= height - max(footerInsetDp, 24f)
                 val fits = insideViewport && aboveFooter
-                if (fits && actionRects.none { card.intersects(it, gap = 6f) }) return card
+                val clearOfActions = actionRects.none { card.intersects(it, gap = 6f) }
+                val clearOfHud = excludedRects.none { card.intersects(it, gap = 6f) }
+                if (fits && clearOfActions && clearOfHud) return card
                 cardWidth -= 8f
             }
             return null

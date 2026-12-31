@@ -115,6 +115,25 @@ class AndroidHudGeometryTest {
     }
 
     @Test
+    fun tutorialCardAvoidsReservedHudAndMinimapRegions() {
+        val reserved = listOf(
+            HudRectDp(0f, 0f, 393f, 188f),
+            HudRectDp(12f, 188f, 80f, 80f),
+            HudRectDp(104f, 188f, 277f, 160f),
+        )
+        val card = AndroidHudMetrics.tutorialCard(
+            widthDp = 393f,
+            heightDp = 400f,
+            contentHeightDp = { 48f },
+            actionRects = emptyList(),
+            excludedRects = reserved,
+        )
+        assertNotNull(card)
+        assertTrue(reserved.none { card!!.intersects(it, 6f) })
+        assertTrue(card!!.bottom <= 370f)
+    }
+
+    @Test
     fun tutorialCardYieldsWhenAnEditedControlLeavesNoSafeSpace() {
         val actions = listOf(HudRectDp(12f, 700f, 180f, 120f))
         val card = AndroidHudMetrics.tutorialCard(393f, 852f, { 48f }, actions)

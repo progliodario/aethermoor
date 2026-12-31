@@ -4783,6 +4783,18 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             input.analyzeRect,
             talkRect.takeIf { input.attackExcludedRect != null },
         ).map { rect -> HudRectDp(rect[0] / density, rect[1] / density, rect[2] / density, rect[3] / density) }
+        val hud = AndroidHudMetrics.forViewport(widthDp, heightDp, additionalHudRows(world))
+        val reservedHudRects = buildList {
+            add(HudRectDp(0f, 0f, widthDp, hud.rowTopDp + (2 + additionalHudRows(world)) * 36f))
+            if (hud.showMinimap && showMinimap && !showMap) {
+                add(HudRectDp(12f, hud.minimapTopDp, 84f, 84f))
+            }
+            if (hud.portrait) {
+                add(HudRectDp(hud.trackerXdp, hud.trackerTopDp, hud.trackerWidthDp, 240f))
+            } else {
+                add(HudRectDp(max(0f, widthDp - 312f), 0f, min(312f, widthDp), 240f))
+            }
+        }
         val card = AndroidHudMetrics.tutorialCard(
             widthDp = widthDp,
             heightDp = heightDp,
@@ -4792,6 +4804,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             },
             actionRects = actionRects,
             footerInsetDp = max(30f, font.lineHeight / density + 12f),
+            excludedRects = reservedHudRects,
         ) ?: return
         val x = card.x * density
         val y = card.y * density
