@@ -453,7 +453,7 @@ Ogni voce dice la regola (con la sua specifica) e da quando c'è. Tutto ciò che
   Fatto); la disposizione resta dopo un riavvio e una rotazione (è in millesimi dello schermo).
 - **I consigli seguono l'ultimo dispositivo** (dal 25 novembre, spec 16 "The last device"): tastiera, tocco o controller; nove consigli
   hanno un testo per il controller. `Start` apre lo zaino e `Back` il diario, sul desktop e su Android.
-- **HUD e consigli più leggibili** (30-31 dicembre, spec 15 e 16): il tracker delle missioni è stato compattato su Android e desktop, con testo adattato allo spazio disponibile; su Android la scheda tutorial ha una fascia dedicata e cede temporaneamente il tracker; sul desktop il consiglio si nasconde durante dialoghi, pannelli e avvisi e il suo tempo visibile si ferma. La build desktop Windows/Linux verifica anche ogni modifica Android di interfaccia e prestazioni.
+- **HUD e consigli più leggibili** (30-31 dicembre, spec 15 e 16): il tracker delle missioni è stato compattato su Android e desktop, con testo adattato allo spazio disponibile; sul desktop il consiglio si nasconde durante dialoghi, pannelli e avvisi e il suo tempo visibile si ferma. Su Android sono stati ridotti larghezza e spostamento della scheda tutorial e il tracker cede temporaneamente il posto, ma il proprietario segnala che la scheda continua a sovrapporsi al volto del protagonista e all'HUD: non è risolto, resta C4.3 (#300). La build desktop Windows/Linux verifica anche ogni modifica Android di interfaccia e prestazioni.
 
 **Qualità e strumenti**
 
@@ -518,6 +518,7 @@ su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è 
    proprietario.
 5. **I suggerimenti del controller nell'HUD** (spec 16, "The last device"): oggi seguono l'ultimo dispositivo solo i consigli; le scritte
    dell'HUD (per esempio "E: parla") mostrano ancora i tasti.
+6. **Tutorial Android senza sovrapposizioni** (C4.3, #300): definire e testare una fascia sicura adattiva per la scheda tutorial, che non copra ritratto, HUD, tracker, bersagli d'interazione o comandi touch; se non c'è spazio, compattare o accodare il consiglio. La verifica visiva sul telefono resta del proprietario.
 
 **Decide il proprietario** (programma, sezione 8; issue #234)
 

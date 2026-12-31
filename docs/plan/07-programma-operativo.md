@@ -27,7 +27,8 @@ progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni batch su `m
 | C2.1 | Compagni scelti (il gruppo) | fatta | #267 | #237 |
 | C3.1 | Dungeon di Gideon, forma ridotta | fatta | #268 (spec), #269 | #238 |
 | C4.1 | Streaming con thread | **fatta** | batch 14 | #239 chiusa |
-| C4.2 | Misure e pipeline prestazioni Android/desktop | **quasi fatta**: pipeline asincrona e diagnostica per fase estese ai due client; CI, test JVM, emulatori API 30/34 e ThreadSanitizer verificati. Il trace del telefono del 30/12 (2772x1280, qualità normal) ha 35-36 chunk stabili; le finestre peggiori sono a 21-26 FPS, con scene_avg 27.529-37.814 ms (una finestra: 300/300 frame oltre 33 ms); a regime la scena resta spesso a 14-21 ms e il draw a 17-24 ms. Raster texture max 3168.54 ms, upload max 1.94 ms, 73 richieste rifiutate dalla coda ma 0 job falliti. Il rendering dell'acqua evita ora lavoro ripetuto per tile e la nuova diagnostica separa prefetch, terreno, blending ed entità; serve un nuovo trace reale per misurare l'effetto | batch 13-15 e fix UI/raster queue del 30/12, commit su `main` | #240 aperta |
+| C4.2 | Misure e pipeline prestazioni Android/desktop | **quasi fatta**: pipeline asincrona e diagnostica per fase estese ai due client; CI, test JVM e ThreadSanitizer verificati. Il trace del telefono del 30/12 (2772x1280, qualità normal) ha 35-36 chunk stabili; le finestre peggiori sono a 21-26 FPS, con scene_avg 27.529-37.814 ms (una finestra: 300/300 frame oltre 33 ms); a regime la scena resta spesso a 14-21 ms e il draw a 17-24 ms. Raster texture max 3168.54 ms, upload max 1.94 ms, 73 richieste rifiutate dalla coda ma 0 job falliti. Il rendering dell'acqua evita ora lavoro ripetuto per tile e la nuova diagnostica separa prefetch, terreno, blending ed entità; serve un nuovo trace reale. La pipeline notturna più recente ha anche rilevato un test di lifecycle fallito su API 34 e un errore di trasformazione Gradle su API 30 da diagnosticare | batch 13-15 e fix UI/raster queue del 30/12, commit su `main` | #240 aperta |
+| C4.3 | Tutorial Android senza sovrapposizioni | **aperta**: le correzioni precedenti non hanno risolto la sovrapposizione segnalata dal proprietario; manca layout adattivo con test geometrici e conferma visiva su telefono | da fare | #300 aperta |
 | C5.1 | Una settimana di gioco | fatta | #264 | #241 |
 | C6.1 | Sintetizzatore | **bloccata**: solo con il sì del proprietario | | #242 aperta |
 | D1-D4 | Storie laterali degli otto protagonisti | fatte | #261, #262, #263 | #243-#246 |
@@ -42,8 +43,7 @@ progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni batch su `m
 | E4.2 | Pagina di download | **aperta**: decisione del proprietario | | #255 aperta |
 | F1 | Dopo la 1.0 | **aperta** (lungo termine) | | #256 aperta |
 
-**Le prossime voci, nell'ordine consigliato:** B1.1 a ogni batch (un po' alla volta); i numeri del telefono di C4.2, che misura il
-proprietario; le voci fuori dal programma sono nella sezione 8.4 della roadmap (il colpo di coppia è fatto).
+**Le prossime voci, nell'ordine consigliato:** B1.1 a ogni batch (un po' alla volta); C4.3 per eliminare la sovrapposizione del tutorial Android; i numeri del telefono di C4.2, che misura il proprietario; i suggerimenti controller nell'HUD (roadmap 8.4, voce 5). Le voci fuori dal programma sono nella sezione 8.4 della roadmap (il colpo di coppia è fatto).
 Le voci bloccate o del proprietario aspettano la sua risposta e non fermano le altre.
 
 ## 1. Come leggere questo programma
@@ -334,6 +334,15 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
   cambiano. Desktop: un `std::thread` per archivio, con mutex e due variabili di condizione; Android: un esecutore a un thread, demone, per
   tutta l'app. Test: `[streaming]` in `desktop/tests/performance_test.cpp` e `theChunksMadeAheadOnAThreadAreTheChunksMadeAtOnce` in
   `PerformanceTest.kt`; il job notturno `thread sanitizer (streaming)` (opzioni CMake `AETHER_HEADLESS_ONLY` e `AETHER_WERROR`).
+
+##### C4.3 Tutorial Android senza sovrapposizioni
+- **Cosa:** correggere in modo strutturale la posizione e la dimensione della scheda tutorial Android. La scheda non deve coprire il volto del protagonista, le barre e i pulsanti HUD, il tracker delle missioni, il bersaglio d'interazione o i comandi touch. Il layout deve adattarsi a orientamento, rapporto d'aspetto, densità e testo localizzato; quando lo spazio non basta, la scheda si compatta o il consiglio viene accodato.
+- **Perché:** le modifiche precedenti (larghezza massima ridotta, fascia inferiore e cessione temporanea del tracker) non hanno risolto il problema segnalato dal proprietario sul dispositivo.
+- **Come:** ricavare le aree di esclusione dal layout effettivo, non da offset fissi; calcolare un rettangolo disponibile e verificare le intersezioni con test geometrici. Non cambiare la simulazione né il layout desktop senza necessità.
+- **File:** `android/game/.../AethermoorGame.kt`, `android/game/src/test/` (o il modulo di test UI più adatto), `docs/spec/15-ui-layout.md`, `docs/spec/16-input.md`, `docs/plan/06-roadmap-rischi-backlog.md`, `CHANGELOG.md`.
+- **Accettazione:** test per viewport stretti, bassi, landscape e density differenti; nessuna intersezione con aree protette; CI Android e desktop verde; il proprietario conferma la resa su telefono fisico. Fino a tale conferma l'accettazione visiva resta aperta.
+- **Rischi:** senza schermate aggiornate e coordinate del dispositivo non si deve dichiarare risolto il problema; i test geometrici difendono le sovrapposizioni prevedibili ma non sostituiscono il controllo visivo.
+- **Dipende da:** nessuna. Taglia: M. Issue: [progliodario/aethermoor#300](https://github.com/progliodario/aethermoor/issues/300).
 
 ##### C4.2 Misure su Android
 - **Cosa:** (a) test di prestazione nei test JVM, con budget ampi per la generazione dei chunk e per il tick; (b) un test strumentato di notte sull'emulatore (API 30 e 34): avvio, rotazione, pausa e ripresa, stato conservato; (c) gli atlanti si ricostruiscono dalla cache su CPU quando il contesto GL si perde (rischio R6); (d) il proprietario misura i frame su un telefono con la lista di rilascio.
