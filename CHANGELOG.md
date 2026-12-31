@@ -47,6 +47,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 - **Desktop quest HUD density** (spec 15): replace the unbounded list of active quest descriptions and objectives with one fitted
   title/destination summary and a count of the other active quests. Full stage text and objective progress remain in the Journal;
   the desktop keeps its 410-point right column and separate bottom tutorial lane.
+- **Desktop tutorial hint lane** (specs 15 and 16): keep the hint at the bottom but hide it and pause its eight-second visible-time counter while a dialogue, modal panel or transient notice is active, so it cannot cover other UI.
 - **Android tutorial HUD lane** (spec 15): keep the tutorial card compact in its dedicated HUD band and yield the quest tracker
   while it is visible, rather than allowing both overlays to compete for the same space.
 

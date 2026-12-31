@@ -3848,13 +3848,22 @@ bool hint_holds(const aether::WorldSim& sim, const std::string& when) {
     return false;
 }
 
+bool hint_lane_free(const aether::WorldSim& sim, const Ui& ui) {
+    return !(ui.show_inventory || ui.show_map || ui.show_journal || ui.show_settings || ui.show_craft || ui.show_keys ||
+             ui.message_frames > 0 || sim.shop() != nullptr || sim.chest_is_open() || sim.board() != nullptr ||
+             sim.travel() != nullptr || sim.story().dialogue_active());
+}
+
 // Once a second, the first hint not shown yet whose moment has come (spec 16, "Hints"); its flag remembers it.
 void update_hints(aether::WorldSim& sim, const Assets& assets, Ui& ui, bool free) {
+    if (!free) {
+        return;  // the visible-time budget pauses while another panel, dialogue or notice occupies the screen
+    }
     if (ui.hint_frames > 0) {
         --ui.hint_frames;
         return;
     }
-    if (++ui.hint_clock < 60 || !free) {
+    if (++ui.hint_clock < 60) {
         return;
     }
     ui.hint_clock = 0;
@@ -3875,9 +3884,9 @@ void update_hints(aether::WorldSim& sim, const Assets& assets, Ui& ui, bool free
     }
 }
 
-// The hint shown now, in a panel at the bottom of the screen.
-void draw_hint(SDL_Renderer* renderer, const Ui& ui, int out_w, int out_h, float density) {
-    if (ui.hint_frames <= 0 || ui.hint.empty()) {
+// The hint shown now, in a panel at the bottom of the screen when that lane is free.
+void draw_hint(SDL_Renderer* renderer, const Ui& ui, int out_w, int out_h, float density, bool lane_free) {
+    if (!lane_free || ui.hint_frames <= 0 || ui.hint.empty()) {
         return;
     }
     constexpr float kScale = 2.0F;
@@ -4846,7 +4855,7 @@ RenderTimings render(SDL_Renderer* renderer, aether::TextureCache& cache, const 
     }
     draw_dialogue(renderer, assets, sim, ui, out_w, out_h, density);
     draw_inventory_and_notice(renderer, assets, sim, ui, out_w, out_h, density);
-    draw_hint(renderer, ui, out_w, out_h, density);
+    draw_hint(renderer, ui, out_w, out_h, density, hint_lane_free(sim, ui));
     draw_world_map(renderer, assets, sim, ui, out_w, out_h, density);
     draw_shop(renderer, assets, sim, ui, out_w, out_h, density);
     draw_board(renderer, assets, sim, ui, out_w, out_h, density);
@@ -6334,10 +6343,7 @@ int run_game(int argc, char** argv) {
                     g_new_deeds.erase(g_new_deeds.begin());
                 }
                 if (!smoke_test && g_option[0]) {  // the hints of the first minutes, when nothing else is open
-                    update_hints(sim, assets, ui,
-                                 !(ui.show_inventory || ui.show_map || ui.show_journal || ui.show_settings ||
-                                   ui.show_craft || ui.show_keys || sim.shop() != nullptr || sim.chest_is_open() ||
-                                   sim.board() != nullptr || sim.travel() != nullptr || sim.story().dialogue_active()));
+                    update_hints(sim, assets, ui, hint_lane_free(sim, ui));
                 }
                 since_autosave += frame_seconds;
                 // Every quest stage sets the goal of the map once, when the player has none (spec 07, "Places").
