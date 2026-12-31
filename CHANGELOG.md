@@ -25,7 +25,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   costs.
 
 - **Local performance diagnostics**: desktop and Android write bounded, asynchronous traces with frame and simulation-tick timings,
-  slow-frame counts, loaded chunk counts and runtime context. Logs stay on the device and rotate at 2 MiB.
+  slow-frame counts, loaded chunk counts and runtime context. Android now separates visible-art prefetch, base terrain, ground blending
+  and entity rendering within the scene, so device traces can attribute its main scene cost. Logs stay on the device and rotate at 2 MiB.
 - **Odo's visible wagon** (spec 07): the generated prop travels beside Odo on desktop and Android. The optional `vehicle_art` field
   is presentation only and does not change routes, positions, collision or saved state.
 - **Faster texture-cache lookups** (spec 13): Desktop and Android use structured recipe, variant and size-bucket keys instead of
@@ -48,8 +49,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   title/destination summary and a count of the other active quests. Full stage text and objective progress remain in the Journal;
   the desktop keeps its 410-point right column and separate bottom tutorial lane.
 - **Desktop tutorial hint lane** (specs 15 and 16): keep the hint at the bottom but hide it and pause its eight-second visible-time counter while a dialogue, modal panel or transient notice is active, so it cannot cover other UI.
-- **Android tutorial HUD lane** (spec 15): keep the tutorial card compact in its dedicated HUD band and yield the quest tracker
-  while it is visible, rather than allowing both overlays to compete for the same space.
+- **Android tutorial overlap** (spec 15): move the hint card from the upper HUD/character area to a centered lower lane, hide it
+  while a dialogue or modal panel is active, and pause its eight-second timer until the game is free again.
 
 - **Android HUD, Journal and world-map layout**: the top-right tracker now shows compact, fitted summaries and stops above touch controls; Journal options wrap across two rows; the map legend wraps inside its panel and the open map is drawn above the HUD. Fixed interpolation of the NPC speaker key in quest destinations.
 - **Mountain terrain edges**: assign the mountain ground a higher blending rank so the rocky mass fades over neighbouring lower-ranked terrain instead of ending in a hard rectangle; collision remains unchanged.
@@ -60,6 +61,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   screens), the status effects beside the level; the language and sound buttons moved into the options.
 
 ### Changed
+
+- **Android water rendering and scene diagnostics**: calculate the shared water animation phase once per frame instead of allocating
+  arrays, reading the clock and evaluating the same sine waves for each water tile. Split the scene trace into prefetch, base terrain,
+  blending and entity phases without changing their draw order or visual parameters.
 
 - **Android visible-art warm-up**: prefetch the visible terrain, blend neighbours, nearby props and enemies ahead of drawing, nearest to the player first. Keep the existing two-worker and bounded-cache limits; this changes request priority, not the raster cost of an individual recipe.
 

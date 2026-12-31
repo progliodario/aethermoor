@@ -50,8 +50,9 @@ at the top and deep at the bottom (its colour plus 70, down to its colour less 5
 - **Top centre:** the bar of a guardian within ten tiles (spec 05, "Guardians"), and Analyze for a few seconds.
 - **Bottom:** the dialogue, as wide as the screen less 24 points on each side, as high as its lines. Desktop keeps the tutorial hint
   in a centered panel at most 760 points wide, 70 points above the bottom; the hint is hidden and its eight-second timer paused while
-  a dialogue, modal panel or transient notice is active. Android places its narrower tutorial card in a dedicated HUD lane; while it
-  is visible the quest tracker yields that lane. Android touch controls occupy the lower edge (spec 16, "Touch").
+  a dialogue, modal panel or transient notice is active. Android centers its narrower tutorial card (at most 420 points wide) in a
+  reserved lane 20 points above the bottom edge, away from the protagonist and touch controls; it is hidden while a dialogue or modal
+  panel is open, and its visible-time counter pauses. Android touch controls occupy the lower edge (spec 16, "Touch").
 - **Centre:** the shop and the chests, the board, the stones, the craft, the journal, the settings and the keys: centred, at most 560
   points wide (and the width of the screen less 40), as high as their rows; a list longer than the screen scrolls with the cursor, which
   stays near the middle (`first = clamp(cursor - rows / 2, 0, total - rows)`).
@@ -66,7 +67,7 @@ The two clients agree on the theme, the accents and the places above. They diffe
 - the width of the shop: 560 points on desktop, 460 on Android, where the buy and sell tabs are two buttons at the top of the panel
   (desktop writes the side in the title and switches it with `A`/`D`);
 - the touch screen: Android has buttons for the actions (spec 16), which desktop does not draw;
-- the tutorial hint: desktop uses the bottom lane; Android uses its dedicated HUD lane and hides the quest tracker while the hint is visible;
+- the tutorial hint: both clients use a bottom lane; Android centres its card above the lower-edge controls and hides the quest tracker while it is visible;
 - a few small panels of Android (the board, the world map, the title screen) draw plain rectangles of the theme's colours instead of the
   full glass.
 

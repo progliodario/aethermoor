@@ -133,6 +133,14 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     private var diagnosticMaxSaveNanos = 0L
     private var diagnosticSceneNanos = 0L
     private var diagnosticMaxSceneNanos = 0L
+    private var diagnosticPrefetchNanos = 0L
+    private var diagnosticMaxPrefetchNanos = 0L
+    private var diagnosticTerrainNanos = 0L
+    private var diagnosticMaxTerrainNanos = 0L
+    private var diagnosticBlendingNanos = 0L
+    private var diagnosticMaxBlendingNanos = 0L
+    private var diagnosticEntitiesNanos = 0L
+    private var diagnosticMaxEntitiesNanos = 0L
     private var diagnosticAtmosphereNanos = 0L
     private var diagnosticMaxAtmosphereNanos = 0L
     private var diagnosticLightsNanos = 0L
@@ -182,6 +190,10 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val lights: Long = 0L,
         val ambience: Long = 0L,
         val ui: Long = 0L,
+        val prefetch: Long = 0L,
+        val terrain: Long = 0L,
+        val blending: Long = 0L,
+        val entities: Long = 0L,
     )
 
     private var lastDrawTimings = DrawTimings()
@@ -1518,6 +1530,10 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val viewW = Gdx.graphics.width / tile
         val viewH = Gdx.graphics.height / tile
         val cam = world.camera(viewW, viewH)
+        // Water layers share the same phase for the whole frame; never allocate or evaluate them per tile.
+        val waterTime = if (gfx.water) (System.currentTimeMillis() % 16336281L).toFloat() else 0f
+        val waterAlpha0 = if (gfx.water) 0.26f + 0.22f * sin(waterTime / 1300f) else 0f
+        val waterAlpha1 = if (gfx.water) 0.20f + 0.18f * sin(waterTime / 2100f + 2f) else 0f
 
         batch.projectionMatrix = camera.combined
         batch.begin()
@@ -1526,7 +1542,10 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val x1 = min(map.width, ceil(cam.x + viewW).toInt())
         val y0 = max(0, floor(cam.y).toInt())
         val y1 = min(map.height, ceil(cam.y + viewH).toInt())
+        val prefetchStarted = System.nanoTime()
         prefetchVisibleArt(world, data, cam.x, cam.y, viewW, viewH, tilePx, x0, x1, y0, y1)
+        val prefetchNanos = System.nanoTime() - prefetchStarted
+        val terrainStarted = System.nanoTime()
         for (ty in y0 until y1) {
             for (tx in x0 until x1) {
                 val def = data.tileset.tiles[world.gidAt(tx, ty)] ?: continue
@@ -1542,20 +1561,22 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                 batch.draw(sprite.region.texture, sx0, sy0, sx1 - sx0, sy1 - sy0, u, v, u + 1f / span, v + 1f / span)
                 if (def.surface == "water" && span > 1 && gfx.water) {
                     // Water moves (spec 13, "Water"): the same picture, shifted by whole tiles, fades in and out over it.
-                    val t = (System.currentTimeMillis() % 16336281L).toFloat()
-                    val shifts = intArrayOf(1, 2, 2, 3)
-                    val alphas = floatArrayOf(0.26f + 0.22f * sin(t / 1300f), 0.20f + 0.18f * sin(t / 2100f + 2f))
                     for (layer in 0..1) {
-                        val su = ((tx + shifts[layer * 2]) % span).toFloat() / span
-                        val sv = ((ty + shifts[layer * 2 + 1]) % span).toFloat() / span
-                        batch.setColor(1f, 1f, 1f, alphas[layer])
+                        val shiftX = if (layer == 0) 1 else 2
+                        val shiftY = if (layer == 0) 2 else 3
+                        val alpha = if (layer == 0) waterAlpha0 else waterAlpha1
+                        val su = ((tx + shiftX) % span).toFloat() / span
+                        val sv = ((ty + shiftY) % span).toFloat() / span
+                        batch.setColor(1f, 1f, 1f, alpha)
                         batch.draw(sprite.region.texture, sx0, sy0, sx1 - sx0, sy1 - sy0, su, sv, su + 1f / span, sv + 1f / span)
                     }
                     batch.setColor(1f, 1f, 1f, 1f)
                 }
             }
         }
+        val terrainNanos = System.nanoTime() - terrainStarted
         // The soft edges of the grounds (spec 13, "Ground blending"): a neighbour of a higher rank fades over the tile.
+        val blendingStarted = System.nanoTime()
         for (ty in y0 until y1) {
             for (tx in x0 until x1) {
                 val def = data.tileset.tiles[world.gidAt(tx, ty)] ?: continue
@@ -1582,6 +1603,8 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             }
         }
 
+        val blendingNanos = System.nanoTime() - blendingStarted
+        val entitiesStarted = System.nanoTime()
         // Props, enemies and the player, sorted by feet y (smaller first; ties keep list order, the player last).
         class Item(val feetY: Float, val prop: Prop?, val enemy: Enemy?, val npc: NpcDef? = null, val companion: Boolean = false, val friend: Boolean = false)
         val items = ArrayList<Item>()
@@ -1622,6 +1645,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             }
         }
         batch.end()
+        val entitiesNanos = System.nanoTime() - entitiesStarted
         val sceneNanos = System.nanoTime() - sceneStarted
 
         val atmosphereStarted = System.nanoTime()
@@ -1645,7 +1669,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         drawCraft(world, data)
         drawCompanionButton(world, data)
         drawAbilityButtons(world, data)
-        drawHint()
+        drawHint(world)
         drawAnalyze(world, data)
         drawLayoutEditor(data)
         drawGuardianBar(world, data)
@@ -1653,11 +1677,15 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         drawSettings(world, data)
         if (showMap) drawWorldMap(world, data)
         lastDrawTimings = DrawTimings(
-            sceneNanos,
-            atmosphereNanos,
-            lightsNanos,
-            ambienceNanos,
-            System.nanoTime() - uiStarted,
+            scene = sceneNanos,
+            atmosphere = atmosphereNanos,
+            lights = lightsNanos,
+            ambience = ambienceNanos,
+            ui = System.nanoTime() - uiStarted,
+            prefetch = prefetchNanos,
+            terrain = terrainNanos,
+            blending = blendingNanos,
+            entities = entitiesNanos,
         )
     }
 
@@ -1840,11 +1868,19 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         diagnosticUpdateNanos += updateNanos
         diagnosticDrawNanos += drawNanos
         diagnosticSceneNanos += drawTimings.scene
+        diagnosticPrefetchNanos += drawTimings.prefetch
+        diagnosticTerrainNanos += drawTimings.terrain
+        diagnosticBlendingNanos += drawTimings.blending
+        diagnosticEntitiesNanos += drawTimings.entities
         diagnosticAtmosphereNanos += drawTimings.atmosphere
         diagnosticLightsNanos += drawTimings.lights
         diagnosticAmbienceNanos += drawTimings.ambience
         diagnosticUiNanos += drawTimings.ui
         diagnosticMaxSceneNanos = max(diagnosticMaxSceneNanos, drawTimings.scene)
+        diagnosticMaxPrefetchNanos = max(diagnosticMaxPrefetchNanos, drawTimings.prefetch)
+        diagnosticMaxTerrainNanos = max(diagnosticMaxTerrainNanos, drawTimings.terrain)
+        diagnosticMaxBlendingNanos = max(diagnosticMaxBlendingNanos, drawTimings.blending)
+        diagnosticMaxEntitiesNanos = max(diagnosticMaxEntitiesNanos, drawTimings.entities)
         diagnosticMaxAtmosphereNanos = max(diagnosticMaxAtmosphereNanos, drawTimings.atmosphere)
         diagnosticMaxLightsNanos = max(diagnosticMaxLightsNanos, drawTimings.lights)
         diagnosticMaxAmbienceNanos = max(diagnosticMaxAmbienceNanos, drawTimings.ambience)
@@ -1874,6 +1910,14 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                 "save_capture_max_ms" to "%.2f".format(Locale.ROOT, diagnosticMaxSaveNanos / 1_000_000.0),
                 "scene_avg_ms" to "%.3f".format(Locale.ROOT, diagnosticSceneNanos / diagnosticFrames / 1_000_000.0),
                 "scene_max_ms" to "%.2f".format(Locale.ROOT, diagnosticMaxSceneNanos / 1_000_000.0),
+                "prefetch_avg_ms" to "%.3f".format(Locale.ROOT, diagnosticPrefetchNanos / diagnosticFrames / 1_000_000.0),
+                "prefetch_max_ms" to "%.2f".format(Locale.ROOT, diagnosticMaxPrefetchNanos / 1_000_000.0),
+                "terrain_avg_ms" to "%.3f".format(Locale.ROOT, diagnosticTerrainNanos / diagnosticFrames / 1_000_000.0),
+                "terrain_max_ms" to "%.2f".format(Locale.ROOT, diagnosticMaxTerrainNanos / 1_000_000.0),
+                "blending_avg_ms" to "%.3f".format(Locale.ROOT, diagnosticBlendingNanos / diagnosticFrames / 1_000_000.0),
+                "blending_max_ms" to "%.2f".format(Locale.ROOT, diagnosticMaxBlendingNanos / 1_000_000.0),
+                "entities_avg_ms" to "%.3f".format(Locale.ROOT, diagnosticEntitiesNanos / diagnosticFrames / 1_000_000.0),
+                "entities_max_ms" to "%.2f".format(Locale.ROOT, diagnosticMaxEntitiesNanos / 1_000_000.0),
                 "atmosphere_avg_ms" to "%.3f".format(Locale.ROOT, diagnosticAtmosphereNanos / diagnosticFrames / 1_000_000.0),
                 "atmosphere_max_ms" to "%.2f".format(Locale.ROOT, diagnosticMaxAtmosphereNanos / 1_000_000.0),
                 "lights_avg_ms" to "%.3f".format(Locale.ROOT, diagnosticLightsNanos / diagnosticFrames / 1_000_000.0),
@@ -1921,6 +1965,14 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             diagnosticMaxSaveNanos = 0
             diagnosticSceneNanos = 0
             diagnosticMaxSceneNanos = 0
+            diagnosticPrefetchNanos = 0
+            diagnosticMaxPrefetchNanos = 0
+            diagnosticTerrainNanos = 0
+            diagnosticMaxTerrainNanos = 0
+            diagnosticBlendingNanos = 0
+            diagnosticMaxBlendingNanos = 0
+            diagnosticEntitiesNanos = 0
+            diagnosticMaxEntitiesNanos = 0
             diagnosticAtmosphereNanos = 0
             diagnosticMaxAtmosphereNanos = 0
             diagnosticLightsNanos = 0
@@ -4585,11 +4637,12 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     /** Once a second, the first hint not shown yet whose moment has come; its flag remembers it. */
     private fun updateHints(world: WorldSim, data: Assets, free: Boolean) {
+        if (!free) return // an open panel or dialogue pauses the hint's visible-time budget
         if (hintFrames > 0) {
             hintFrames--
             return
         }
-        if (++hintClock < 60 || !free) return
+        if (++hintClock < 60) return
         hintClock = 0
         val next = data.hints.firstOrNull { world.story.flags["hint_${it.id}"] != true && hintHolds(world, it.whenKind) } ?: return
         world.story.apply(Effect.SetFlag("hint_${next.id}", true))
@@ -4604,16 +4657,15 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         hintFrames = 480
     }
 
-    /** The hint shown now, in a panel at the top of the screen. */
-    private fun drawHint() {
-        if (hintFrames <= 0 || hint.isEmpty()) return
+    /** The hint shown now, in the reserved lower-centre lane, clear of the protagonist and touch buttons. */
+    private fun drawHint(world: WorldSim) {
+        if (hintFrames <= 0 || hint.isEmpty() || panelOpen(world) || world.story.dialogueActive) return
         val density = Gdx.graphics.density
-        // Keep the tutorial in a compact lane below the top status bars, not across the player or the HUD.
         val w = min(Gdx.graphics.width - 32f * density, 420f * density)
         val x = (Gdx.graphics.width - w) / 2f
         layout.setText(font, hint, Color.WHITE, w - 32f * density, com.badlogic.gdx.utils.Align.left, true)
         val h = layout.height + 24f * density
-        val y = 76f * density
+        val y = (Gdx.graphics.height - h - 20f * density).coerceAtLeast(12f * density)
         shapes.projectionMatrix = camera.combined
         Gdx.gl.glEnable(GL20.GL_BLEND)
         shapes.begin(ShapeRenderer.ShapeType.Filled)

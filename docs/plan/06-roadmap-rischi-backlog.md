@@ -502,13 +502,15 @@ su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è 
 **A breve (i prossimi batch su main)**
 
 1. **Ridurre la baseline di detekt** (B1.1, issue #224; ktlint e detekt in CI ci sono): le segnalazioni del codice vecchio restano in
-   `android/config/detekt-baseline.xml`, 51 (36 di complessità, 14 di annidamento, una di uscite dai cicli): 14 in `AethermoorGame.kt`,
+   `android/config/detekt-baseline.xml`, 50 (35 di complessità, 14 di annidamento, una di uscite dai cicli): 14 in `AethermoorGame.kt`,
    4 in `World.kt`, le altre in 14 file. Si spezzano a poco a poco le funzioni più complesse, qualche voce in ogni batch.
 2. **I numeri del telefono** (C4.2, #240): il proprietario misura i fotogrammi al secondo su un telefono con la lista di rilascio e li
-   scrive in `docs/design/performance.md` (rischio R4); il resto di C4.2 è fatto. Il trace allegato del 30 dicembre (2772x1280,
-   qualità normal) mostra 35-36 chunk stabili, rasterizzazione texture fino a 3168.54 ms, 73 richieste rifiutate dalla coda
-   (non job falliti) e zero job texture falliti. Il batch corrente anticipa le ricette visibili; serve un nuovo trace dopo la prova
-   delle correzioni, perché il costo del singolo raster non è stato ridotto né misurato di nuovo.
+   scrive in `docs/design/performance.md` (rischio R4). Il trace allegato del 30 dicembre (2772x1280, qualità normal) mostra
+   35-36 chunk stabili ma finestre a 21-26 FPS; nella peggiore, la scena media 37.814 ms e tutti i 300 frame superano 33 ms.
+   Dopo il caricamento iniziale, la scena resta spesso a 14-21 ms e il disegno a 17-24 ms. Il raster texture arriva a 3168.54 ms,
+   ma l'upload massimo è 1.94 ms: 73 richieste sono rifiutate dalla coda, non fallite, e i job falliti sono zero. Il codice ora
+   evita calcoli e allocazioni ripetuti per ogni tile d'acqua e registra tempi distinti per prefetch, terreno, blending ed entità.
+   Serve un nuovo trace dopo la prova del proprietario per verificare l'effetto reale e localizzare il residuo costo della scena.
 
 **Verso la 1.0**
 
