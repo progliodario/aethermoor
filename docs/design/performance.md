@@ -25,7 +25,9 @@ their speed changes from run to run, so a budget is tens of times the time measu
 Both clients now parse and rasterize vector art on two bounded background workers. At most eight recipes are queued, being rasterized,
 or waiting for texture upload; this bounds intermediate bitmap memory while allowing more than one CPU core to prepare the first scene.
 The current protagonist's rig art is prefetched before the first gameplay frame, so its body parts are not left behind the ground and
-prop textures. Newly requested art can still appear progressively while it is being baked.
+prop textures. Both clients also refresh a nearest-first prefetch of the visible ground, higher-ranked blend neighbours, nearby props
+and living enemies when the view or loaded chunk set changes and at least every half-second. Newly requested art can still appear
+progressively while it is being baked; this prioritizes what is on screen without changing the cost of an individual raster recipe.
 
 Graphics objects are created only on the owning render thread: managed OpenGL textures on Android and SDL textures on desktop. Both
 clients admit uploads within a 3 ms per-frame budget; one indivisible upload can exceed that budget, and its maximum is recorded

@@ -202,10 +202,14 @@ density of the screen) and the texture is drawn scaled to the exact size. Textur
 graphics context (Android) all textures are re-created from the CPU bitmaps: the textures are managed by libGDX, which keeps
 the bitmap of each and loads it again by itself (risk R6; the test on the emulator of the nightly workflow, item C4.2).
 
-**Baking in instalments.** The first three frames of a game bake everything they show. After them a frame bakes until it
-has spent a few milliseconds (6 on desktop, 8 on Android), always at least one recipe; what is not baked yet is not drawn
-in that frame and appears in one of the next. Walking into a new place thus never freezes the game: new things pop in
-over a few frames instead.
+**Baking in instalments.** Both clients rasterize recipes on two bounded background workers and keep at most eight requests
+queued, being rasterized or waiting for texture upload. The current protagonist's rig art is prefetched before the first gameplay
+frame. When the view changes, the loaded chunk set changes, or half a second passes, the clients queue visible ground, the higher-ranked
+neighbours used by ground blending, nearby props and living enemies, nearest to the player first. Desktop uses its SDL cache and
+Android its managed OpenGL cache; both preserve the same bounded worker policy. Texture uploads happen only on the owning render
+thread and share a 3 ms budget per frame from the first gameplay frame. A single indivisible upload can exceed that budget; recipes
+not ready in time are drawn as soon as their textures become available. Walking into a new place therefore prepares its nearest
+visible art ahead of demand without an unbounded warm-up or a long blocking frame.
 
 ## Quality
 

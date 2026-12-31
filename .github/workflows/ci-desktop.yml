@@ -10,6 +10,8 @@ on:
       - "project.json"
       - "tests/frames/**"
       - "tools/check_frames.py"
+      # Cross-client UI and performance work still needs a desktop build on Windows and Linux.
+      - "android/**"
       - ".github/workflows/ci-desktop.yml"
   workflow_call:  # the release workflow builds the packages with this same workflow (item E3.1)
 

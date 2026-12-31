@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Added
 
+- **Desktop visible-art warm-up** (spec 13): the desktop renderer now queues visible ground, higher-ranked blending neighbours,
+  nearby props and living enemies nearest to the player before drawing. It retains the two-worker, eight-request cache bound and the
+  3 ms SDL texture-upload budget; Android and desktop policies are aligned while keeping their own render-thread APIs.
+
 - **Clearer Android journal assembly**: status, quest, companion, habit, title and bestiary rows are now assembled by focused helpers. Their displayed content and order are unchanged; two legacy Detekt baseline entries are removed.
 
 - **Simpler Android quest destinations**: the Android quest tracker now delegates NPC, enemy, lair, settlement and gathering-place resolution to focused helpers while preserving the original destination priority and nearest-target tie behavior. This removes two legacy Detekt baseline entries without changing quest rules.
@@ -38,6 +42,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   the four volumes and the rules of this game.
 
 ### Fixed
+
+- **Desktop quest HUD density** (spec 15): replace the unbounded list of active quest descriptions and objectives with one fitted
+  title/destination summary and a count of the other active quests. Full stage text and objective progress remain in the Journal;
+  the desktop keeps its 410-point right column and separate bottom tutorial lane.
+- **Android tutorial HUD lane** (spec 15): keep the tutorial card compact in its dedicated HUD band and yield the quest tracker
+  while it is visible, rather than allowing both overlays to compete for the same space.
 
 - **Android HUD, Journal and world-map layout**: the top-right tracker now shows compact, fitted summaries and stops above touch controls; Journal options wrap across two rows; the map legend wraps inside its panel and the open map is drawn above the HUD. Fixed interpolation of the NPC speaker key in quest destinations.
 - **Mountain terrain edges**: assign the mountain ground a higher blending rank so the rocky mass fades over neighbouring lower-ranked terrain instead of ending in a hard rectangle; collision remains unchanged.

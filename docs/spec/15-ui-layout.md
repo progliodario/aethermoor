@@ -42,14 +42,15 @@ at the top and deep at the bottom (its colour plus 70, down to its colour less 5
 - **HUD**, top left, 12 points from the corner: the health bar (220 x 16, red), the mana bar under it (7 high, blue), the experience bar
   (6 high, green), then the level, the keys of the bag and of the map, and the status effects. Right of the bars, squares of 15 points
   for the abilities that wait (the roll `L`, the power strike `K`, the Eternal Aegis `A`): lit when ready, filling while they wait.
-- **Top right:** the clock and the region, then the compact status and quest tracker. Android combines gold and coordinates
-  on one line, puts the goal on the next line, and shows at most one active quest title and destination on a fitted line, followed
-  by a count of the other active quests. The tracker stops above the highest visible touch-control rectangle; full stage text and
-  objectives remain in the Journal. Desktop keeps the guild rank, coordinates, goal and tracked quest destinations in a column
-  410 points from the right edge.
+- **Top right:** the clock and the region, then the status and quest tracker. Android combines gold and coordinates on one line,
+  puts the goal on the next, and shows one active quest title and destination with a count of the other active quests; it fits this
+  tracker above the highest visible touch-control rectangle and temporarily hides it while the tutorial hint owns that HUD lane.
+  Desktop keeps guild rank and gold, coordinates, goal and one active quest title/destination (with the same count of other active
+  quests) in its own 410-point column from the right edge. Full stage text and objective progress remain in the Journal on both clients.
 - **Top centre:** the bar of a guardian within ten tiles (spec 05, "Guardians"), and Analyze for a few seconds.
-- **Bottom:** the dialogue, as wide as the screen less 24 points on each side, as high as its lines; the hint (at most 760 points wide),
-  70 points above the bottom; on Android the touch controls (spec 16, "Touch").
+- **Bottom:** the dialogue, as wide as the screen less 24 points on each side, as high as its lines. Desktop keeps the tutorial hint
+  in a centered panel at most 760 points wide, 70 points above the bottom. Android places its narrower tutorial card in a dedicated
+  HUD lane; while it is visible the quest tracker yields that lane. Android touch controls occupy the lower edge (spec 16, "Touch").
 - **Centre:** the shop and the chests, the board, the stones, the craft, the journal, the settings and the keys: centred, at most 560
   points wide (and the width of the screen less 40), as high as their rows; a list longer than the screen scrolls with the cursor, which
   stays near the middle (`first = clamp(cursor - rows / 2, 0, total - rows)`).
@@ -64,6 +65,7 @@ The two clients agree on the theme, the accents and the places above. They diffe
 - the width of the shop: 560 points on desktop, 460 on Android, where the buy and sell tabs are two buttons at the top of the panel
   (desktop writes the side in the title and switches it with `A`/`D`);
 - the touch screen: Android has buttons for the actions (spec 16), which desktop does not draw;
+- the tutorial hint: desktop uses the bottom lane; Android uses its dedicated HUD lane and hides the quest tracker while the hint is visible;
 - a few small panels of Android (the board, the world map, the title screen) draw plain rectangles of the theme's colours instead of the
   full glass.
 

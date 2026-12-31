@@ -437,6 +437,26 @@ float text_columns(const std::string& text) {
     return static_cast<float>(columns);
 }
 
+// Fits a single HUD line to a measured number of font columns without splitting UTF-8 characters.
+std::string fit_hud_line(const std::string& text, float max_columns) {
+    std::string single_line = text;
+    for (char& c : single_line) {
+        if (c == '\n' || c == '\r') c = ' ';
+    }
+    if (text_columns(single_line) <= max_columns) return single_line;
+    std::string fitted;
+    for (std::size_t offset = 0; offset < single_line.size();) {
+        int length = 1;
+        (void)aether::utf8_code_point(single_line.c_str() + offset, length);
+        const std::size_t step = static_cast<std::size_t>(std::max(length, 1));
+        const std::string code_point = single_line.substr(offset, step);
+        if (text_columns(fitted + code_point + "...") > max_columns) break;
+        fitted += code_point;
+        offset += step;
+    }
+    return fitted.empty() ? "..." : fitted + "...";
+}
+
 // The texture of a glyph, white, baked at `size` pixels for each font unit (a few sizes, so that the cache stays
 // small).
 SDL_Texture* glyph_texture(SDL_Renderer* renderer, int code, const aether::FontGlyph& glyph, int size_x2) {
@@ -3010,47 +3030,33 @@ void draw_quest_tracker(SDL_Renderer* renderer, const Assets& assets, const aeth
         }
         y += 4.0F;
     }
+    // Keep the HUD focused: full stage text and objective progress remain in the Journal.
+    std::string summary;
+    std::size_t active_quests = 0;
     for (const auto& [quest_id, progress] : story.quests()) {
-        if (progress.done || story.quest_over(quest_id)) {  // a timed quest that is over is not tracked (spec 07)
-            continue;
-        }
-        const aether::QuestDef& def = story.setup().quests.at(quest_id);
+        if (progress.done || story.quest_over(quest_id)) continue;
+        const auto definition = story.setup().quests.find(quest_id);
+        if (definition == story.setup().quests.end()) continue;
+        const aether::QuestDef& def = definition->second;
         const aether::QuestStage* stage = nullptr;
-        for (const aether::QuestStage& s : def.stages) {
-            if (s.id == progress.stage) {
-                stage = &s;
+        for (const aether::QuestStage& candidate : def.stages) {
+            if (candidate.id == progress.stage) { stage = &candidate; break; }
+        }
+        if (stage == nullptr) continue;
+        ++active_quests;
+        if (active_quests == 1) {
+            summary = dialogue_text(assets.pack, ui.lang, def.name, def.args);
+            if (const auto place = quest_place(sim, *stage)) {
+                summary += " · " + assets.pack.text(
+                    ui.lang, "$i18n:ui.quest_place", {{"place", place_label(assets, ui, place->label)}});
             }
         }
-        if (stage == nullptr) {
-            continue;
-        }
-        SDL_SetRenderDrawColor(renderer, 111, 227, 255, 255);
-        outlined_text(renderer, x, y, dialogue_text(assets.pack, ui.lang, def.name, def.args).c_str());
-        if (const auto place = quest_place(sim, *stage)) {  // where it sends the player (spec 07, "Places")
-            y += 12.0F;
-            SDL_SetRenderDrawColor(renderer, 255, 180, 90, 255);
-            outlined_text(
-                renderer, x, y,
-                assets.pack.text(ui.lang, "$i18n:ui.quest_place", {{"place", place_label(assets, ui, place->label)}})
-                    .c_str());
-        }
-        y += 14.0F;
+    }
+    if (!summary.empty()) {
+        if (active_quests > 1) summary += " (+" + std::to_string(active_quests - 1) + ")";
         SDL_SetRenderDrawColor(renderer, 235, 245, 255, 255);
-        for (const std::string& wrapped :
-             wrap_text(dialogue_text(assets.pack, ui.lang, stage->journal, def.args), 24)) {
-            outlined_text(renderer, x, y, wrapped.c_str());
-            y += 12.0F;
-        }
-        for (std::size_t i = 0; i < stage->objectives.size(); ++i) {
-            if (stage->objectives[i].kind == aether::Objective::Kind::Talk) {
-                continue;
-            }
-            std::snprintf(line, sizeof(line), "  %lld/%lld", static_cast<long long>(progress.progress[i]),
-                          static_cast<long long>(stage->objectives[i].count));
-            outlined_text(renderer, x, y, line);
-            y += 12.0F;
-        }
-        y += 6.0F;
+        const float max_columns = std::max(8.0F, 386.0F * density / (kScale * 8.0F));
+        outlined_text(renderer, x, y, fit_hud_line(summary, max_columns).c_str());
     }
     SDL_SetRenderScale(renderer, 1.0F, 1.0F);
 }
@@ -4386,6 +4392,115 @@ void draw_inventory_and_notice(SDL_Renderer* renderer, const Assets& assets, con
     }
 }
 
+struct PrefetchCandidate {
+    int distance = 0;
+    std::string art;
+};
+
+struct VisiblePrefetchState {
+    const aether::WorldSim* world = nullptr;
+    const aether::TextureCache* cache = nullptr;
+    int x0 = -1;
+    int x1 = -1;
+    int y0 = -1;
+    int y1 = -1;
+    int tile_px = 0;
+    int quality_index = -1;
+    std::size_t chunk_count = 0;
+    Uint64 refreshed_at = 0;
+};
+
+void add_prefetch_candidate(std::vector<PrefetchCandidate>& candidates, const std::string& art, int x, int y,
+                            int player_x, int player_y) {
+    if (!art.empty()) candidates.push_back({std::abs(x - player_x) + std::abs(y - player_y), art});
+}
+
+void collect_ground_prefetch_candidates(std::vector<PrefetchCandidate>& candidates, const Assets& assets,
+                                        const aether::WorldSim& sim, int tx, int ty, int player_x, int player_y) {
+    const auto definition = assets.tileset.tiles.find(sim.gid_at(tx, ty));
+    if (definition == assets.tileset.tiles.end()) return;
+    const int blend = definition->second.blend;
+    add_prefetch_candidate(candidates, definition->second.art, tx, ty, player_x, player_y);
+    if (blend <= 0) return;
+
+    constexpr int kSides[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+    for (const auto& side : kSides) {
+        const auto other = assets.tileset.tiles.find(sim.gid_at(tx + side[0], ty + side[1]));
+        if (other != assets.tileset.tiles.end() && other->second.blend > blend) {
+            add_prefetch_candidate(candidates, other->second.art, tx, ty, player_x, player_y);
+        }
+    }
+
+    if (!quality().corners) return;
+    constexpr int kCorners[4][2] = {{-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
+    for (const auto& corner : kCorners) {
+        const auto diagonal = assets.tileset.tiles.find(sim.gid_at(tx + corner[0], ty + corner[1]));
+        if (diagonal == assets.tileset.tiles.end() || diagonal->second.blend <= blend) continue;
+        const auto horizontal = assets.tileset.tiles.find(sim.gid_at(tx + corner[0], ty));
+        const auto vertical = assets.tileset.tiles.find(sim.gid_at(tx, ty + corner[1]));
+        const int horizontal_blend = horizontal == assets.tileset.tiles.end() ? 0 : horizontal->second.blend;
+        const int vertical_blend = vertical == assets.tileset.tiles.end() ? 0 : vertical->second.blend;
+        if (horizontal_blend > blend || vertical_blend > blend) continue;
+        add_prefetch_candidate(candidates, diagonal->second.art, tx, ty, player_x, player_y);
+    }
+}
+
+void prefetch_visible_art(aether::TextureCache& cache, const Assets& assets, const aether::WorldSim& sim,
+                          const aether::Camera& cam, float view_w, float view_h, int tile_px, int x0, int x1,
+                          int y0, int y1) {
+    static VisiblePrefetchState previous;
+    const std::size_t chunk_count = sim.chunks() != nullptr ? sim.chunks()->loaded() : 0;
+    const Uint64 now = SDL_GetTicksNS();
+    const bool same_view = previous.world == &sim && previous.cache == &cache && previous.x0 == x0 &&
+                           previous.x1 == x1 && previous.y0 == y0 && previous.y1 == y1 &&
+                           previous.tile_px == tile_px && previous.quality_index == g_quality &&
+                           previous.chunk_count == chunk_count;
+    if (same_view && now - previous.refreshed_at < 500'000'000ULL) return;
+    previous.world = &sim;
+    previous.cache = &cache;
+    previous.x0 = x0;
+    previous.x1 = x1;
+    previous.y0 = y0;
+    previous.y1 = y1;
+    previous.tile_px = tile_px;
+    previous.quality_index = g_quality;
+    previous.chunk_count = chunk_count;
+    previous.refreshed_at = now;
+
+    const int player_x = static_cast<int>(std::floor(sim.player().position.x));
+    const int player_y = static_cast<int>(std::floor(sim.player().position.y));
+    std::vector<PrefetchCandidate> candidates;
+    const aether::TileMap& map = sim.map();
+    for (int ty = std::max(0, y0 - 4); ty < std::min(map.height, y1 + 4); ++ty) {
+        for (int tx = std::max(0, x0 - 4); tx < std::min(map.width, x1 + 4); ++tx) {
+            collect_ground_prefetch_candidates(candidates, assets, sim, tx, ty, player_x, player_y);
+        }
+    }
+    sim.for_each_prop(cam.x - 4.0F, cam.y - 4.0F, cam.x + view_w + 4.0F, cam.y + view_h + 4.0F,
+                      [&](const aether::Prop& prop) {
+                          add_prefetch_candidate(candidates, prop.art, static_cast<int>(std::floor(prop.x)),
+                                                 static_cast<int>(std::floor(prop.y)), player_x, player_y);
+                      });
+    for (const aether::Enemy& enemy : sim.enemies()) {
+        if (enemy.state == aether::EnemyState::Dead) continue;
+        const int x = static_cast<int>(std::floor(enemy.position.x));
+        const int y = static_cast<int>(std::floor(enemy.position.y));
+        if (x < x0 - 4 || x >= x1 + 4 || y < y0 - 4 || y >= y1 + 4) continue;
+        add_prefetch_candidate(candidates, enemy.def.art, x, y, player_x, player_y);
+    }
+    std::stable_sort(candidates.begin(), candidates.end(),
+                     [](const PrefetchCandidate& left, const PrefetchCandidate& right) {
+                         return left.distance < right.distance;
+                     });
+    std::set<std::string> seen;
+    std::vector<std::string> recipe_ids;
+    recipe_ids.reserve(candidates.size());
+    for (const PrefetchCandidate& candidate : candidates) {
+        if (seen.insert(candidate.art).second) recipe_ids.push_back(candidate.art);
+    }
+    cache.prefetch(recipe_ids, tile_px);
+}
+
 struct RenderTimings {
     Uint64 scene_ns = 0;
     Uint64 atmosphere_ns = 0;
@@ -4417,6 +4532,7 @@ RenderTimings render(SDL_Renderer* renderer, aether::TextureCache& cache, const 
     const int x1 = std::min(map.width, static_cast<int>(std::ceil(cam.x + view_w)));
     const int y0 = std::max(0, static_cast<int>(std::floor(cam.y)));
     const int y1 = std::min(map.height, static_cast<int>(std::ceil(cam.y + view_h)));
+    prefetch_visible_art(cache, assets, sim, cam, view_w, view_h, tile_px, x0, x1, y0, y1);
     for (int ty = y0; ty < y1; ++ty) {
         for (int tx = x0; tx < x1; ++tx) {
             const auto def = assets.tileset.tiles.find(sim.gid_at(tx, ty));
