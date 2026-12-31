@@ -4,6 +4,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Fixed
+- **Android tutorial placement**: move the tutorial card from the upper-centre overlay into a compact lower-left safe lane. The old calculation used the height as if the camera origin were at the top; the Android camera origin is bottom-left, which placed the card over the protagonist and quest HUD.
+
+### Changed
+- **Roadmap accuracy**: reconcile the detailed M0-M11 gap table with delivered milestones, distinguish code completion from device/owner verification, and track the unresolved Android tutorial overlap as C4.3.
+- **Android simulation maintenance**: split item-use effect collection, eligibility, buff application, cleansing and consumption into focused helpers while preserving effect order and deterministic pocket rolls.
+
 ### Added
 
 - **Verifica incrociata desktop/Android**: `ci-desktop` viene ora eseguita anche quando cambia `android/**`, così ogni intervento Android di interfaccia o prestazioni passa anche dalla build Windows/Linux e dal confronto dei frame desktop.
