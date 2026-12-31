@@ -369,113 +369,235 @@ fun saveToJson(s: SaveState, meta: SaveMeta): String =
         putStoryState(s.story)
     }.toString() + "\n"
 
+private data class WorldSaveFields(
+    val cleared: List<ClearedSpawner>,
+    val worldTicks: Long,
+    val explored: List<Pair<Int, Int>>,
+    val stones: List<Pair<Int, Int>>,
+)
+
+private data class EquipmentSaveFields(
+    val weapon: String?,
+    val armor: String,
+    val accessory: String,
+)
+
+private data class CompanionSaveFields(
+    val companion: Triple<Float, Float, Int>?,
+    val stay: Boolean,
+    val bond: Int,
+    val id: String,
+    val friend: FriendSave?,
+)
+
+private data class ItemSaveFields(
+    val talents: Map<String, Int>,
+    val chest: Map<String, Long>,
+    val plots: List<PlotSave>,
+    val tag: String,
+    val runes: Map<String, String>,
+    val rolls: Map<String, Long>,
+    val furniture: List<FurnitureSave>,
+)
+
+private data class SocialSaveFields(
+    val counters: Map<String, Int>,
+    val party: List<String>,
+    val bonds: Map<String, Int>,
+    val rules: Rules,
+    val bestiary: Map<String, Int>,
+    val inventory: Map<String, Long>,
+)
+
+private fun parseStoryState(element: JsonElement): StoryState {
+    if (element is JsonNull) return StoryState(emptyMap(), 0, emptyMap(), false, "", "")
+    val story = element.jsonObject
+    val dialogue = story.getValue("dialogue")
+    val active = dialogue !is JsonNull
+    val dialogueObject = dialogue as? JsonObject
+    return StoryState(
+        flags = story.getValue("flags").jsonObject.mapValues { it.value.jsonPrimitive.boolean },
+        gold = story.getValue("gold").jsonPrimitive.long,
+        guildPoints = story["guild_points"]?.jsonPrimitive?.long ?: 0L,
+        quests = story.getValue("quests").jsonObject.mapValues { (_, value) ->
+            val quest = value.jsonObject
+            QuestProgress(
+                quest.getValue("stage").jsonPrimitive.content,
+                LongArray(quest.getValue("progress").jsonArray.size) { quest.getValue("progress").jsonArray[it].jsonPrimitive.long },
+                quest.getValue("done").jsonPrimitive.boolean,
+                quest["day"]?.jsonPrimitive?.long ?: 0L,
+            )
+        },
+        dialogueActive = active,
+        dialogueId = dialogueObject?.getValue("id")?.jsonPrimitive?.content ?: "",
+        node = dialogueObject?.getValue("node")?.jsonPrimitive?.content ?: "",
+        dialogueArgs = dialogueObject?.get("args")?.let { args ->
+            (args as? JsonObject)?.mapValues { it.value.jsonPrimitive.content }
+        } ?: emptyMap(),
+    )
+}
+
+private fun parseEnemy(element: JsonElement): SaveEnemy {
+    val enemy = element.jsonObject
+    val spawner = enemy["spawner"]?.jsonArray?.let { Pair(it[0].jsonPrimitive.int, it[1].jsonPrimitive.int) }
+    return SaveEnemy(
+        enemy.getValue("x").f(),
+        enemy.getValue("y").f(),
+        enemy.getValue("hp").jsonPrimitive.long,
+        parseEnemyState(enemy.getValue("state").jsonPrimitive.content),
+        enemy.getValue("state_tick").jsonPrimitive.int,
+        spawner,
+    )
+}
+
+private fun parseEnemies(document: JsonObject): List<SaveEnemy> =
+    document.getValue("enemies").jsonArray.map(::parseEnemy)
+
+private fun parseWorldSaveFields(document: JsonObject): WorldSaveFields =
+    WorldSaveFields(
+        cleared = (document["cleared_spawners"] as? JsonArray)?.map { element ->
+            val item = element.jsonArray
+            ClearedSpawner(item[0].jsonPrimitive.int, item[1].jsonPrimitive.int, if (item.size > 2) item[2].jsonPrimitive.long else 0L)
+        } ?: emptyList(),
+        worldTicks = document["world_ticks"]?.jsonPrimitive?.long ?: -1L,
+        explored = (document["explored"] as? JsonArray)?.map { Pair(it.jsonArray[0].jsonPrimitive.int, it.jsonArray[1].jsonPrimitive.int) }
+            ?: emptyList(),
+        stones = (document["stones"] as? JsonArray)?.map { Pair(it.jsonArray[0].jsonPrimitive.int, it.jsonArray[1].jsonPrimitive.int) }
+            ?: emptyList(),
+    )
+
+private fun parseEquipmentSaveFields(document: JsonObject): EquipmentSaveFields {
+    val equipped = document["equipped"] as? JsonObject
+    return EquipmentSaveFields(
+        weapon = equipped?.let { (it["weapon"] as? JsonPrimitive)?.content ?: "" },
+        armor = equipped?.let { (it["armor"] as? JsonPrimitive)?.content } ?: "",
+        accessory = equipped?.let { (it["accessory"] as? JsonPrimitive)?.content } ?: "",
+    )
+}
+
+private fun parseCompanionSaveFields(document: JsonObject): CompanionSaveFields {
+    val companion = document["companion"] as? JsonObject
+    val friend = document["friend"] as? JsonObject
+    return CompanionSaveFields(
+        companion = companion?.let {
+            Triple(it.getValue("x").jsonPrimitive.float, it.getValue("y").jsonPrimitive.float, it.getValue("cooldown").jsonPrimitive.int)
+        },
+        stay = companion?.get("stay")?.let { (it as? JsonPrimitive)?.content == "true" } ?: false,
+        bond = companion?.get("bond")?.let { (it as? JsonPrimitive)?.content?.toIntOrNull() } ?: 0,
+        id = companion?.get("id")?.let { (it as? JsonPrimitive)?.content } ?: "",
+        friend = friend?.let {
+            FriendSave(
+                it.getValue("enemy").jsonPrimitive.content,
+                it.getValue("x").jsonPrimitive.float,
+                it.getValue("y").jsonPrimitive.float,
+                it.getValue("cooldown").jsonPrimitive.int,
+                (it["stay"] as? JsonPrimitive)?.content == "true",
+            )
+        },
+    )
+}
+
+private fun JsonObject.intMap(key: String): Map<String, Int> =
+    (this[key] as? JsonObject)?.mapValues { it.value.jsonPrimitive.int } ?: emptyMap()
+
+private fun JsonObject.longMap(key: String): Map<String, Long> =
+    (this[key] as? JsonObject)?.mapValues { it.value.jsonPrimitive.long } ?: emptyMap()
+
+private fun JsonObject.stringMap(key: String): Map<String, String> =
+    (this[key] as? JsonObject)?.mapValues { it.value.jsonPrimitive.content } ?: emptyMap()
+
+private fun parseItemSaveFields(document: JsonObject): ItemSaveFields =
+    ItemSaveFields(
+        talents = document.intMap("talents"),
+        chest = document.longMap("chest"),
+        plots = (document["plots"] as? JsonArray)?.map {
+            val item = it.jsonArray
+            PlotSave(item[0].jsonPrimitive.int, item[1].jsonPrimitive.int, item[2].jsonPrimitive.content, item[3].jsonPrimitive.long)
+        } ?: emptyList(),
+        tag = (document["tag"] as? JsonPrimitive)?.content ?: "",
+        runes = document.stringMap("runes"),
+        rolls = document.longMap("rolls"),
+        furniture = (document["furniture"] as? JsonArray)?.map {
+            val item = it.jsonArray
+            FurnitureSave(item[0].jsonPrimitive.int, item[1].jsonPrimitive.int, item[2].jsonPrimitive.content)
+        } ?: emptyList(),
+    )
+
+private fun parseSocialSaveFields(document: JsonObject): SocialSaveFields =
+    SocialSaveFields(
+        counters = document.intMap("counters"),
+        party = (document["party"] as? JsonArray)?.map { it.jsonPrimitive.content } ?: emptyList(),
+        bonds = document.intMap("bonds"),
+        rules = parseRules(document["rules"] as? JsonObject),
+        bestiary = document.intMap("bestiary"),
+        inventory = document.getValue("inventory").jsonObject.mapValues { it.value.jsonPrimitive.long },
+    )
+
 /** Parses a save document; the failure carries the reason (invalid JSON, missing field, newer save_version). */
 fun saveFromJson(text: String): Result<SaveState> =
     runCatching {
-        val j = Json.parseToJsonElement(text).jsonObject
-        require(j.getValue("save_version").jsonPrimitive.int <= SAVE_VERSION) { "this save was written by a newer version of the game" }
-        val p = j.getValue("player").jsonObject
-        val rng = j.getValue("rng").jsonObject
+        val document = Json.parseToJsonElement(text).jsonObject
+        require(document.getValue("save_version").jsonPrimitive.int <= SAVE_VERSION) {
+            "this save was written by a newer version of the game"
+        }
+        val player = document.getValue("player").jsonObject
+        val rng = document.getValue("rng").jsonObject
         val combat = rng.getValue("combat").jsonObject
         val loot = rng.getValue("loot").jsonObject
-        val storyElement = j.getValue("story")
-        val story =
-            if (storyElement is JsonNull) {
-                StoryState(emptyMap(), 0, emptyMap(), false, "", "")
-            } else {
-                val st = storyElement.jsonObject
-                val dialogue = st.getValue("dialogue")
-                StoryState(
-                    flags = st.getValue("flags").jsonObject.mapValues { it.value.jsonPrimitive.boolean },
-                    gold = st.getValue("gold").jsonPrimitive.long,
-                    guildPoints = st["guild_points"]?.jsonPrimitive?.long ?: 0L,
-                    quests = st.getValue("quests").jsonObject.mapValues { (_, value) ->
-                        val q = value.jsonObject
-                        QuestProgress(
-                            q.getValue("stage").jsonPrimitive.content,
-                            LongArray(q.getValue("progress").jsonArray.size) { q.getValue("progress").jsonArray[it].jsonPrimitive.long },
-                            q.getValue("done").jsonPrimitive.boolean,
-                            q["day"]?.jsonPrimitive?.long ?: 0L,
-                        )
-                    },
-                    dialogueActive = dialogue !is JsonNull,
-                    dialogueId = if (dialogue is JsonNull) "" else dialogue.jsonObject.getValue("id").jsonPrimitive.content,
-                    node = if (dialogue is JsonNull) "" else dialogue.jsonObject.getValue("node").jsonPrimitive.content,
-                    dialogueArgs = if (dialogue is JsonNull) emptyMap() else (dialogue.jsonObject["args"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.content } ?: emptyMap(),
-                )
-            }
+        val world = parseWorldSaveFields(document)
+        val equipment = parseEquipmentSaveFields(document)
+        val companion = parseCompanionSaveFields(document)
+        val items = parseItemSaveFields(document)
+        val social = parseSocialSaveFields(document)
         SaveState(
-            x = p.getValue("x").f(),
-            y = p.getValue("y").f(),
-            facingX = p.getValue("facing").jsonArray[0].f(),
-            facingY = p.getValue("facing").jsonArray[1].f(),
-            facingLeft = p.getValue("facing_left").jsonPrimitive.boolean,
-            moving = p.getValue("moving").jsonPrimitive.boolean,
-            clipTick = p.getValue("clip_tick").jsonPrimitive.int,
-            hp = p.getValue("hp").jsonPrimitive.long,
-            level = p.getValue("level").jsonPrimitive.long,
-            xp = p.getValue("xp").jsonPrimitive.long,
-            deaths = p.getValue("deaths").jsonPrimitive.int,
-            kills = p.getValue("kills").jsonPrimitive.int,
-            iframes = p.getValue("iframes").jsonPrimitive.int,
-            cooldown = p.getValue("cooldown").jsonPrimitive.int,
-            phase = parsePhase(p.getValue("phase").jsonPrimitive.content),
-            phaseTick = p.getValue("phase_tick").jsonPrimitive.int,
-            hitSet = p.getValue("hit_set").jsonArray.map { it.jsonPrimitive.boolean },
+            x = player.getValue("x").f(),
+            y = player.getValue("y").f(),
+            facingX = player.getValue("facing").jsonArray[0].f(),
+            facingY = player.getValue("facing").jsonArray[1].f(),
+            facingLeft = player.getValue("facing_left").jsonPrimitive.boolean,
+            moving = player.getValue("moving").jsonPrimitive.boolean,
+            clipTick = player.getValue("clip_tick").jsonPrimitive.int,
+            hp = player.getValue("hp").jsonPrimitive.long,
+            level = player.getValue("level").jsonPrimitive.long,
+            xp = player.getValue("xp").jsonPrimitive.long,
+            deaths = player.getValue("deaths").jsonPrimitive.int,
+            kills = player.getValue("kills").jsonPrimitive.int,
+            iframes = player.getValue("iframes").jsonPrimitive.int,
+            cooldown = player.getValue("cooldown").jsonPrimitive.int,
+            phase = parsePhase(player.getValue("phase").jsonPrimitive.content),
+            phaseTick = player.getValue("phase_tick").jsonPrimitive.int,
+            hitSet = player.getValue("hit_set").jsonArray.map { it.jsonPrimitive.boolean },
             combatState = parseHex64(combat.getValue("state")),
             combatInc = parseHex64(combat.getValue("inc")),
             lootState = parseHex64(loot.getValue("state")),
             lootInc = parseHex64(loot.getValue("inc")),
-            enemies = j.getValue("enemies").jsonArray.map {
-                val e = it.jsonObject
-                SaveEnemy(
-                    e.getValue("x").f(),
-                    e.getValue("y").f(),
-                    e.getValue("hp").jsonPrimitive.long,
-                    parseEnemyState(e.getValue("state").jsonPrimitive.content),
-                    e.getValue("state_tick").jsonPrimitive.int,
-                    e["spawner"]?.jsonArray?.let { sp -> Pair(sp[0].jsonPrimitive.int, sp[1].jsonPrimitive.int) },
-                )
-            },
-            cleared = (j["cleared_spawners"] as? JsonArray)?.map { c ->
-                val a = c.jsonArray
-                ClearedSpawner(a[0].jsonPrimitive.int, a[1].jsonPrimitive.int, if (a.size > 2) a[2].jsonPrimitive.long else 0L)
-            } ?: emptyList(),
-            worldTicks = j["world_ticks"]?.jsonPrimitive?.long ?: -1L,
-            equippedWeapon = (j["equipped"] as? JsonObject)?.let { (it["weapon"] as? JsonPrimitive)?.content ?: "" },
-            equippedArmor = (j["equipped"] as? JsonObject)?.let { (it["armor"] as? JsonPrimitive)?.content } ?: "",
-            equippedAccessory = (j["equipped"] as? JsonObject)?.let { (it["accessory"] as? JsonPrimitive)?.content } ?: "",
-            explored = (j["explored"] as? JsonArray)?.map { c -> Pair(c.jsonArray[0].jsonPrimitive.int, c.jsonArray[1].jsonPrimitive.int) }
-                ?: emptyList(),
-            companion = (j["companion"] as? JsonObject)?.let { c -> Triple(c.getValue("x").jsonPrimitive.float, c.getValue("y").jsonPrimitive.float, c.getValue("cooldown").jsonPrimitive.int) },
-            talents = (j["talents"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.int } ?: emptyMap(),
-            chest = (j["chest"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.long } ?: emptyMap(),
-            plots = (j["plots"] as? JsonArray)?.map { p ->
-                val a = p.jsonArray
-                PlotSave(a[0].jsonPrimitive.int, a[1].jsonPrimitive.int, a[2].jsonPrimitive.content, a[3].jsonPrimitive.long)
-            } ?: emptyList(),
-            tag = (j["tag"] as? JsonPrimitive)?.content ?: "",
-            runes = (j["runes"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.content } ?: emptyMap(),
-            rolls = (j["rolls"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.long } ?: emptyMap(),
-            furniture = (j["furniture"] as? JsonArray)?.map { f ->
-                val a = f.jsonArray
-                FurnitureSave(a[0].jsonPrimitive.int, a[1].jsonPrimitive.int, a[2].jsonPrimitive.content)
-            } ?: emptyList(),
-            counters = (j["counters"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.int } ?: emptyMap(),
-            companionStay = ((j["companion"] as? JsonObject)?.get("stay") as? JsonPrimitive)?.content == "true",
-            companionBond = ((j["companion"] as? JsonObject)?.get("bond") as? JsonPrimitive)?.content?.toIntOrNull() ?: 0,
-            companionId = ((j["companion"] as? JsonObject)?.get("id") as? JsonPrimitive)?.content ?: "",
-            party = (j["party"] as? JsonArray)?.map { it.jsonPrimitive.content } ?: emptyList(),
-            bonds = (j["bonds"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.int } ?: emptyMap(),
-            rules = parseRules(j["rules"] as? JsonObject),
-            tamedFriend = (j["friend"] as? JsonObject)?.let { f ->
-                FriendSave(f.getValue("enemy").jsonPrimitive.content, f.getValue("x").jsonPrimitive.float, f.getValue("y").jsonPrimitive.float, f.getValue("cooldown").jsonPrimitive.int, (f["stay"] as? JsonPrimitive)?.content == "true")
-            },
-            bestiary = (j["bestiary"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.int } ?: emptyMap(),
-            stones = (j["stones"] as? JsonArray)?.map { c -> Pair(c.jsonArray[0].jsonPrimitive.int, c.jsonArray[1].jsonPrimitive.int) }
-                ?: emptyList(),
-            inventory = j.getValue("inventory").jsonObject.mapValues { it.value.jsonPrimitive.long },
-            story = story,
+            enemies = parseEnemies(document),
+            cleared = world.cleared,
+            worldTicks = world.worldTicks,
+            equippedWeapon = equipment.weapon,
+            equippedArmor = equipment.armor,
+            equippedAccessory = equipment.accessory,
+            explored = world.explored,
+            companion = companion.companion,
+            talents = items.talents,
+            chest = items.chest,
+            plots = items.plots,
+            tag = items.tag,
+            runes = items.runes,
+            rolls = items.rolls,
+            furniture = items.furniture,
+            companionStay = companion.stay,
+            companionBond = companion.bond,
+            companionId = companion.id,
+            counters = social.counters,
+            party = social.party,
+            bonds = social.bonds,
+            rules = social.rules,
+            tamedFriend = companion.friend,
+            bestiary = social.bestiary,
+            stones = world.stones,
+            inventory = social.inventory,
+            story = parseStoryState(document.getValue("story")),
         )
     }
 
