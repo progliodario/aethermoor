@@ -1,6 +1,7 @@
 package io.github.progliodario.aethermoor.core.sim
 
 import io.github.progliodario.aethermoor.core.Pack
+import io.github.progliodario.aethermoor.core.ProtagonistDef
 import io.github.progliodario.aethermoor.core.parseProtagonist
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
