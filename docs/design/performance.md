@@ -96,6 +96,19 @@ direct comparison without treating software-rendered emulator frame times as pho
 | | desktop, Linux GCC (`ubuntu-24.04`) | 0.410 ms | 0.014 ms |
 | | Android core on the JVM (`ubuntu-24.04`, JDK 17) | 0.725 ms | 0.125 ms |
 
+The 31 December 2026 run for commit `f1ac705` additionally timed the six largest ground/water recipes at the normal 128-pixel bucket. Each time is one rasterization on the CI runner (not a phone measurement and not a before/after comparison):
+
+| Recipe | Android core JVM | Desktop Linux GCC | Desktop Windows MSVC |
+|---|---:|---:|---:|
+| sand | 481.400 ms | 229.668 ms | 223.258 ms |
+| road | 408.812 ms | 249.355 ms | 265.824 ms |
+| grass_b | 334.615 ms | 182.706 ms | 184.053 ms |
+| grass_d | 299.848 ms | 181.954 ms | 182.012 ms |
+| grass_f | 284.404 ms | 180.454 ms | 179.993 ms |
+| water | 307.220 ms | 195.450 ms | 186.192 ms |
+
+These values expose the cost of the large recipes but are machine- and runner-dependent. They do not establish an Android device frame-time improvement; a comparable device trace is still required.
+
 A chunk is generated in under a millisecond and a tick takes a hundredth of a millisecond on the desktop and a tenth on the JVM: the
 simulation is far from the frame budget. What a phone spends goes to drawing, which only the phone can say.
 

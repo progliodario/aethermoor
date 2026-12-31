@@ -77,7 +77,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Changed
 
-- **Detekt baseline refresh**: remove eleven obsolete fingerprints confirmed absent by the unfiltered CI report; the baseline now contains 39 live findings (25 CyclomaticComplexMethod, 13 NestedBlockDepth and 1 LoopWithTooManyJumpStatements), with no new findings introduced.
+- **Detekt baseline refresh**: remove eleven obsolete fingerprints confirmed absent by the unfiltered CI report; the baseline now contains 38 live findings (24 CyclomaticComplexMethod, 13 NestedBlockDepth and 1 LoopWithTooManyJumpStatements), with no new findings introduced.
 - **Android combat setup and world restoration**: split `loadCombatSetup` into starting-kit, spawn, story and item-catalog stages; split `WorldSim.restore` into ordered validation/reconciliation and state restoration helpers. Existing Android JVM tests and desktop Linux/Windows builds pass.
 - **Android save serialization** (spec 12): split the save writer and reader into focused JSON helpers while preserving field order, optional-field rules, defaults and validation behavior. JVM round-trip, reference-save and frozen-fixture tests pass; malformed dialogue input remains rejected.
 
