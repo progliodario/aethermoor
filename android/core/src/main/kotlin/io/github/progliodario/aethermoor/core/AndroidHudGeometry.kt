@@ -28,15 +28,16 @@ data class AndroidHudMetrics(
     val showMinimap: Boolean,
 ) {
     companion object {
-        fun forViewport(widthDp: Float, heightDp: Float): AndroidHudMetrics {
+        fun forViewport(widthDp: Float, heightDp: Float, additionalRows: Int = 0): AndroidHudMetrics {
             val width = max(1f, widthDp)
             val height = max(1f, heightDp)
+            val extraRows = additionalRows.coerceIn(0, 2)
             val portrait = height > width
             if (portrait) {
                 val barWidth = min(152f, max(120f, width * 0.39f)).coerceAtMost(width - 24f)
                 val clockX = max(170f, barWidth + 20f).coerceAtMost(width - 72f)
                 val rowTop = 116f
-                val minimapTop = rowTop + 2f * 36f
+                val minimapTop = rowTop + (2 + extraRows) * 36f
                 val trackerX = 104f.coerceAtMost(width * 0.31f)
                 return AndroidHudMetrics(
                     portrait = true,
@@ -49,11 +50,11 @@ data class AndroidHudMetrics(
                     trackerTopDp = minimapTop,
                     trackerWidthDp = max(1f, width - trackerX - 12f),
                     abilityPipsTopDp = 78f,
-                    showMinimap = width >= 320f && height >= 500f,
+                    showMinimap = width >= 320f && height >= minimapTop + 200f,
                 )
             }
             val rowTop = 70f
-            val minimapTop = rowTop + 2f * 36f
+            val minimapTop = rowTop + (2 + extraRows) * 36f
             return AndroidHudMetrics(
                 portrait = false,
                 healthBarWidthDp = min(220f, width - 24f),
@@ -65,7 +66,7 @@ data class AndroidHudMetrics(
                 trackerTopDp = 0f, // the landscape tracker is anchored below the clock by the renderer
                 trackerWidthDp = min(280f, width - 324f).coerceAtLeast(1f),
                 abilityPipsTopDp = 12f,
-                showMinimap = height >= 320f,
+                showMinimap = height >= minimapTop + 200f,
             )
         }
 

@@ -32,6 +32,22 @@ class AndroidHudGeometryTest {
     }
 
     @Test
+    fun anOverflowingAbilityRowMovesTheMinimapUnderAThirdNavigationRow() {
+        val portrait = AndroidHudMetrics.forViewport(393f, 852f, additionalRows = 1)
+        assertEquals(224f, portrait.minimapTopDp)
+        assertTrue(portrait.showMinimap)
+        val landscape = AndroidHudMetrics.forViewport(852f, 393f, additionalRows = 1)
+        assertEquals(178f, landscape.minimapTopDp)
+        assertTrue(landscape.showMinimap)
+    }
+
+    @Test
+    fun extraNavigationRowsHideTheMinimapOnShortLandscape() {
+        val hud = AndroidHudMetrics.forViewport(760f, 300f, additionalRows = 1)
+        assertFalse(hud.showMinimap)
+    }
+
+    @Test
     fun shortLandscapeHidesTheMinimapRatherThanCoveringCombatControls() {
         val hud = AndroidHudMetrics.forViewport(760f, 300f)
         assertFalse(hud.portrait)
