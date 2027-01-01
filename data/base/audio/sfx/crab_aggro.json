@@ -1,18 +1,29 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/crab_aggro",
-  "duration_ms": 200,
-  "volume_pm": 450,
+  "duration_ms": 360,
+  "volume_pm": 430,
   "layers": [
     {
       "wave": "triangle",
-      "freq_start": 800,
-      "freq_end": 800,
-      "volume_pm": 450,
-      "attack_ms": 0,
-      "decay_ms": 180,
-      "am_dhz": 200,
-      "am_depth_pm": 1000
+      "freq_start": 410,
+      "freq_end": 524,
+      "volume_pm": 500,
+      "attack_ms": 18,
+      "decay_ms": 300,
+      "am_dhz": 35,
+      "am_depth_pm": 180,
+      "lowpass_hz": 2050
+    },
+    {
+      "wave": "noise",
+      "freq_start": 2500,
+      "freq_end": 220,
+      "volume_pm": 170,
+      "attack_ms": 32,
+      "decay_ms": 270,
+      "highpass_hz": 220,
+      "lowpass_hz": 2500
     }
   ]
 }

@@ -1,24 +1,36 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/myconid_die",
-  "duration_ms": 420,
-  "volume_pm": 600,
+  "duration_ms": 470,
+  "volume_pm": 490,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 300,
-      "freq_end": 60,
-      "volume_pm": 500,
+      "freq_start": 190,
+      "freq_end": 64,
+      "volume_pm": 560,
       "attack_ms": 0,
-      "decay_ms": 400
+      "decay_ms": 420,
+      "lowpass_hz": 950
+    },
+    {
+      "wave": "sine",
+      "freq_start": 95,
+      "freq_end": 38,
+      "volume_pm": 170,
+      "attack_ms": 0,
+      "decay_ms": 380,
+      "lowpass_hz": 570
     },
     {
       "wave": "noise",
-      "freq_start": 800,
-      "freq_end": 200,
-      "volume_pm": 300,
+      "freq_start": 1480,
+      "freq_end": 120,
+      "volume_pm": 130,
       "attack_ms": 0,
-      "decay_ms": 300
+      "decay_ms": 270,
+      "highpass_hz": 120,
+      "lowpass_hz": 1480
     }
   ]
 }

@@ -1,24 +1,36 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/crab_die",
-  "duration_ms": 360,
-  "volume_pm": 600,
+  "duration_ms": 445,
+  "volume_pm": 490,
   "layers": [
     {
-      "wave": "triangle",
-      "freq_start": 600,
-      "freq_end": 120,
-      "volume_pm": 450,
+      "wave": "sine",
+      "freq_start": 410,
+      "freq_end": 139,
+      "volume_pm": 560,
       "attack_ms": 0,
-      "decay_ms": 340
+      "decay_ms": 420,
+      "lowpass_hz": 2050
+    },
+    {
+      "wave": "triangle",
+      "freq_start": 205,
+      "freq_end": 82,
+      "volume_pm": 170,
+      "attack_ms": 0,
+      "decay_ms": 380,
+      "lowpass_hz": 1230
     },
     {
       "wave": "noise",
-      "freq_start": 2000,
-      "freq_end": 300,
-      "volume_pm": 300,
+      "freq_start": 2500,
+      "freq_end": 220,
+      "volume_pm": 130,
       "attack_ms": 0,
-      "decay_ms": 250
+      "decay_ms": 270,
+      "highpass_hz": 220,
+      "lowpass_hz": 2500
     }
   ]
 }
