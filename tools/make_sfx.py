@@ -519,22 +519,22 @@ for name, (duration, volume, layers) in AMBIENCE.items():
 # ------------------------------------------------------------------------------------------------ when each plays
 FAMILIES = list(CREATURES)
 EVENTS: dict[str, dict] = {
-    "swing": {"sounds": ["swing_a", "swing_b", "swing_c"], "volume_pm": 900, "cooldown": 6},
-    "power": {"sounds": ["power"], "volume_pm": 1000},
-    "dodge": {"sounds": ["dodge"], "volume_pm": 900},
-    "player.hurt": {"sounds": ["hurt_a", "hurt_b", "hurt_c"], "volume_pm": 1000, "cooldown": 8},
-    "player.death": {"sounds": ["death"], "volume_pm": 1000},
-    "player.parry": {"sounds": ["parry"], "volume_pm": 1000},
-    "craft": {"sounds": ["craft"], "volume_pm": 900},
+    "swing": {"sounds": ["swing_a", "swing_b", "swing_c"], "volume_pm": 720, "cooldown": 7},
+    "power": {"sounds": ["power"], "volume_pm": 780, "cooldown": 10},
+    "dodge": {"sounds": ["dodge"], "volume_pm": 700, "cooldown": 7},
+    "player.hurt": {"sounds": ["hurt_a", "hurt_b", "hurt_c"], "volume_pm": 760, "cooldown": 9},
+    "player.death": {"sounds": ["death"], "volume_pm": 850},
+    "player.parry": {"sounds": ["parry"], "volume_pm": 760, "cooldown": 5},
+    "craft": {"sounds": ["craft"], "volume_pm": 700, "cooldown": 4},
     "gather.plant": {"sounds": ["gather_plant"], "volume_pm": 800, "cooldown": 4},
     "gather.wood": {"sounds": ["gather_wood"], "volume_pm": 800, "cooldown": 4},
     "gather.stone": {"sounds": ["gather_stone"], "volume_pm": 800, "cooldown": 4},
     "gather.water": {"sounds": ["gather_water"], "volume_pm": 800, "cooldown": 4},
-    "crit": {"sounds": ["crit"], "volume_pm": 760, "cooldown": 6},
-    "weak": {"sounds": ["weak"], "volume_pm": 650, "cooldown": 6},
-    "level_up": {"sounds": ["level_up"], "volume_pm": 1000},
-    "heartbeat": {"sounds": ["heartbeat"], "volume_pm": 800},
-    "death_save": {"sounds": ["death_save"], "volume_pm": 1000},
+    "crit": {"sounds": ["crit"], "volume_pm": 650, "cooldown": 8},
+    "weak": {"sounds": ["weak"], "volume_pm": 560, "cooldown": 8},
+    "level_up": {"sounds": ["level_up"], "volume_pm": 820},
+    "heartbeat": {"sounds": ["heartbeat"], "volume_pm": 620, "cooldown": 18},
+    "death_save": {"sounds": ["death_save"], "volume_pm": 800},
     "pickup": {"sounds": ["pickup"], "volume_pm": 800, "cooldown": 3},
     "coin": {"sounds": ["coin"], "volume_pm": 800, "cooldown": 3},
     "shop.buy": {"sounds": ["buy"], "volume_pm": 720},
@@ -559,15 +559,15 @@ EVENTS: dict[str, dict] = {
     "nightfall": {"sounds": ["nightfall"], "volume_pm": 700},
 }
 for ground in STEPS:
-    EVENTS[f"step.{ground}"] = {"sounds": [f"step_{ground}_{c}" for c in "abc"], "volume_pm": 350}
+    EVENTS[f"step.{ground}"] = {"sounds": [f"step_{ground}_{c}" for c in "abc"], "volume_pm": 300, "cooldown": 3}
 for family in FAMILIES:
     for kind in ("aggro", "attack", "hit", "die"):
         cooldown = {"aggro": 20, "attack": 4, "hit": 4, "die": 8}[kind]
-        EVENTS[f"enemy.{family}.{kind}"] = {"sounds": [f"{family}_{kind}"], "volume_pm": 800, "cooldown": cooldown}
+        EVENTS[f"enemy.{family}.{kind}"] = {"sounds": [f"{family}_{kind}"], "volume_pm": 680, "cooldown": cooldown}
 for panel, sounds in {"bag": ("open_bag", "close_bag"), "map": ("open_map", "close_map"), "journal": ("open_journal", "close_journal"),
                       "shop": ("open_shop", "close_shop"), "board": ("open_board", "close_board"), "travel": ("open_travel", "close_travel")}.items():
-    EVENTS[f"ui.open.{panel}"] = {"sounds": [sounds[0]], "volume_pm": 800}
-    EVENTS[f"ui.close.{panel}"] = {"sounds": [sounds[1]], "volume_pm": 800}
+    EVENTS[f"ui.open.{panel}"] = {"sounds": [sounds[0]], "volume_pm": 620}
+    EVENTS[f"ui.close.{panel}"] = {"sounds": [sounds[1]], "volume_pm": 620}
 
 # What loops where. Regional beds remain deliberately unassigned until their timbres and long-duration transitions have passed
 # listening review. Filtering is available in the synthesizer, but technical filtering alone does not make an ambience pleasant.

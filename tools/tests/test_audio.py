@@ -46,7 +46,9 @@ def test_regional_ambience_remains_disabled():
 
 def test_dense_event_cues_have_coalescing_cooldowns():
     events = json.loads((SFX.parent / "events.json").read_text(encoding="utf-8"))["events"]
-    for event in ("crit", "weak", "pickup", "coin",
+    for event in ("crit", "weak", "pickup", "coin", "swing", "power", "dodge", "player.hurt",
+                  "player.parry", "craft", "heartbeat", "step.grass", "step.dirt", "step.sand",
+                  "step.snow", "step.stone", "step.wood", "step.water", "step.moss", "step.ash",
                   "gather.plant", "gather.wood", "gather.stone", "gather.water"):
         assert events[event]["cooldown"] > 0
     assert events["crit"]["volume_pm"] <= 800
