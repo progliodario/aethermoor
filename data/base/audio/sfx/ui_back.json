@@ -2,16 +2,26 @@
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/ui_back",
   "duration_ms": 118,
-  "volume_pm": 300,
+  "volume_pm": 270,
   "layers": [
     {
-      "wave": "sine",
-      "freq_start": 440,
-      "freq_end": 360,
-      "volume_pm": 230,
+      "wave": "triangle",
+      "freq_start": 330,
+      "freq_end": 262,
+      "volume_pm": 135,
       "attack_ms": 0,
-      "decay_ms": 108,
-      "lowpass_hz": 1150
+      "decay_ms": 106,
+      "lowpass_hz": 700
+    },
+    {
+      "wave": "noise",
+      "freq_start": 720,
+      "freq_end": 340,
+      "volume_pm": 55,
+      "attack_ms": 0,
+      "decay_ms": 74,
+      "highpass_hz": 90,
+      "lowpass_hz": 820
     }
   ]
 }

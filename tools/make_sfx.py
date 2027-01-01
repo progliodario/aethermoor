@@ -221,10 +221,21 @@ add("eat", 320, 370, [L("noise", 2400, 650, 330, 0, 90, highpass=240, lowpass=28
 
 # ------------------------------------------------------------------------------------------------ the interface
 # UI feedback is deliberately quiet and short: wood/paper contact and soft tonal confirmation, never arcade beeps.
-add("ui_move", 58, 300, [L("sine", 520, 460, 180, 0, 52, lowpass=900)])
-add("ui_confirm", 115, 340, [L("sine", 620, 740, 250, 0, 105, lowpass=1500)])
-add("ui_back", 118, 300, [L("sine", 440, 360, 230, 0, 108, lowpass=1150)])
-add("ui_error", 180, 300, [L("sine", 190, 155, 250, 0, 165, lowpass=420)])
+add("ui_move", 72, 270, [
+    L("noise", 1450, 620, 95, 1, 58, highpass=180, lowpass=1500),
+    L("sine", 410, 360, 105, 0, 64, lowpass=720),
+])
+add("ui_confirm", 125, 300, [
+    L("triangle", 392, 440, 145, 0, 112, lowpass=850),
+    L("sine", 588, 588, 65, 24, 92, lowpass=1100),
+])
+add("ui_back", 118, 270, [
+    L("triangle", 330, 262, 135, 0, 106, lowpass=700),
+    L("noise", 720, 340, 55, 0, 74, highpass=90, lowpass=820),
+])
+add("ui_error", 155, 260, [
+    L("sine", 196, 174, 165, 0, 142, lowpass=420),
+])
 add("open_bag", 250, 360, [L("noise", 2100, 580, 260, 0, 170, highpass=160, lowpass=2200), L("triangle", 280, 410, 200, 0, 210, lowpass=1100)])
 add("close_bag", 195, 330, [L("noise", 1700, 430, 230, 0, 130, highpass=120, lowpass=1850), L("triangle", 420, 250, 150, 0, 150, lowpass=1000)])
 add("open_map", 360, 350, [L("noise", 2600, 700, 250, 8, 300, highpass=180, lowpass=2700), L("sine", 330, 494, 160, 20, 300)])

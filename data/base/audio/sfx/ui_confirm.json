@@ -1,17 +1,26 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/ui_confirm",
-  "duration_ms": 115,
-  "volume_pm": 340,
+  "duration_ms": 125,
+  "volume_pm": 300,
   "layers": [
     {
-      "wave": "sine",
-      "freq_start": 620,
-      "freq_end": 740,
-      "volume_pm": 250,
+      "wave": "triangle",
+      "freq_start": 392,
+      "freq_end": 440,
+      "volume_pm": 145,
       "attack_ms": 0,
-      "decay_ms": 105,
-      "lowpass_hz": 1500
+      "decay_ms": 112,
+      "lowpass_hz": 850
+    },
+    {
+      "wave": "sine",
+      "freq_start": 588,
+      "freq_end": 588,
+      "volume_pm": 65,
+      "attack_ms": 24,
+      "decay_ms": 92,
+      "lowpass_hz": 1100
     }
   ]
 }
