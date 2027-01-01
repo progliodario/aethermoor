@@ -7,7 +7,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ### Fixed
 - **Android tutorial card avoids the protagonist:** derive a conservative player-silhouette and shadow exclusion rectangle from the same camera-relative feet anchor and tile scale used by the renderer. The responsive hint shrinks when possible and yields (pausing its visible-time counter) when no safe width remains; JVM geometry regressions cover both paths.
 - **Nightly Android lifecycle validation:** the 1 January 2027 nightly run passed ThreadSanitizer and emulator lifecycle tests on API 30 and API 34; the earlier transient Gradle/API 30 and lifecycle/API 34 failures did not recur.
-- **Detekt baseline cleanup:** remove the obsolete `drawOverlays` and `Raster.coverage` fingerprints only after the unfiltered `kotlin-style` artifact from Android CI #695 confirmed both absent; the remaining baseline is 36 findings (23 complexity, 12 nesting, 1 loop), with no new fingerprints in that report.
+- **Detekt baseline cleanup:** remove the obsolete `drawOverlays` and `Raster.coverage` fingerprints only after the unfiltered `kotlin-style` artifact from Android CI #695 confirmed both absent; the baseline at that checkpoint was 36 findings (23 complexity, 12 nesting, 1 loop).
+- **Detekt test maintenance:** extract the profile-deed assertions from `profileSuite` into `assertProfileDeeds` without changing expected values or test coverage; Android CI #700’s unfiltered report confirms the old fingerprint is absent. The baseline is now 35 findings (22 complexity, 12 nesting, 1 loop), with no new unique fingerprints.
 
 ### Added
 - **Audio event-table regression coverage**: verify every event has a non-empty sound list, bounded gain and cooldown, and references an existing recipe with the canonical ID; document identical per-frame cooldown enforcement in both playback clients.

@@ -11,7 +11,7 @@ progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni batch su `m
 
 | Voce | Che cosa | Stato | PR / commit | Issue |
 |---|---|---|---|---|
-| B1.1 | Baseline di detekt a zero | **in corso**: baseline attuale 36 (23 complessità, 12 annidamenti, 1 ciclo); 12 firme obsolete rimosse dopo report non filtrato, nessuna nuova violazione | #258, #265, #268, #271, #293, commit diretti su `main` | #224 aperta |
+| B1.1 | Baseline di detekt a zero | **in corso**: baseline attuale 35 (22 complessità, 12 annidamenti, 1 ciclo); 13 firme obsolete rimosse dopo report non filtrato, nessuna nuova fingerprint | #258, #265, #268, #271, #293, #700, commit diretti su `main` | #224 aperta |
 | B1.2 | Spec 15 e ADR 0014 | fatta | #258 | #225 |
 | B1.3 | Licenze in CI | fatta | #258 | #226 |
 | B1.4 | Matrice di parità | fatta | #258 | #227 |
@@ -153,6 +153,7 @@ Batch unico con le voci B1.1-B1.6, più il lavoro di G1 che serve a sbloccare le
 - **Fatto in parte (30 dicembre 2026, commit diretto su `main`).** La schermata iniziale Android separa ora geometria e hit box, sfondi degli slot, etichette delle azioni e riepilogo del profilo. Le aree cliccabili, l'ordine di disegno e le azioni disponibili restano invariati. La baseline scende da 52 a 51 segnalazioni: 36 di complessità ciclomatica, 14 di annidamento e una di uscite dai cicli.
 - **Fatto in parte (31 dicembre 2026, commit diretto su `main`).** In `World.kt` la gestione degli oggetti consumabili separa ora il dispatch dagli effetti, dal tiro deterministico del dono di Yuki e dal ripristino di vita/mana. L'ordine di applicazione, i contatori, il consumo e il tiro casuale restano invariati. Il report Detekt non filtrato della CI Android run `53010364943` conferma che la firma `useItem` non è più presente; rimossa la sola voce verificata, la baseline scende da 39 a 38 (24 complessità, 13 annidamenti, un ciclo).
 - **Fatto in parte (1 gennaio 2027, commit diretto su `main`).** Il report Detekt non filtrato dell'artefatto `kotlin-style` della CI Android run #695 (`53091006913`, commit `7e4d97f`) conferma che le firme `drawOverlays` in `AethermoorGame.kt` e `coverage` in `Raster.kt` non sono più presenti. Rimosse soltanto queste due voci obsolete; la baseline passa da 38 a 36 (23 complessità, 12 annidamenti, un ciclo), senza nuove fingerprint nel report.
+- **Fatto in parte (1 gennaio 2027, commit diretto su `main`).** In `ConformanceAudioDirectorTest.kt`, `profileSuite` delega ora le asserzioni su imprese/doni a `assertProfileDeeds`, mantenendo gli stessi valori attesi e l'ordine delle verifiche. L'artefatto Detekt non filtrato della CI Android #700 sul commit `b0350e17e494231f8fc98120b2cfebe69ad90260` non contiene più la fingerprint `profileSuite`; rimosso soltanto quel fingerprint, la baseline passa da 36 a 35 (22 complessità, 12 annidamenti, un ciclo). Le 49 righe del report corrispondono a 35 fingerprint uniche, tutte coperte dalla baseline precedente meno la firma obsoleta; nessuna nuova fingerprint.
 
 ##### B1.2 Spec 15 e ADR 0014
 - **Cosa:** scrivere `docs/spec/15-ui-layout.md`, cioè le regole di layout che entrambi i client seguono (pannelli, margini, dimensioni del testo, i valori del tema "Finestra di sistema"). E l'ADR 0014: le schermate restano nel codice di ogni client fino alla 1.0; la UI dichiarativa dell'ADR 0008 è rinviata. L'ADR 0008 riceve la nota di stato.
