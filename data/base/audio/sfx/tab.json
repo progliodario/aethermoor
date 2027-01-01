@@ -1,17 +1,16 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/tab",
-  "duration_ms": 80,
-  "volume_pm": 400,
+  "duration_ms": 78,
+  "volume_pm": 270,
   "layers": [
     {
-      "wave": "square",
-      "freq_start": 900,
-      "freq_end": 1100,
-      "volume_pm": 400,
+      "wave": "sine",
+      "freq_start": 620,
+      "freq_end": 690,
+      "volume_pm": 170,
       "attack_ms": 0,
-      "decay_ms": 70,
-      "duty_pm": 400
+      "decay_ms": 72
     }
   ]
 }

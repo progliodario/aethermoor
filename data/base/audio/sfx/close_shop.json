@@ -1,23 +1,23 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/close_shop",
-  "duration_ms": 240,
-  "volume_pm": 500,
+  "duration_ms": 230,
+  "volume_pm": 330,
   "layers": [
     {
-      "wave": "triangle",
-      "freq_start": 1568,
-      "freq_end": 1568,
-      "volume_pm": 300,
+      "wave": "sine",
+      "freq_start": 494,
+      "freq_end": 392,
+      "volume_pm": 220,
       "attack_ms": 0,
-      "decay_ms": 180
+      "decay_ms": 200
     },
     {
-      "wave": "triangle",
-      "freq_start": 1175,
-      "freq_end": 1175,
-      "volume_pm": 300,
-      "attack_ms": 70,
+      "wave": "sine",
+      "freq_start": 330,
+      "freq_end": 330,
+      "volume_pm": 130,
+      "attack_ms": 50,
       "decay_ms": 160
     }
   ]
