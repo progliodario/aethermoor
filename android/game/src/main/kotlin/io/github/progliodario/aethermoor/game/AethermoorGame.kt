@@ -1016,6 +1016,25 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     private val volumeKeys = arrayOf("volume_master_pm", "volume_effects_pm", "volume_ambience_pm", "volume_music_pm")
 
+    /** Loads custom volume values and migrates only the exact old factory tuple. */
+    private fun loadSavedVolumes(text: String): Boolean {
+        val saved = IntArray(volumeKeys.size)
+        val found = BooleanArray(volumeKeys.size)
+        for ((i, key) in volumeKeys.withIndex()) {
+            Regex("\"$key\"\\s*:\\s*(\\d+)").find(text)?.groupValues?.get(1)?.toIntOrNull()?.let {
+                saved[i] = it.coerceIn(0, 1000)
+                found[i] = true
+            }
+        }
+        val isLegacyFactoryMix = found.all { it } && saved.contentEquals(legacyDefaultVolumes)
+        if (isLegacyFactoryMix) {
+            defaultVolumes.copyInto(volumes)
+        } else {
+            for (i in volumes.indices) if (found[i]) volumes[i] = saved[i]
+        }
+        return isLegacyFactoryMix
+    }
+
     /** Reads the volumes of the settings file (the defaults stay for what is missing) and gives them to the sound board. */
     private fun loadVolumes() {
         var migratedFactoryMix = false
@@ -1029,20 +1048,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             Regex("\"view\"\\s*:\\s*\"(\\w+)\"").find(text)?.groupValues?.get(1)?.let { id -> view = VIEW_IDS.indexOf(id).takeIf { it >= 0 } ?: view }
             Regex("\"minimap\"\\s*:\\s*(true|false)").find(text)?.groupValues?.get(1)?.let { showMinimap = it == "true" }
             touchLayout = TouchLayout.fromSettings(text) // spec 16, "The layout of the buttons"
-            val savedVolumes = IntArray(volumeKeys.size)
-            val foundVolumes = BooleanArray(volumeKeys.size)
-            for ((i, key) in volumeKeys.withIndex()) {
-                Regex("\"$key\"\\s*:\\s*(\\d+)").find(text)?.groupValues?.get(1)?.toIntOrNull()?.let {
-                    savedVolumes[i] = it.coerceIn(0, 1000)
-                    foundVolumes[i] = true
-                }
-            }
-            if (foundVolumes.all { it } && savedVolumes.contentEquals(legacyDefaultVolumes)) {
-                defaultVolumes.copyInto(volumes)
-                migratedFactoryMix = true
-            } else {
-                for (i in volumes.indices) if (foundVolumes[i]) volumes[i] = savedVolumes[i]
-            }
+            migratedFactoryMix = loadSavedVolumes(text)
         } catch (e: com.badlogic.gdx.utils.GdxRuntimeException) {
             Gdx.app.error(TAG, "Cannot read the settings: ${e.message}")
         }
