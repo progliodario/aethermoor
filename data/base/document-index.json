@@ -221,6 +221,7 @@
     "base:audio/music/verdalis_night": "audio/music/verdalis_night.json",
     "base:audio/music/whisperwood_day": "audio/music/whisperwood_day.json",
     "base:audio/music/whisperwood_night": "audio/music/whisperwood_night.json",
+    "base:audio/music_rules": "audio/music_rules.json",
     "base:audio/sfx/alpha_aggro": "audio/sfx/alpha_aggro.json",
     "base:audio/sfx/alpha_attack": "audio/sfx/alpha_attack.json",
     "base:audio/sfx/alpha_die": "audio/sfx/alpha_die.json",
