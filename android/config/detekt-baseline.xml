@@ -6,8 +6,7 @@
     <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun draw(world: WorldSim, data: Assets, tilePx: Int)</ID>
     <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun drawBagAndNotice(world: WorldSim, data: Assets)</ID>
     <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun drawCraft(world: WorldSim, data: Assets)</ID>
-    <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun drawOverlays(world: WorldSim, camX: Float, camY: Float, tile: Float, k: Float)</ID>
-    <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun drawShop(world: WorldSim, data: Assets)</ID>
+        <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun drawShop(world: WorldSim, data: Assets)</ID>
     <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun drawWorldMap(world: WorldSim, data: Assets)</ID>
     <ID>CyclomaticComplexMethod:AethermoorGame.kt$AethermoorGame$private fun handleStoryInput(world: WorldSim)</ID>
     <ID>CyclomaticComplexMethod:ConformanceAudioDirectorTest.kt$ConformanceAudioDirectorTest$@Test fun profileSuite()</ID>
@@ -41,8 +40,7 @@
     <ID>NestedBlockDepth:Movement.kt$CollisionWorld$fun resolve(start: Vec2, radius: Float = PLAYER_RADIUS): Vec2</ID>
     <ID>NestedBlockDepth:Music.kt$fun renderMusic(piece: MusicPiece): Map&lt;String, ShortArray&gt;</ID>
     <ID>NestedBlockDepth:Music.kt$private fun voice(patch: MusicPatch, freq: Double, length: Int, total: Int, stateSeed: Int): DoubleArray</ID>
-    <ID>NestedBlockDepth:Raster.kt$private fun coverage(polys: List&lt;List&lt;Pt&gt;&gt;, mask: Mask)</ID>
-    <ID>NestedBlockDepth:Raster.kt$private fun parsePath(d: String, scale: Float): List&lt;Subpath&gt;</ID>
+        <ID>NestedBlockDepth:Raster.kt$private fun parsePath(d: String, scale: Float): List&lt;Subpath&gt;</ID>
     <ID>NestedBlockDepth:Synth.kt$fun synthesize(recipe: SfxRecipe): ShortArray</ID>
     <ID>NestedBlockDepth:WorldGenTest.kt$WorldGenTest$@Test fun chunkWindowSuite()</ID>
     <ID>NestedBlockDepth:WorldGenTest.kt$WorldGenTest$@Test fun guildSuite()</ID>

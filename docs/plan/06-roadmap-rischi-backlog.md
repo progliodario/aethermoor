@@ -502,8 +502,7 @@ su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è 
 **A breve (i prossimi batch su main)**
 
 1. **Ridurre la baseline di detekt** (B1.1, issue #224; ktlint e detekt in CI ci sono): le segnalazioni del codice vecchio restano in
-   `android/config/detekt-baseline.xml`, 38 (24 di complessità, 13 di annidamento, una di uscite dai cicli): 14 in `AethermoorGame.kt`,
-   4 in `World.kt`, le altre in 14 file. Si spezzano a poco a poco le funzioni più complesse, qualche voce in ogni batch.
+   `android/config/detekt-baseline.xml`, 36 (23 di complessità, 12 di annidamento, una di uscite dai cicli): 11 in `AethermoorGame.kt`, 5 in `WorldGenTest.kt`, 4 in ciascuno di `Music.kt` e `Raster.kt`, 2 in ciascuno di `Movement.kt`, `ScenarioSupport.kt`, `World.kt` e `WorldGen.kt`, e una in ciascuno di `ChunkStore.kt`, `ConformanceAudioDirectorTest.kt`, `SoundBoard.kt` e `Synth.kt`. Si spezzano a poco a poco le funzioni più complesse, qualche voce in ogni batch.
 2. **I numeri del telefono** (C4.2, #240): il proprietario misura i fotogrammi al secondo su un telefono con la lista di rilascio e li
    scrive in `docs/design/performance.md` (rischio R4). Il trace allegato del 30 dicembre (2772x1280, qualità normal) mostra
    35-36 chunk stabili ma finestre a 21-26 FPS; nella peggiore, la scena media 37.814 ms e tutti i 300 frame superano 33 ms.
