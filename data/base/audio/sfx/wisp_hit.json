@@ -2,26 +2,35 @@
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/wisp_hit",
   "duration_ms": 160,
-  "volume_pm": 450,
+  "volume_pm": 300,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 1180,
-      "freq_end": 424,
-      "volume_pm": 480,
+      "freq_start": 660,
+      "freq_end": 440,
+      "volume_pm": 230,
       "attack_ms": 0,
       "decay_ms": 145,
-      "lowpass_hz": 3200
+      "lowpass_hz": 1300
+    },
+    {
+      "wave": "sine",
+      "freq_start": 990,
+      "freq_end": 660,
+      "volume_pm": 100,
+      "attack_ms": 0,
+      "decay_ms": 130,
+      "lowpass_hz": 1900
     },
     {
       "wave": "noise",
-      "freq_start": 2325,
-      "freq_end": 420,
-      "volume_pm": 180,
+      "freq_start": 1700,
+      "freq_end": 900,
+      "volume_pm": 30,
       "attack_ms": 0,
-      "decay_ms": 85,
-      "highpass_hz": 420,
-      "lowpass_hz": 3100
+      "decay_ms": 110,
+      "highpass_hz": 500,
+      "lowpass_hz": 2000
     }
   ]
 }

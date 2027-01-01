@@ -1,36 +1,35 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/alpha_die",
-  "duration_ms": 520,
-  "volume_pm": 490,
+  "duration_ms": 720,
+  "volume_pm": 370,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 154,
-      "freq_end": 52,
-      "volume_pm": 560,
+      "freq_start": 160,
+      "freq_end": 58,
+      "volume_pm": 310,
       "attack_ms": 0,
-      "decay_ms": 420,
-      "lowpass_hz": 770
+      "decay_ms": 680,
+      "lowpass_hz": 460
     },
     {
       "wave": "triangle",
-      "freq_start": 77,
-      "freq_end": 30,
+      "freq_start": 320,
+      "freq_end": 100,
       "volume_pm": 170,
       "attack_ms": 0,
-      "decay_ms": 380,
-      "lowpass_hz": 462
+      "decay_ms": 650,
+      "lowpass_hz": 850
     },
     {
       "wave": "noise",
-      "freq_start": 1450,
-      "freq_end": 75,
-      "volume_pm": 130,
+      "freq_start": 720,
+      "freq_end": 130,
+      "volume_pm": 80,
       "attack_ms": 0,
-      "decay_ms": 270,
-      "highpass_hz": 75,
-      "lowpass_hz": 1450
+      "decay_ms": 460,
+      "lowpass_hz": 700
     }
   ]
 }

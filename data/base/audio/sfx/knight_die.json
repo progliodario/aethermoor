@@ -1,36 +1,36 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/knight_die",
-  "duration_ms": 495,
-  "volume_pm": 490,
+  "duration_ms": 950,
+  "volume_pm": 350,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 245,
-      "freq_end": 83,
-      "volume_pm": 560,
+      "freq_start": 620,
+      "freq_end": 150,
+      "volume_pm": 250,
       "attack_ms": 0,
-      "decay_ms": 420,
-      "lowpass_hz": 1225
+      "decay_ms": 900,
+      "lowpass_hz": 1200
     },
     {
-      "wave": "triangle",
-      "freq_start": 122,
-      "freq_end": 49,
-      "volume_pm": 170,
+      "wave": "sine",
+      "freq_start": 930,
+      "freq_end": 220,
+      "volume_pm": 160,
       "attack_ms": 0,
-      "decay_ms": 380,
-      "lowpass_hz": 735
+      "decay_ms": 850,
+      "lowpass_hz": 1800
     },
     {
       "wave": "noise",
-      "freq_start": 3900,
-      "freq_end": 520,
-      "volume_pm": 130,
+      "freq_start": 1400,
+      "freq_end": 200,
+      "volume_pm": 75,
       "attack_ms": 0,
-      "decay_ms": 270,
-      "highpass_hz": 520,
-      "lowpass_hz": 3900
+      "decay_ms": 650,
+      "highpass_hz": 200,
+      "lowpass_hz": 1700
     }
   ]
 }

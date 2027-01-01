@@ -1,29 +1,29 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/spider_aggro",
-  "duration_ms": 360,
-  "volume_pm": 430,
+  "duration_ms": 320,
+  "volume_pm": 310,
   "layers": [
     {
-      "wave": "triangle",
-      "freq_start": 680,
-      "freq_end": 870,
-      "volume_pm": 500,
-      "attack_ms": 18,
-      "decay_ms": 300,
-      "am_dhz": 35,
-      "am_depth_pm": 180,
-      "lowpass_hz": 2800
+      "wave": "noise",
+      "freq_start": 2600,
+      "freq_end": 900,
+      "volume_pm": 180,
+      "attack_ms": 0,
+      "decay_ms": 260,
+      "am_dhz": 90,
+      "am_depth_pm": 400,
+      "highpass_hz": 500,
+      "lowpass_hz": 3000
     },
     {
-      "wave": "noise",
-      "freq_start": 5200,
-      "freq_end": 820,
-      "volume_pm": 170,
-      "attack_ms": 32,
-      "decay_ms": 270,
-      "highpass_hz": 820,
-      "lowpass_hz": 5200
+      "wave": "triangle",
+      "freq_start": 920,
+      "freq_end": 520,
+      "volume_pm": 150,
+      "attack_ms": 0,
+      "decay_ms": 230,
+      "lowpass_hz": 1400
     }
   ]
 }

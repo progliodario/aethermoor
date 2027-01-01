@@ -1,36 +1,35 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/king_die",
-  "duration_ms": 545,
-  "volume_pm": 490,
+  "duration_ms": 1150,
+  "volume_pm": 370,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 66,
-      "freq_end": 22,
-      "volume_pm": 560,
+      "freq_start": 72,
+      "freq_end": 24,
+      "volume_pm": 450,
       "attack_ms": 0,
-      "decay_ms": 420,
-      "lowpass_hz": 330
+      "decay_ms": 1080,
+      "lowpass_hz": 160
     },
     {
       "wave": "triangle",
-      "freq_start": 33,
-      "freq_end": 20,
-      "volume_pm": 170,
+      "freq_start": 144,
+      "freq_end": 48,
+      "volume_pm": 180,
       "attack_ms": 0,
-      "decay_ms": 380,
-      "lowpass_hz": 198
+      "decay_ms": 1040,
+      "lowpass_hz": 300
     },
     {
       "wave": "noise",
-      "freq_start": 560,
-      "freq_end": 55,
-      "volume_pm": 130,
+      "freq_start": 320,
+      "freq_end": 45,
+      "volume_pm": 90,
       "attack_ms": 0,
-      "decay_ms": 270,
-      "highpass_hz": 55,
-      "lowpass_hz": 560
+      "decay_ms": 900,
+      "lowpass_hz": 380
     }
   ]
 }

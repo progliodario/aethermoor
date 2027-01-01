@@ -1,36 +1,36 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/matron_die",
-  "duration_ms": 495,
-  "volume_pm": 490,
+  "duration_ms": 880,
+  "volume_pm": 350,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 118,
-      "freq_end": 40,
-      "volume_pm": 560,
+      "freq_start": 175,
+      "freq_end": 55,
+      "volume_pm": 360,
       "attack_ms": 0,
-      "decay_ms": 420,
-      "lowpass_hz": 590
+      "decay_ms": 830,
+      "lowpass_hz": 500
     },
     {
       "wave": "triangle",
-      "freq_start": 59,
-      "freq_end": 23,
-      "volume_pm": 170,
+      "freq_start": 350,
+      "freq_end": 110,
+      "volume_pm": 140,
       "attack_ms": 0,
-      "decay_ms": 380,
-      "lowpass_hz": 354
+      "decay_ms": 780,
+      "lowpass_hz": 900
     },
     {
       "wave": "noise",
-      "freq_start": 1050,
-      "freq_end": 120,
-      "volume_pm": 130,
+      "freq_start": 700,
+      "freq_end": 180,
+      "volume_pm": 65,
       "attack_ms": 0,
-      "decay_ms": 270,
-      "highpass_hz": 120,
-      "lowpass_hz": 1050
+      "decay_ms": 540,
+      "highpass_hz": 90,
+      "lowpass_hz": 850
     }
   ]
 }

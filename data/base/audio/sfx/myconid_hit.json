@@ -1,27 +1,26 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/myconid_hit",
-  "duration_ms": 160,
-  "volume_pm": 450,
+  "duration_ms": 165,
+  "volume_pm": 320,
   "layers": [
     {
-      "wave": "sine",
-      "freq_start": 380,
-      "freq_end": 136,
-      "volume_pm": 480,
+      "wave": "triangle",
+      "freq_start": 155,
+      "freq_end": 78,
+      "volume_pm": 300,
       "attack_ms": 0,
       "decay_ms": 145,
-      "lowpass_hz": 1140
+      "lowpass_hz": 420
     },
     {
       "wave": "noise",
-      "freq_start": 1110,
-      "freq_end": 120,
-      "volume_pm": 180,
+      "freq_start": 780,
+      "freq_end": 180,
+      "volume_pm": 80,
       "attack_ms": 0,
-      "decay_ms": 85,
-      "highpass_hz": 120,
-      "lowpass_hz": 1480
+      "decay_ms": 130,
+      "lowpass_hz": 900
     }
   ]
 }

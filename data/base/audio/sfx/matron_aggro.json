@@ -1,29 +1,38 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/matron_aggro",
-  "duration_ms": 396,
-  "volume_pm": 430,
+  "duration_ms": 620,
+  "volume_pm": 360,
   "layers": [
     {
+      "wave": "sine",
+      "freq_start": 175,
+      "freq_end": 220,
+      "volume_pm": 320,
+      "attack_ms": 80,
+      "decay_ms": 460,
+      "am_dhz": 18,
+      "am_depth_pm": 120,
+      "lowpass_hz": 680
+    },
+    {
       "wave": "triangle",
-      "freq_start": 118,
-      "freq_end": 151,
-      "volume_pm": 500,
-      "attack_ms": 18,
-      "decay_ms": 300,
-      "am_dhz": 35,
-      "am_depth_pm": 180,
-      "lowpass_hz": 590
+      "freq_start": 350,
+      "freq_end": 440,
+      "volume_pm": 120,
+      "attack_ms": 80,
+      "decay_ms": 420,
+      "lowpass_hz": 1100
     },
     {
       "wave": "noise",
-      "freq_start": 1050,
-      "freq_end": 120,
-      "volume_pm": 170,
-      "attack_ms": 32,
-      "decay_ms": 270,
-      "highpass_hz": 120,
-      "lowpass_hz": 1050
+      "freq_start": 900,
+      "freq_end": 420,
+      "volume_pm": 75,
+      "attack_ms": 100,
+      "decay_ms": 350,
+      "highpass_hz": 220,
+      "lowpass_hz": 1200
     }
   ]
 }

@@ -1,29 +1,38 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/alpha_aggro",
-  "duration_ms": 414,
-  "volume_pm": 430,
+  "duration_ms": 520,
+  "volume_pm": 390,
   "layers": [
     {
       "wave": "triangle",
-      "freq_start": 154,
-      "freq_end": 197,
-      "volume_pm": 500,
-      "attack_ms": 18,
-      "decay_ms": 300,
-      "am_dhz": 35,
-      "am_depth_pm": 180,
-      "lowpass_hz": 770
+      "freq_start": 145,
+      "freq_end": 118,
+      "volume_pm": 360,
+      "attack_ms": 40,
+      "decay_ms": 440,
+      "am_dhz": 25,
+      "am_depth_pm": 140,
+      "lowpass_hz": 800
     },
     {
       "wave": "noise",
-      "freq_start": 1450,
-      "freq_end": 75,
-      "volume_pm": 170,
-      "attack_ms": 32,
-      "decay_ms": 270,
+      "freq_start": 1150,
+      "freq_end": 160,
+      "volume_pm": 150,
+      "attack_ms": 55,
+      "decay_ms": 420,
       "highpass_hz": 75,
-      "lowpass_hz": 1450
+      "lowpass_hz": 1250
+    },
+    {
+      "wave": "sine",
+      "freq_start": 290,
+      "freq_end": 236,
+      "volume_pm": 120,
+      "attack_ms": 45,
+      "decay_ms": 430,
+      "lowpass_hz": 620
     }
   ]
 }

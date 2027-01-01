@@ -1,29 +1,37 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/king_aggro",
-  "duration_ms": 432,
-  "volume_pm": 430,
+  "duration_ms": 680,
+  "volume_pm": 360,
   "layers": [
     {
-      "wave": "triangle",
+      "wave": "sine",
       "freq_start": 66,
-      "freq_end": 84,
-      "volume_pm": 500,
-      "attack_ms": 18,
-      "decay_ms": 300,
-      "am_dhz": 35,
-      "am_depth_pm": 180,
-      "lowpass_hz": 330
+      "freq_end": 82,
+      "volume_pm": 400,
+      "attack_ms": 30,
+      "decay_ms": 600,
+      "am_dhz": 10,
+      "am_depth_pm": 140,
+      "lowpass_hz": 220
+    },
+    {
+      "wave": "triangle",
+      "freq_start": 132,
+      "freq_end": 164,
+      "volume_pm": 180,
+      "attack_ms": 25,
+      "decay_ms": 590,
+      "lowpass_hz": 360
     },
     {
       "wave": "noise",
-      "freq_start": 560,
-      "freq_end": 55,
-      "volume_pm": 170,
-      "attack_ms": 32,
-      "decay_ms": 270,
-      "highpass_hz": 55,
-      "lowpass_hz": 560
+      "freq_start": 300,
+      "freq_end": 80,
+      "volume_pm": 80,
+      "attack_ms": 60,
+      "decay_ms": 520,
+      "lowpass_hz": 420
     }
   ]
 }

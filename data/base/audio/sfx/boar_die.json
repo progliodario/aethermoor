@@ -1,36 +1,35 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/boar_die",
-  "duration_ms": 495,
-  "volume_pm": 490,
+  "duration_ms": 610,
+  "volume_pm": 370,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 94,
-      "freq_end": 31,
-      "volume_pm": 560,
+      "freq_start": 112,
+      "freq_end": 38,
+      "volume_pm": 360,
       "attack_ms": 0,
-      "decay_ms": 420,
-      "lowpass_hz": 470
+      "decay_ms": 580,
+      "lowpass_hz": 300
     },
     {
       "wave": "triangle",
-      "freq_start": 47,
-      "freq_end": 20,
-      "volume_pm": 170,
+      "freq_start": 224,
+      "freq_end": 62,
+      "volume_pm": 130,
       "attack_ms": 0,
-      "decay_ms": 380,
-      "lowpass_hz": 282
+      "decay_ms": 560,
+      "lowpass_hz": 450
     },
     {
       "wave": "noise",
-      "freq_start": 850,
-      "freq_end": 60,
-      "volume_pm": 130,
+      "freq_start": 420,
+      "freq_end": 75,
+      "volume_pm": 90,
       "attack_ms": 0,
-      "decay_ms": 270,
-      "highpass_hz": 60,
-      "lowpass_hz": 850
+      "decay_ms": 490,
+      "lowpass_hz": 550
     }
   ]
 }

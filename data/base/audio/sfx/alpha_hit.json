@@ -2,26 +2,26 @@
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/alpha_hit",
   "duration_ms": 170,
-  "volume_pm": 450,
+  "volume_pm": 390,
   "layers": [
     {
       "wave": "triangle",
-      "freq_start": 308,
-      "freq_end": 110,
-      "volume_pm": 480,
+      "freq_start": 220,
+      "freq_end": 78,
+      "volume_pm": 310,
       "attack_ms": 0,
-      "decay_ms": 145,
-      "lowpass_hz": 924
+      "decay_ms": 150,
+      "lowpass_hz": 720
     },
     {
       "wave": "noise",
-      "freq_start": 1087,
-      "freq_end": 75,
-      "volume_pm": 180,
+      "freq_start": 900,
+      "freq_end": 180,
+      "volume_pm": 120,
       "attack_ms": 0,
-      "decay_ms": 85,
-      "highpass_hz": 75,
-      "lowpass_hz": 1450
+      "decay_ms": 120,
+      "highpass_hz": 70,
+      "lowpass_hz": 980
     }
   ]
 }

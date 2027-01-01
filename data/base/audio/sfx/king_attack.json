@@ -1,27 +1,27 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/king_attack",
-  "duration_ms": 237,
-  "volume_pm": 470,
+  "duration_ms": 280,
+  "volume_pm": 380,
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 560,
-      "freq_end": 55,
-      "volume_pm": 330,
+      "freq_start": 700,
+      "freq_end": 140,
+      "volume_pm": 250,
       "attack_ms": 0,
-      "decay_ms": 155,
-      "highpass_hz": 55,
-      "lowpass_hz": 560
+      "decay_ms": 250,
+      "highpass_hz": 45,
+      "lowpass_hz": 760
     },
     {
       "wave": "triangle",
-      "freq_start": 105,
-      "freq_end": 40,
-      "volume_pm": 300,
+      "freq_start": 95,
+      "freq_end": 42,
+      "volume_pm": 340,
       "attack_ms": 0,
-      "decay_ms": 180,
-      "lowpass_hz": 462
+      "decay_ms": 260,
+      "lowpass_hz": 260
     }
   ]
 }

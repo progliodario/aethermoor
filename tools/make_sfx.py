@@ -157,30 +157,6 @@ for ground, layers in STEPS.items():
 
 # ------------------------------------------------------------------------------------------------ creatures
 # name -> (aggro, attack, hit, die), each a (duration, volume, layers)
-def creature_voice(root: int, air_low: int, air_high: int, body: str = "sine", weight: int = 1):
-    """Four related but distinct gestures sharing a species-specific pitch and spectral identity."""
-    broad = min(9000, air_high)
-    return [
-        (360 + weight * 18, 430, [
-            L(body, root, int(root * 1.28), 500, 18, 300, lowpass=min(2800, root * 5), am=(35, 180)),
-            L("noise", broad, air_low, 170, 32, 270, highpass=air_low, lowpass=broad),
-        ]),
-        (205 + weight * 8, 470, [
-            L("noise", broad, air_low, 330, 0, 155, highpass=air_low, lowpass=broad),
-            L(body, int(root * 1.6), int(root * 0.62), 300, 0, 180, lowpass=min(3600, root * 7)),
-        ]),
-        (155 + weight * 5, 450, [
-            L(body, int(root * 2.0), int(root * 0.72), 480, 0, 145, lowpass=min(3200, root * 6)),
-            L("noise", int(broad * 0.75), air_low, 180, 0, 85, highpass=air_low, lowpass=broad),
-        ]),
-        (445 + weight * 25, 490, [
-            L("sine", root, int(root * 0.34), 560, 0, 420, lowpass=min(2400, root * 5)),
-            L(body, int(root * 0.5), int(root * 0.2), 170, 0, 380, lowpass=min(1300, root * 3)),
-            L("noise", broad, air_low, 130, 0, 270, highpass=air_low, lowpass=broad),
-        ]),
-    ]
-
-
 # Each creature family has its own pitch region and formant band: no more shared "one synth preset per monster".
 CREATURES: dict[str, list[tuple[int, int, list[dict]]]] = {
     "slime": [
@@ -189,39 +165,84 @@ CREATURES: dict[str, list[tuple[int, int, list[dict]]]] = {
         (170, 390, [L("sine", 185, 92, 430, 0, 145, lowpass=480), L("noise", 560, 160, 70, 0, 90, lowpass=700)]),
         (520, 390, [L("sine", 170, 48, 420, 0, 480, lowpass=360, am=(18, 160)), L("triangle", 86, 42, 105, 0, 450, lowpass=210)]),
     ],
-    "matron": creature_voice(118, 120, 1050, "triangle", 2),
-    "king": creature_voice(66, 55, 560, "triangle", 4),
+    "matron": [
+        (620, 360, [L("sine", 175, 220, 320, 80, 460, am=(18, 120), lowpass=680), L("triangle", 350, 440, 120, 80, 420, lowpass=1100), L("noise", 900, 420, 75, 100, 350, highpass=220, lowpass=1200)]),
+        (230, 380, [L("noise", 1850, 480, 220, 0, 190, highpass=160, lowpass=2000), L("sine", 280, 145, 260, 0, 210, lowpass=700)]),
+        (190, 340, [L("triangle", 220, 125, 310, 0, 165, lowpass=620), L("noise", 950, 220, 80, 0, 110, highpass=100, lowpass=1050)]),
+        (880, 350, [L("sine", 175, 55, 360, 0, 830, lowpass=500), L("triangle", 350, 110, 140, 0, 780, lowpass=900), L("noise", 700, 180, 65, 0, 540, highpass=90, lowpass=850)]),
+    ],
+    "king": [
+        (680, 360, [L("sine", 66, 82, 400, 30, 600, am=(10, 140), lowpass=220), L("triangle", 132, 164, 180, 25, 590, lowpass=360), L("noise", 300, 80, 80, 60, 520, lowpass=420)]),
+        (280, 380, [L("noise", 700, 140, 250, 0, 250, highpass=45, lowpass=760), L("triangle", 95, 42, 340, 0, 260, lowpass=260)]),
+        (190, 360, [L("triangle", 105, 44, 380, 0, 170, lowpass=250), L("sine", 210, 88, 150, 0, 165, lowpass=340), L("noise", 800, 150, 70, 0, 120, lowpass=650)]),
+        (1150, 370, [L("sine", 72, 24, 450, 0, 1080, lowpass=160), L("triangle", 144, 48, 180, 0, 1040, lowpass=300), L("noise", 320, 45, 90, 0, 900, lowpass=380)]),
+    ],
     "wolf": [
         (410, 390, [L("triangle", 205, 148, 330, 18, 330, lowpass=980, am=(24, 140)), L("noise", 980, 150, 150, 24, 300, highpass=70, lowpass=1150)]),
         (190, 420, [L("noise", 1450, 260, 230, 0, 135, highpass=110, lowpass=1650), L("triangle", 308, 112, 230, 0, 170, lowpass=1100)]),
         (145, 390, [L("triangle", 246, 78, 340, 0, 130, lowpass=780), L("noise", 620, 100, 100, 0, 85, highpass=55, lowpass=720)]),
         (560, 390, [L("sine", 205, 72, 320, 0, 520, lowpass=500), L("triangle", 105, 48, 115, 0, 480, lowpass=260), L("noise", 520, 90, 70, 0, 260, lowpass=620)]),
     ],
-    "alpha": creature_voice(154, 75, 1450, "triangle", 3),
-    "knight": creature_voice(245, 520, 3900, "triangle", 2),
+    "alpha": [
+        (520, 390, [L("triangle", 145, 118, 360, 40, 440, am=(25, 140), lowpass=800), L("noise", 1150, 160, 150, 55, 420, highpass=75, lowpass=1250), L("sine", 290, 236, 120, 45, 430, lowpass=620)]),
+        (210, 410, [L("noise", 2100, 450, 230, 0, 175, highpass=130, lowpass=2300), L("triangle", 280, 95, 290, 0, 195, lowpass=920)]),
+        (170, 390, [L("triangle", 220, 78, 310, 0, 150, lowpass=720), L("noise", 900, 180, 120, 0, 120, highpass=70, lowpass=980)]),
+        (720, 370, [L("sine", 160, 58, 310, 0, 680, lowpass=460), L("triangle", 320, 100, 170, 0, 650, lowpass=850), L("noise", 720, 130, 80, 0, 460, lowpass=700)]),
+    ],
+    "knight": [
+        (550, 340, [L("noise", 1800, 450, 190, 20, 500, highpass=250, lowpass=2500), L("triangle", 190, 160, 140, 15, 480, lowpass=1000), L("sine", 380, 320, 90, 80, 420, lowpass=1200)]),
+        (220, 360, [L("noise", 4200, 750, 240, 0, 190, highpass=500, lowpass=4700), L("triangle", 460, 220, 130, 0, 205, lowpass=1400)]),
+        (250, 390, [L("sine", 520, 400, 180, 0, 220, lowpass=1500), L("sine", 780, 620, 130, 8, 210, lowpass=2100), L("triangle", 260, 140, 170, 0, 220, lowpass=900), L("noise", 1800, 600, 80, 0, 110, highpass=600, lowpass=2200)]),
+        (950, 350, [L("sine", 620, 150, 250, 0, 900, lowpass=1200), L("sine", 930, 220, 160, 0, 850, lowpass=1800), L("noise", 1400, 200, 75, 0, 650, highpass=200, lowpass=1700)]),
+    ],
     "bat": [
         (260, 350, [L("sine", 1180, 760, 250, 0, 190, lowpass=1900, am=(48, 110)), L("noise", 2600, 1100, 75, 0, 130, highpass=700, lowpass=3000)]),
         (170, 390, [L("noise", 3200, 1450, 210, 0, 105, highpass=650, lowpass=3600), L("sine", 980, 520, 180, 0, 145, lowpass=1800)]),
         (130, 350, [L("noise", 1900, 820, 180, 0, 95, highpass=420, lowpass=2200), L("sine", 720, 390, 140, 0, 110, lowpass=1200)]),
         (420, 340, [L("sine", 920, 420, 250, 0, 380, lowpass=1450, am=(32, 140)), L("noise", 1700, 620, 65, 0, 300, highpass=280, lowpass=1800)]),
     ],
-    "spider": creature_voice(680, 820, 5200, "triangle", 0),
-    "scorpion": creature_voice(330, 450, 3150, "triangle", 0),
-    "crab": creature_voice(410, 220, 2500, "triangle", 0),
+    "spider": [
+        (320, 310, [L("noise", 2600, 900, 180, 0, 260, am=(90, 400), highpass=500, lowpass=3000), L("triangle", 920, 520, 150, 0, 230, lowpass=1400)]),
+        (160, 340, [L("noise", 3600, 900, 250, 0, 125, highpass=700, lowpass=3800), L("triangle", 1100, 540, 120, 0, 145, lowpass=1800)]),
+        (130, 300, [L("noise", 2400, 700, 220, 0, 95, highpass=450, lowpass=2600), L("triangle", 780, 350, 140, 0, 115, lowpass=1200)]),
+        (440, 310, [L("noise", 3100, 350, 210, 0, 410, highpass=300, lowpass=3000), L("sine", 420, 90, 80, 0, 380, lowpass=500)]),
+    ],
+    "scorpion": [
+        (420, 310, [L("noise", 2600, 800, 220, 0, 340, am=(140, 500), highpass=450, lowpass=2900), L("triangle", 380, 170, 120, 0, 300, lowpass=700)]),
+        (180, 360, [L("noise", 4300, 350, 260, 0, 145, highpass=600, lowpass=4600), L("triangle", 480, 95, 170, 0, 165, lowpass=1200)]),
+        (145, 330, [L("triangle", 190, 70, 260, 0, 125, lowpass=600), L("noise", 1500, 300, 110, 0, 105, highpass=200, lowpass=1600)]),
+        (510, 310, [L("noise", 2800, 250, 180, 0, 470, highpass=300, lowpass=3000), L("sine", 200, 48, 180, 0, 480, lowpass=400)]),
+    ],
+    "crab": [
+        (410, 320, [L("sine", 190, 270, 260, 0, 370, am=(15, 150), lowpass=650), L("noise", 880, 260, 110, 0, 320, highpass=50, lowpass=1100)]),
+        (170, 350, [L("triangle", 520, 270, 240, 0, 145, lowpass=1000), L("noise", 2300, 500, 180, 0, 120, highpass=120, lowpass=2400)]),
+        (150, 330, [L("sine", 240, 120, 230, 0, 130, lowpass=520), L("noise", 1700, 320, 120, 0, 110, highpass=180, lowpass=2000)]),
+        (560, 320, [L("sine", 240, 55, 300, 0, 530, lowpass=430), L("noise", 1100, 100, 100, 0, 480, highpass=50, lowpass=1200)]),
+    ],
     "owl": [
         (720, 330, [L("sine", 440, 392, 260, 0, 680, lowpass=780, am=(18, 90)), L("triangle", 220, 196, 70, 0, 620, lowpass=390)]),
         (210, 350, [L("noise", 1250, 460, 90, 0, 145, highpass=150, lowpass=1400), L("sine", 520, 330, 210, 0, 180, lowpass=820)]),
         (160, 320, [L("sine", 310, 245, 220, 0, 130, lowpass=600), L("noise", 850, 330, 65, 0, 100, lowpass=900)]),
         (650, 310, [L("sine", 392, 294, 250, 0, 620, lowpass=620), L("triangle", 196, 147, 65, 0, 570, lowpass=300)]),
     ],
-    "myconid": creature_voice(190, 120, 1480, "sine", 1),
+    "myconid": [
+        (560, 330, [L("noise", 1450, 280, 180, 40, 490, highpass=70, lowpass=1500), L("sine", 155, 195, 220, 25, 500, am=(20, 200), lowpass=520)]),
+        (220, 340, [L("noise", 2200, 420, 190, 0, 190, highpass=150, lowpass=2400), L("triangle", 190, 92, 260, 0, 205, lowpass=500)]),
+        (165, 320, [L("triangle", 155, 78, 300, 0, 145, lowpass=420), L("noise", 780, 180, 80, 0, 130, lowpass=900)]),
+        (720, 330, [L("sine", 165, 42, 300, 0, 690, am=(12, 120), lowpass=380), L("noise", 920, 110, 110, 0, 650, highpass=40, lowpass=900)]),
+    ],
     "golem": [
         (620, 390, [L("triangle", 58, 42, 440, 0, 570, lowpass=250), L("sine", 116, 82, 240, 14, 540, lowpass=360), L("noise", 460, 75, 110, 30, 470, lowpass=560)]),
         (300, 420, [L("noise", 760, 110, 190, 0, 210, highpass=55, lowpass=850), L("triangle", 92, 48, 390, 0, 260, lowpass=300)]),
         (210, 390, [L("triangle", 74, 38, 420, 0, 180, lowpass=220), L("noise", 520, 85, 125, 0, 125, lowpass=580)]),
         (880, 400, [L("sine", 62, 28, 430, 0, 820, lowpass=190), L("triangle", 124, 38, 160, 0, 790, lowpass=320), L("noise", 360, 55, 90, 0, 640, lowpass=430)]),
     ],
-    "boar": creature_voice(94, 60, 850, "triangle", 2),
+    "boar": [
+        (490, 390, [L("triangle", 96, 72, 350, 20, 430, am=(28, 250), lowpass=440), L("noise", 620, 180, 160, 25, 420, highpass=40, lowpass=800)]),
+        (215, 420, [L("noise", 1400, 160, 240, 0, 185, highpass=70, lowpass=1500), L("triangle", 165, 58, 360, 0, 200, lowpass=520)]),
+        (175, 390, [L("triangle", 128, 52, 380, 0, 155, lowpass=380), L("noise", 520, 100, 120, 0, 130, lowpass=700)]),
+        (610, 370, [L("sine", 112, 38, 360, 0, 580, lowpass=300), L("triangle", 224, 62, 130, 0, 560, lowpass=450), L("noise", 420, 75, 90, 0, 490, lowpass=550)]),
+    ],
     "elk": [
         (680, 350, [L("triangle", 145, 110, 260, 0, 620, lowpass=520, am=(18, 150)), L("noise", 620, 190, 75, 30, 560, lowpass=720)]),
         (220, 370, [L("noise", 1250, 390, 170, 0, 145, highpass=140, lowpass=1450), L("triangle", 180, 105, 200, 0, 180, lowpass=560)]),
@@ -234,7 +255,12 @@ CREATURES: dict[str, list[tuple[int, int, list[dict]]]] = {
         (135, 340, [L("triangle", 360, 185, 240, 0, 120, lowpass=760), L("noise", 900, 260, 65, 0, 90, lowpass=1100)]),
         (500, 330, [L("sine", 420, 220, 260, 0, 470, lowpass=680), L("triangle", 210, 110, 85, 0, 440, lowpass=340)]),
     ],
-    "wisp": creature_voice(590, 420, 3100, "sine", 1),
+    "wisp": [
+        (720, 300, [L("sine", 520, 760, 250, 45, 640, am=(12, 120), lowpass=1450), L("sine", 780, 1140, 90, 70, 620, lowpass=1900), L("noise", 2100, 1200, 35, 90, 520, highpass=800, lowpass=2500)]),
+        (260, 310, [L("sine", 880, 300, 230, 0, 230, lowpass=1500), L("noise", 2400, 800, 90, 0, 170, highpass=500, lowpass=3000), L("triangle", 440, 180, 80, 0, 220, lowpass=850)]),
+        (160, 300, [L("sine", 660, 440, 230, 0, 145, lowpass=1300), L("sine", 990, 660, 100, 0, 130, lowpass=1900), L("noise", 1700, 900, 30, 0, 110, highpass=500, lowpass=2000)]),
+        (850, 300, [L("sine", 740, 120, 230, 0, 820, lowpass=1350), L("sine", 1100, 180, 95, 0, 800, lowpass=1900), L("noise", 1600, 300, 35, 0, 700, highpass=300, lowpass=1900)]),
+    ],
 }
 
 

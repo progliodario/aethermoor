@@ -1,27 +1,27 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/crab_attack",
-  "duration_ms": 205,
-  "volume_pm": 470,
+  "duration_ms": 170,
+  "volume_pm": 350,
   "layers": [
     {
-      "wave": "noise",
-      "freq_start": 2500,
-      "freq_end": 220,
-      "volume_pm": 330,
+      "wave": "triangle",
+      "freq_start": 520,
+      "freq_end": 270,
+      "volume_pm": 240,
       "attack_ms": 0,
-      "decay_ms": 155,
-      "highpass_hz": 220,
-      "lowpass_hz": 2500
+      "decay_ms": 145,
+      "lowpass_hz": 1000
     },
     {
-      "wave": "triangle",
-      "freq_start": 656,
-      "freq_end": 254,
-      "volume_pm": 300,
+      "wave": "noise",
+      "freq_start": 2300,
+      "freq_end": 500,
+      "volume_pm": 180,
       "attack_ms": 0,
-      "decay_ms": 180,
-      "lowpass_hz": 2870
+      "decay_ms": 120,
+      "highpass_hz": 120,
+      "lowpass_hz": 2400
     }
   ]
 }
