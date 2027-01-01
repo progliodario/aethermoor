@@ -9,6 +9,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Changed
 - **Android landscape Options placement**: the Settings button now follows companion commands and learned abilities on the secondary HUD row instead of occupying the rightmost top-row slot over the protagonist. Portrait keeps its established position; overflow rows are included in minimap spacing.
+- **Quieter audio defaults on Android and desktop**: the factory mix is master 85%, effects 42%, ambience off and music off. Existing custom settings are preserved; only the exact old factory tuple (100/80/50/50) is migrated once. Changing the effects volume no longer plays a sample sound on every tap.
+- **Ambience stays silent when its bus is off**: both clients do not rearm ambience loops while the ambience volume is zero. The shipped pack has no music rules, so no music is selected.
 - **Controller-aware interaction prompts**: nearby talk, Threshold Stone and gathering prompts now show the controller's `[X]` action when the gamepad was the last active device; keyboard and mouse prompts retain `[E]`.
 - **Roadmap accuracy**: reconcile the detailed M0-M11 gap table with delivered milestones, distinguish code completion from device/owner verification, and track the unresolved Android tutorial overlap as C4.3.
 - **Android simulation maintenance**: split consumable dispatch, pocket-keep rolls and resource restoration into focused helpers while preserving effect order and deterministic counters; the verified `useItem` Detekt fingerprint is removed.

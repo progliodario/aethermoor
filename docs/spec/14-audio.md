@@ -2,7 +2,9 @@
 
 Sounds are not recorded: they are **synthesized** from small recipes in the pack, the same way the art is drawn from recipes. Both
 clients run the same algorithm, so a sound is the same everywhere. It covers sound effects, ambience, music and the directors
-that choose them; the volume settings come later (plan `docs/plan/04-grafica-audio-ui-input.md`, section 2).
+that choose them; the volume settings come later (plan `docs/plan/04-grafica-audio-ui-input.md`, section 2). The default
+mix is restrained: master 85%, effects 42%, ambience off and music off. The base pack ships no `music_rules.json`, so no
+music is selected. Custom volume settings are preserved; the exact former factory tuple (100/80/50/50) is migrated once.
 
 Audio is presentation only: nothing in the simulation depends on it, so it has no effect on saves or on the vectors of the
 rules. The synthesizer is headless (no device code) and is tested with the conformance suite `audio`.

@@ -139,7 +139,7 @@ class SoundBoard {
     fun setAmbience(gains: Map<String, Int>) {
         synchronized(voices) {
             loops.values.forEach { it.target = 0f }
-            if (muted) return
+            if (muted || ambienceVolume <= 0f) return
             for ((name, gain) in gains) {
                 val samples = sounds[name] ?: continue
                 loops.getOrPut(name) { Loop(samples) }.target = gain / 1000f

@@ -120,7 +120,7 @@ void SoundBoard::set_ambience(const std::map<std::string, int>& gains) {
     for (auto& [name, loop] : m_loops_) {
         loop.target = 0.0F;
     }
-    if (m_muted_) {
+    if (m_muted_ || m_ambience_ <= 0.0F) {
         return;
     }
     for (const auto& [name, gain] : gains) {

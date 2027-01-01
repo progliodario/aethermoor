@@ -2189,7 +2189,9 @@ void clear_slot(int slot) {
 fs::path settings_file() { return save_dir().parent_path() / "settings.json"; }
 
 constexpr int kVolumeKinds = 4;
-int g_volume[kVolumeKinds] = {1000, 800, 500, 500};  // master, effects, ambience, music
+constexpr int kDefaultVolumes[kVolumeKinds] = {850, 420, 0, 0};
+constexpr int kLegacyDefaultVolumes[kVolumeKinds] = {1000, 800, 500, 500};
+int g_volume[kVolumeKinds] = {850, 420, 0, 0};  // master/effects quieter; ambience/music off
 const char* const kVolumeKeys[kVolumeKinds] = {"volume_master_pm", "volume_effects_pm", "volume_ambience_pm",
                                                "volume_music_pm"};
 
@@ -2334,15 +2336,31 @@ void load_volumes() {
             const std::size_t value = colon == std::string::npos ? colon : text->find_first_not_of(" \t", colon + 1);
             g_minimap = !(value != std::string::npos && text->compare(value, 5, "false") == 0);
         }
+        int saved_volumes[kVolumeKinds]{};
+        bool found_volumes[kVolumeKinds]{};
         for (int i = 0; i < kVolumeKinds; ++i) {
             const std::string key = std::string("\"") + kVolumeKeys[i] + "\"";
             const std::size_t at = text->find(key);
             if (at != std::string::npos) {
                 const std::size_t colon = text->find(':', at);
                 if (colon != std::string::npos) {
-                    g_volume[i] =
+                    saved_volumes[i] =
                         std::clamp(static_cast<int>(std::strtol(text->c_str() + colon + 1, nullptr, 10)), 0, 1000);
+                    found_volumes[i] = true;
                 }
+            }
+        }
+        bool legacy_factory_mix = true;
+        for (int i = 0; i < kVolumeKinds; ++i) {
+            legacy_factory_mix = legacy_factory_mix && found_volumes[i] &&
+                                 saved_volumes[i] == kLegacyDefaultVolumes[i];
+        }
+        if (legacy_factory_mix) {
+            for (int i = 0; i < kVolumeKinds; ++i) g_volume[i] = kDefaultVolumes[i];
+            write_settings();
+        } else {
+            for (int i = 0; i < kVolumeKinds; ++i) {
+                if (found_volumes[i]) g_volume[i] = saved_volumes[i];
             }
         }
     }
@@ -3603,9 +3621,7 @@ void change_setting(aether::WorldSim& sim, const Assets& assets, Ui& ui, const S
         case SettingKind::Volume:
             g_volume[i] = std::clamp(g_volume[i] + step * 100, 0, 1000);
             g_sound.set_volumes(g_volume[0], g_volume[1], g_volume[2], g_volume[3]);
-            if (i == 1) {
-                g_sound.play_event("pickup");  // a sample of the effects
-            }
+            // Volume changes stay silent; playing a sample on every adjustment made the settings panel intrusive.
             break;
         case SettingKind::Rule: {  // the rules of the game (spec 04): at once, saved with the game
             aether::Rules rules = sim.rules();

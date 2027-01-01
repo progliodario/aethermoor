@@ -109,8 +109,8 @@ default keys. Presentation only: nothing of it is in the simulation or in the ve
 ## Settings
 
 The settings are kept in `<user data>/settings.json`: `{"language": "it", "quality": "high", "view": "normal", "minimap": true,
-"hints": true, "damage_numbers": true, "flashes": true, "large_text": false, "volume_master_pm": 1000, "volume_effects_pm": 800,
-"volume_ambience_pm": 500, "volume_music_pm": 500}` (the volumes are permille from 0 to 1000; what is missing takes these defaults).
+"hints": true, "damage_numbers": true, "flashes": true, "large_text": false, "volume_master_pm": 850, "volume_effects_pm": 420,
+"volume_ambience_pm": 0, "volume_music_pm": 0}` (the volumes are permille from 0 to 1000; what is missing takes these defaults).
 Spec 14 says what each volume scales. Without `language` the language of the system is used (`it` if it is Italian, else `en`); the
 language can be changed at any time: texts are resolved when they are drawn (spec 17). Desktop: next to the `saves` folder; Android:
 the app-private folder.
@@ -120,13 +120,14 @@ the app-private folder.
 - *Screen*: the **view distance** (`view`: `near`, `normal`, `far`, `farthest`; a tile is 96, 80, 64 or 48 pixels on the desktop and
   80, 64, 48 or 40 dp on Android, times the density of the screen; presentation only), the quality of the graphics (spec 13,
   "Quality"), the small map, the hints, the damage numbers, the flashes, the larger text, the language;
-- *Sound*: the four volumes, by a tenth;
+- *Sound*: the four volumes, by a tenth. Factory defaults are master 85%, effects 42%, ambience off and music off; custom values are
+  retained. The shipped pack has no music rules, so the music bus remains silent until the project explicitly enables a music selection.
 - *Rules of this game* (spec 04, "The rules of the game"): the fifteen rules, each moving along 10, 25, 50, 75, 100, 125, 150, 200,
   300, 500 and 1000 percent, and a row that puts them all back to 100. They apply at once and are saved with the game, not in the
   settings file.
 
 Desktop: `F10` opens it (`W`/`S` choose a row, `A`/`D` or `E` change it, `Esc` closes; the game pauses meanwhile); the rows that do not
-fit scroll with the cursor. Android: `Options` in the first row of the HUD opens it; every row has `-` and `+`, the list scrolls with a
+fit scroll with the cursor. Android: `Options` opens it (portrait: first row; landscape: after companion/ability controls); every row has `-` and `+`, the list scrolls with a
 drag or the arrows, `Done`, Back or a tap outside closes it.
 
 ## Hints

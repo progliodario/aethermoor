@@ -303,7 +303,9 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     private var journalPanel: FloatArray? = null
     private var settingsRect: FloatArray? = null // the options (spec 16, "Settings")
     private val settings = SettingsPanel()
-    private val volumes = intArrayOf(1000, 800, 500, 500) // master, effects, ambience, music in permille (spec 16, "Settings")
+    private val defaultVolumes = intArrayOf(850, 420, 0, 0) // master/effects quieter; ambience/music off
+    private val legacyDefaultVolumes = intArrayOf(1000, 800, 500, 500)
+    private val volumes = defaultVolumes.copyOf()
     private var mapRect: FloatArray? = null
     private var protagonistId = PROTAGONIST_ID // who is played in this game (spec 18), kept in the folder of the slot
     private var playerVariant: String? = null // palette variant of the player's art
@@ -1016,6 +1018,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
 
     /** Reads the volumes of the settings file (the defaults stay for what is missing) and gives them to the sound board. */
     private fun loadVolumes() {
+        var migratedFactoryMix = false
         try {
             val file = settingsFile()
             val text = if (file.exists()) file.readString("UTF-8") else ""
@@ -1026,13 +1029,25 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             Regex("\"view\"\\s*:\\s*\"(\\w+)\"").find(text)?.groupValues?.get(1)?.let { id -> view = VIEW_IDS.indexOf(id).takeIf { it >= 0 } ?: view }
             Regex("\"minimap\"\\s*:\\s*(true|false)").find(text)?.groupValues?.get(1)?.let { showMinimap = it == "true" }
             touchLayout = TouchLayout.fromSettings(text) // spec 16, "The layout of the buttons"
+            val savedVolumes = IntArray(volumeKeys.size)
+            val foundVolumes = BooleanArray(volumeKeys.size)
             for ((i, key) in volumeKeys.withIndex()) {
-                Regex("\"$key\"\\s*:\\s*(\\d+)").find(text)?.groupValues?.get(1)?.toIntOrNull()?.let { volumes[i] = it.coerceIn(0, 1000) }
+                Regex("\"$key\"\\s*:\\s*(\\d+)").find(text)?.groupValues?.get(1)?.toIntOrNull()?.let {
+                    savedVolumes[i] = it.coerceIn(0, 1000)
+                    foundVolumes[i] = true
+                }
+            }
+            if (foundVolumes.all { it } && savedVolumes.contentEquals(legacyDefaultVolumes)) {
+                defaultVolumes.copyInto(volumes)
+                migratedFactoryMix = true
+            } else {
+                for (i in volumes.indices) if (foundVolumes[i]) volumes[i] = savedVolumes[i]
             }
         } catch (e: com.badlogic.gdx.utils.GdxRuntimeException) {
             Gdx.app.error(TAG, "Cannot read the settings: ${e.message}")
         }
         sound.setVolumes(volumes[0], volumes[1], volumes[2], volumes[3])
+        if (migratedFactoryMix) writeSettings()
     }
 
     /** Writes the language and the volumes to the settings file. */
@@ -2071,7 +2086,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
                     volumes[i] = (volumes[i] + step * 100).coerceIn(0, 1000)
                     sound.setVolumes(volumes[0], volumes[1], volumes[2], volumes[3])
                     writeSettings()
-                    if (i == 1) sound.playEvent("pickup") // a sample of the effects
+                    // Volume changes are silent; a sample sound on every adjustment made the settings panel intrusive.
                 },
             )
         }
