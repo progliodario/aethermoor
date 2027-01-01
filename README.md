@@ -242,7 +242,7 @@ Il progetto è sviluppato dal proprietario insieme a Claude, un assistente AI ch
 
 Le prossime cose, in ordine. Il programma completo, con i batch, i file e i criteri di ogni voce, è in [docs/plan/07-programma-operativo.md](docs/plan/07-programma-operativo.md); la lista breve della roadmap è nella [sezione 8.4](docs/plan/06-roadmap-rischi-backlog.md#84-che-cosa-resta-da-fare-in-ordine).
 
-- **A breve:** ridurre a zero la baseline Detekt (39 fingerprint registrati all'ultimo report verificato); completare la verifica prestazionale su un telefono Android reale; risolvere e verificare sul dispositivo la disposizione del tutorial Android.
+- **A breve:** ridurre a zero la baseline Detekt (38 voci attive nel file: 24 di complessità, 13 di annidamento e una di uscite dai cicli); completare la verifica prestazionale su un telefono Android reale; confermare sul dispositivo la disposizione responsive del tutorial Android.
 - **Verso la 1.0:** rifiniture e verifiche finali di accessibilità, interfaccia e pacchetti; la prova della pipeline con un tag e la pubblicazione restano decisioni del proprietario.
 - **Dopo la 1.0:** nuovi protagonisti, regioni e lingue; il caricamento dei mod nel gioco (la guida e il controllo dei mod ci sono già).
 - **Decide il proprietario:** quando pubblicare la prima release (Alpha 0.1), le impostazioni del repository, le chiavi di firma e le altre decisioni elencate nel programma.
