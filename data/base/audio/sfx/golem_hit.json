@@ -1,25 +1,27 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/golem_hit",
-  "duration_ms": 240,
-  "volume_pm": 800,
+  "duration_ms": 175,
+  "volume_pm": 450,
   "layers": [
     {
-      "wave": "noise",
-      "freq_start": 1400,
-      "freq_end": 200,
-      "volume_pm": 550,
+      "wave": "triangle",
+      "freq_start": 104,
+      "freq_end": 37,
+      "volume_pm": 480,
       "attack_ms": 0,
-      "decay_ms": 220
+      "decay_ms": 145,
+      "lowpass_hz": 312
     },
     {
-      "wave": "square",
-      "freq_start": 110,
-      "freq_end": 60,
-      "volume_pm": 450,
+      "wave": "noise",
+      "freq_start": 322,
+      "freq_end": 45,
+      "volume_pm": 180,
       "attack_ms": 0,
-      "decay_ms": 200,
-      "duty_pm": 500
+      "decay_ms": 85,
+      "highpass_hz": 45,
+      "lowpass_hz": 430
     }
   ]
 }

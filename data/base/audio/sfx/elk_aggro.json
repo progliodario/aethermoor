@@ -1,24 +1,29 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/elk_aggro",
-  "duration_ms": 700,
-  "volume_pm": 600,
+  "duration_ms": 396,
+  "volume_pm": 430,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 600,
-      "freq_end": 1100,
-      "volume_pm": 550,
-      "attack_ms": 120,
-      "decay_ms": 520
+      "freq_start": 300,
+      "freq_end": 384,
+      "volume_pm": 500,
+      "attack_ms": 18,
+      "decay_ms": 300,
+      "am_dhz": 35,
+      "am_depth_pm": 180,
+      "lowpass_hz": 1500
     },
     {
-      "wave": "triangle",
-      "freq_start": 300,
-      "freq_end": 560,
-      "volume_pm": 250,
-      "attack_ms": 100,
-      "decay_ms": 520
+      "wave": "noise",
+      "freq_start": 1600,
+      "freq_end": 110,
+      "volume_pm": 170,
+      "attack_ms": 32,
+      "decay_ms": 270,
+      "highpass_hz": 110,
+      "lowpass_hz": 1600
     }
   ]
 }

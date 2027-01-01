@@ -1,26 +1,29 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/boar_aggro",
-  "duration_ms": 380,
-  "volume_pm": 600,
+  "duration_ms": 396,
+  "volume_pm": 430,
   "layers": [
     {
-      "wave": "saw",
-      "freq_start": 95,
-      "freq_end": 70,
-      "volume_pm": 600,
-      "attack_ms": 30,
-      "decay_ms": 330,
+      "wave": "triangle",
+      "freq_start": 94,
+      "freq_end": 120,
+      "volume_pm": 500,
+      "attack_ms": 18,
+      "decay_ms": 300,
       "am_dhz": 35,
-      "am_depth_pm": 650
+      "am_depth_pm": 180,
+      "lowpass_hz": 470
     },
     {
       "wave": "noise",
-      "freq_start": 500,
-      "freq_end": 300,
-      "volume_pm": 250,
-      "attack_ms": 20,
-      "decay_ms": 300
+      "freq_start": 850,
+      "freq_end": 60,
+      "volume_pm": 170,
+      "attack_ms": 32,
+      "decay_ms": 270,
+      "highpass_hz": 60,
+      "lowpass_hz": 850
     }
   ]
 }
