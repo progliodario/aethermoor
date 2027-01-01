@@ -525,17 +525,17 @@ EVENTS: dict[str, dict] = {
     "player.death": {"sounds": ["death"], "volume_pm": 1000},
     "player.parry": {"sounds": ["parry"], "volume_pm": 1000},
     "craft": {"sounds": ["craft"], "volume_pm": 900},
-    "gather.plant": {"sounds": ["gather_plant"], "volume_pm": 900},
-    "gather.wood": {"sounds": ["gather_wood"], "volume_pm": 900},
-    "gather.stone": {"sounds": ["gather_stone"], "volume_pm": 900},
-    "gather.water": {"sounds": ["gather_water"], "volume_pm": 900},
-    "crit": {"sounds": ["crit"], "volume_pm": 900},
-    "weak": {"sounds": ["weak"], "volume_pm": 800},
+    "gather.plant": {"sounds": ["gather_plant"], "volume_pm": 800, "cooldown": 4},
+    "gather.wood": {"sounds": ["gather_wood"], "volume_pm": 800, "cooldown": 4},
+    "gather.stone": {"sounds": ["gather_stone"], "volume_pm": 800, "cooldown": 4},
+    "gather.water": {"sounds": ["gather_water"], "volume_pm": 800, "cooldown": 4},
+    "crit": {"sounds": ["crit"], "volume_pm": 760, "cooldown": 6},
+    "weak": {"sounds": ["weak"], "volume_pm": 650, "cooldown": 6},
     "level_up": {"sounds": ["level_up"], "volume_pm": 1000},
     "heartbeat": {"sounds": ["heartbeat"], "volume_pm": 800},
     "death_save": {"sounds": ["death_save"], "volume_pm": 1000},
-    "pickup": {"sounds": ["pickup"], "volume_pm": 900},
-    "coin": {"sounds": ["coin"], "volume_pm": 900},
+    "pickup": {"sounds": ["pickup"], "volume_pm": 800, "cooldown": 3},
+    "coin": {"sounds": ["coin"], "volume_pm": 800, "cooldown": 3},
     "shop.buy": {"sounds": ["buy"], "volume_pm": 900},
     "shop.sell": {"sounds": ["sell"], "volume_pm": 900},
     "equip.weapon": {"sounds": ["equip_weapon"], "volume_pm": 900},
@@ -561,7 +561,8 @@ for ground in STEPS:
     EVENTS[f"step.{ground}"] = {"sounds": [f"step_{ground}_{c}" for c in "abc"], "volume_pm": 350}
 for family in FAMILIES:
     for kind in ("aggro", "attack", "hit", "die"):
-        EVENTS[f"enemy.{family}.{kind}"] = {"sounds": [f"{family}_{kind}"], "volume_pm": 1000, **({"cooldown": 20} if kind == "aggro" else {})}
+        cooldown = {"aggro": 20, "attack": 4, "hit": 4, "die": 8}[kind]
+        EVENTS[f"enemy.{family}.{kind}"] = {"sounds": [f"{family}_{kind}"], "volume_pm": 800, "cooldown": cooldown}
 for panel, sounds in {"bag": ("open_bag", "close_bag"), "map": ("open_map", "close_map"), "journal": ("open_journal", "close_journal"),
                       "shop": ("open_shop", "close_shop"), "board": ("open_board", "close_board"), "travel": ("open_travel", "close_travel")}.items():
     EVENTS[f"ui.open.{panel}"] = {"sounds": [sounds[0]], "volume_pm": 800}

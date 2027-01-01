@@ -54,37 +54,43 @@
       "sounds": [
         "gather_plant"
       ],
-      "volume_pm": 900
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "gather.wood": {
       "sounds": [
         "gather_wood"
       ],
-      "volume_pm": 900
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "gather.stone": {
       "sounds": [
         "gather_stone"
       ],
-      "volume_pm": 900
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "gather.water": {
       "sounds": [
         "gather_water"
       ],
-      "volume_pm": 900
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "crit": {
       "sounds": [
         "crit"
       ],
-      "volume_pm": 900
+      "volume_pm": 760,
+      "cooldown": 6
     },
     "weak": {
       "sounds": [
         "weak"
       ],
-      "volume_pm": 800
+      "volume_pm": 650,
+      "cooldown": 6
     },
     "level_up": {
       "sounds": [
@@ -108,13 +114,15 @@
       "sounds": [
         "pickup"
       ],
-      "volume_pm": 900
+      "volume_pm": 800,
+      "cooldown": 3
     },
     "coin": {
       "sounds": [
         "coin"
       ],
-      "volume_pm": 900
+      "volume_pm": 800,
+      "cooldown": 3
     },
     "shop.buy": {
       "sounds": [
@@ -316,426 +324,477 @@
       "sounds": [
         "slime_aggro"
       ],
-      "volume_pm": 1000,
+      "volume_pm": 800,
       "cooldown": 20
     },
     "enemy.slime.attack": {
       "sounds": [
         "slime_attack"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.slime.hit": {
       "sounds": [
         "slime_hit"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.slime.die": {
       "sounds": [
         "slime_die"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 8
     },
     "enemy.matron.aggro": {
       "sounds": [
         "matron_aggro"
       ],
-      "volume_pm": 1000,
+      "volume_pm": 800,
       "cooldown": 20
     },
     "enemy.matron.attack": {
       "sounds": [
         "matron_attack"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.matron.hit": {
       "sounds": [
         "matron_hit"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.matron.die": {
       "sounds": [
         "matron_die"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 8
     },
     "enemy.king.aggro": {
       "sounds": [
         "king_aggro"
       ],
-      "volume_pm": 1000,
+      "volume_pm": 800,
       "cooldown": 20
     },
     "enemy.king.attack": {
       "sounds": [
         "king_attack"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.king.hit": {
       "sounds": [
         "king_hit"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.king.die": {
       "sounds": [
         "king_die"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 8
     },
     "enemy.wolf.aggro": {
       "sounds": [
         "wolf_aggro"
       ],
-      "volume_pm": 1000,
+      "volume_pm": 800,
       "cooldown": 20
     },
     "enemy.wolf.attack": {
       "sounds": [
         "wolf_attack"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.wolf.hit": {
       "sounds": [
         "wolf_hit"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.wolf.die": {
       "sounds": [
         "wolf_die"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 8
     },
     "enemy.alpha.aggro": {
       "sounds": [
         "alpha_aggro"
       ],
-      "volume_pm": 1000,
+      "volume_pm": 800,
       "cooldown": 20
     },
     "enemy.alpha.attack": {
       "sounds": [
         "alpha_attack"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.alpha.hit": {
       "sounds": [
         "alpha_hit"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.alpha.die": {
       "sounds": [
         "alpha_die"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 8
     },
     "enemy.knight.aggro": {
       "sounds": [
         "knight_aggro"
       ],
-      "volume_pm": 1000,
+      "volume_pm": 800,
       "cooldown": 20
     },
     "enemy.knight.attack": {
       "sounds": [
         "knight_attack"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.knight.hit": {
       "sounds": [
         "knight_hit"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.knight.die": {
       "sounds": [
         "knight_die"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 8
     },
     "enemy.bat.aggro": {
       "sounds": [
         "bat_aggro"
       ],
-      "volume_pm": 1000,
+      "volume_pm": 800,
       "cooldown": 20
     },
     "enemy.bat.attack": {
       "sounds": [
         "bat_attack"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.bat.hit": {
       "sounds": [
         "bat_hit"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.bat.die": {
       "sounds": [
         "bat_die"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 8
     },
     "enemy.spider.aggro": {
       "sounds": [
         "spider_aggro"
       ],
-      "volume_pm": 1000,
+      "volume_pm": 800,
       "cooldown": 20
     },
     "enemy.spider.attack": {
       "sounds": [
         "spider_attack"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.spider.hit": {
       "sounds": [
         "spider_hit"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.spider.die": {
       "sounds": [
         "spider_die"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 8
     },
     "enemy.scorpion.aggro": {
       "sounds": [
         "scorpion_aggro"
       ],
-      "volume_pm": 1000,
+      "volume_pm": 800,
       "cooldown": 20
     },
     "enemy.scorpion.attack": {
       "sounds": [
         "scorpion_attack"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.scorpion.hit": {
       "sounds": [
         "scorpion_hit"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.scorpion.die": {
       "sounds": [
         "scorpion_die"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 8
     },
     "enemy.crab.aggro": {
       "sounds": [
         "crab_aggro"
       ],
-      "volume_pm": 1000,
+      "volume_pm": 800,
       "cooldown": 20
     },
     "enemy.crab.attack": {
       "sounds": [
         "crab_attack"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.crab.hit": {
       "sounds": [
         "crab_hit"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.crab.die": {
       "sounds": [
         "crab_die"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 8
     },
     "enemy.owl.aggro": {
       "sounds": [
         "owl_aggro"
       ],
-      "volume_pm": 1000,
+      "volume_pm": 800,
       "cooldown": 20
     },
     "enemy.owl.attack": {
       "sounds": [
         "owl_attack"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.owl.hit": {
       "sounds": [
         "owl_hit"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.owl.die": {
       "sounds": [
         "owl_die"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 8
     },
     "enemy.myconid.aggro": {
       "sounds": [
         "myconid_aggro"
       ],
-      "volume_pm": 1000,
+      "volume_pm": 800,
       "cooldown": 20
     },
     "enemy.myconid.attack": {
       "sounds": [
         "myconid_attack"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.myconid.hit": {
       "sounds": [
         "myconid_hit"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.myconid.die": {
       "sounds": [
         "myconid_die"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 8
     },
     "enemy.golem.aggro": {
       "sounds": [
         "golem_aggro"
       ],
-      "volume_pm": 1000,
+      "volume_pm": 800,
       "cooldown": 20
     },
     "enemy.golem.attack": {
       "sounds": [
         "golem_attack"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.golem.hit": {
       "sounds": [
         "golem_hit"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.golem.die": {
       "sounds": [
         "golem_die"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 8
     },
     "enemy.boar.aggro": {
       "sounds": [
         "boar_aggro"
       ],
-      "volume_pm": 1000,
+      "volume_pm": 800,
       "cooldown": 20
     },
     "enemy.boar.attack": {
       "sounds": [
         "boar_attack"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.boar.hit": {
       "sounds": [
         "boar_hit"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.boar.die": {
       "sounds": [
         "boar_die"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 8
     },
     "enemy.elk.aggro": {
       "sounds": [
         "elk_aggro"
       ],
-      "volume_pm": 1000,
+      "volume_pm": 800,
       "cooldown": 20
     },
     "enemy.elk.attack": {
       "sounds": [
         "elk_attack"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.elk.hit": {
       "sounds": [
         "elk_hit"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.elk.die": {
       "sounds": [
         "elk_die"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 8
     },
     "enemy.fox.aggro": {
       "sounds": [
         "fox_aggro"
       ],
-      "volume_pm": 1000,
+      "volume_pm": 800,
       "cooldown": 20
     },
     "enemy.fox.attack": {
       "sounds": [
         "fox_attack"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.fox.hit": {
       "sounds": [
         "fox_hit"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.fox.die": {
       "sounds": [
         "fox_die"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 8
     },
     "enemy.wisp.aggro": {
       "sounds": [
         "wisp_aggro"
       ],
-      "volume_pm": 1000,
+      "volume_pm": 800,
       "cooldown": 20
     },
     "enemy.wisp.attack": {
       "sounds": [
         "wisp_attack"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.wisp.hit": {
       "sounds": [
         "wisp_hit"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 4
     },
     "enemy.wisp.die": {
       "sounds": [
         "wisp_die"
       ],
-      "volume_pm": 1000
+      "volume_pm": 800,
+      "cooldown": 8
     },
     "ui.open.bag": {
       "sounds": [

@@ -44,6 +44,42 @@ def test_regional_ambience_remains_disabled():
     assert all(not entries for entries in table["ambience"]["regions"].values())
 
 
+def test_dense_event_cues_have_coalescing_cooldowns():
+    events = json.loads((SFX.parent / "events.json").read_text(encoding="utf-8"))["events"]
+    for event in ("crit", "weak", "pickup", "coin",
+                  "gather.plant", "gather.wood", "gather.stone", "gather.water"):
+        assert events[event]["cooldown"] > 0
+    assert events["crit"]["volume_pm"] <= 800
+    assert events["weak"]["volume_pm"] <= 700
+
+    for family in make_sfx.CREATURES:
+        for kind, cooldown in (("aggro", 20), ("attack", 4), ("hit", 4), ("die", 8)):
+            entry = events[f"enemy.{family}.{kind}"]
+            assert entry["cooldown"] >= cooldown
+            assert entry["volume_pm"] <= 800
+
+
+def test_sixteen_simultaneous_enemy_hits_have_headroom_at_max_user_volumes():
+    events = json.loads((SFX.parent / "events.json").read_text(encoding="utf-8"))["events"]
+    rendered = []
+    for family in sorted(make_sfx.CREATURES):
+        recipe = json.loads((SFX / f"{family}_hit.json").read_text(encoding="utf-8"))
+        samples = audio.render(recipe)
+        gain = events[f"enemy.{family}.hit"]["volume_pm"] / 1000
+        rendered.append((samples, gain))
+
+    # Desktop allows 16 effect voices. Try every 16-of-17 combination at sample zero,
+    # with all user volume buses at 100%; this is stricter than the factory mix.
+    for omitted in range(len(rendered)):
+        voices = [voice for i, voice in enumerate(rendered) if i != omitted]
+        length = max(len(samples) for samples, _ in voices)
+        mix = [0.0] * length
+        for samples, gain in voices:
+            for i, sample in enumerate(samples):
+                mix[i] += sample * gain
+        assert max(abs(sample) for sample in mix) < 32767, omitted
+
+
 def test_length_and_range():
     recipe = {"id": "t:audio/sfx/x", "duration_ms": 100, "volume_pm": 1000,
               "layers": [{"wave": "sine", "freq_start": 440, "freq_end": 440, "volume_pm": 1000, "attack_ms": 0, "decay_ms": 100}]}
