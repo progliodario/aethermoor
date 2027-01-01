@@ -413,7 +413,7 @@ def write(check: bool = False) -> None:
         if loop:
             doc["loop"] = True
         doc["layers"] = layers
-        expected[f"{name}.json"] = json.dumps(doc, indent=2) + "\\n"
+        expected[f"{name}.json"] = json.dumps(doc, indent=2) + "\n"
 
     for event, entry in EVENTS.items():
         for sound in entry["sounds"]:
@@ -424,7 +424,7 @@ def write(check: bool = False) -> None:
 
     table = {"$schema": "../../../schemas/audio_events.schema.json", "id": "base:audio/events",
              "events": EVENTS, "ambience": AMBIENCE_RULES}
-    event_text = json.dumps(table, indent=2) + "\\n"
+    event_text = json.dumps(table, indent=2) + "\n"
     event_path = OUT / "events.json"
 
     if check:
@@ -439,7 +439,7 @@ def write(check: bool = False) -> None:
         if not event_path.is_file() or event_path.read_text(encoding="utf-8") != event_text:
             problems.append("out-of-date data/base/audio/events.json")
         if problems:
-            raise SystemExit("sound generator output mismatch:\\n  " + "\\n  ".join(problems))
+            raise SystemExit("sound generator output mismatch:\n  " + "\n  ".join(problems))
         print(f"checked {len(expected)} sounds and {len(EVENTS)} events")
         return
 
@@ -448,8 +448,8 @@ def write(check: bool = False) -> None:
         if old.name not in expected:
             old.unlink()
     for name, text in expected.items():
-        (sfx / name).write_text(text, encoding="utf-8", newline="\\n")
-    event_path.write_text(event_text, encoding="utf-8", newline="\\n")
+        (sfx / name).write_text(text, encoding="utf-8", newline="\n")
+    event_path.write_text(event_text, encoding="utf-8", newline="\n")
     print(f"wrote {len(expected)} sounds and {len(EVENTS)} events")
 
 
