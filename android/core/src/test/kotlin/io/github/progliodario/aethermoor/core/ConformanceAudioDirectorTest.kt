@@ -19,7 +19,6 @@ import io.github.progliodario.aethermoor.core.sim.exportBundle
 import io.github.progliodario.aethermoor.core.sim.importBundle
 import io.github.progliodario.aethermoor.core.sim.mergeProfile
 import io.github.progliodario.aethermoor.core.sim.parseDeeds
-import io.github.progliodario.aethermoor.core.sim.Profile
 import io.github.progliodario.aethermoor.core.sim.parseProfile
 import io.github.progliodario.aethermoor.core.sim.profileDeedGifts
 import io.github.progliodario.aethermoor.core.sim.profileDeeds
