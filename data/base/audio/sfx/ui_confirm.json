@@ -1,17 +1,17 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/ui_confirm",
-  "duration_ms": 110,
-  "volume_pm": 500,
+  "duration_ms": 115,
+  "volume_pm": 340,
   "layers": [
     {
-      "wave": "square",
-      "freq_start": 740,
-      "freq_end": 988,
-      "volume_pm": 500,
+      "wave": "sine",
+      "freq_start": 620,
+      "freq_end": 740,
+      "volume_pm": 250,
       "attack_ms": 0,
-      "decay_ms": 95,
-      "duty_pm": 400
+      "decay_ms": 105,
+      "lowpass_hz": 1500
     }
   ]
 }

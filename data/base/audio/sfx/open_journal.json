@@ -1,32 +1,26 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/open_journal",
-  "duration_ms": 320,
-  "volume_pm": 500,
+  "duration_ms": 300,
+  "volume_pm": 340,
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 3200,
-      "freq_end": 1500,
-      "volume_pm": 400,
-      "attack_ms": 10,
-      "decay_ms": 100
-    },
-    {
-      "wave": "noise",
-      "freq_start": 2800,
-      "freq_end": 1200,
-      "volume_pm": 350,
-      "attack_ms": 140,
-      "decay_ms": 150
-    },
-    {
-      "wave": "triangle",
-      "freq_start": 350,
-      "freq_end": 480,
-      "volume_pm": 200,
+      "freq_start": 3100,
+      "freq_end": 820,
+      "volume_pm": 240,
       "attack_ms": 0,
-      "decay_ms": 260
+      "decay_ms": 170,
+      "highpass_hz": 230,
+      "lowpass_hz": 3300
+    },
+    {
+      "wave": "sine",
+      "freq_start": 392,
+      "freq_end": 440,
+      "volume_pm": 190,
+      "attack_ms": 15,
+      "decay_ms": 270
     }
   ]
 }

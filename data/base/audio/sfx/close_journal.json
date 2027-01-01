@@ -2,23 +2,25 @@
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/close_journal",
   "duration_ms": 220,
-  "volume_pm": 500,
+  "volume_pm": 320,
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 2600,
-      "freq_end": 1000,
-      "volume_pm": 400,
-      "attack_ms": 5,
-      "decay_ms": 160
+      "freq_start": 2400,
+      "freq_end": 500,
+      "volume_pm": 210,
+      "attack_ms": 0,
+      "decay_ms": 150,
+      "highpass_hz": 170,
+      "lowpass_hz": 2400
     },
     {
-      "wave": "triangle",
-      "freq_start": 480,
-      "freq_end": 300,
-      "volume_pm": 250,
+      "wave": "sine",
+      "freq_start": 440,
+      "freq_end": 330,
+      "volume_pm": 150,
       "attack_ms": 0,
-      "decay_ms": 150
+      "decay_ms": 185
     }
   ]
 }
