@@ -182,23 +182,24 @@ def creature_voice(root: int, air_low: int, air_high: int, body: str = "sine", w
 
 # Each creature family has its own pitch region and formant band: no more shared "one synth preset per monster".
 CREATURES: dict[str, list[tuple[int, int, list[dict]]]] = {
-    "slime": creature_voice(170, 180, 1350, "sine", 1),
-    "matron": creature_voice(118, 120, 1050, "triangle", 2),
-    "king": creature_voice(66, 55, 560, "triangle", 4),
-    "wolf": creature_voice(220, 100, 1250, "triangle", 1),
-    "alpha": creature_voice(154, 75, 1450, "triangle", 3),
-    "knight": creature_voice(245, 520, 3900, "triangle", 2),
-    "bat": creature_voice(960, 450, 4200, "sine", 0),
-    "spider": creature_voice(680, 820, 5200, "triangle", 0),
-    "scorpion": creature_voice(330, 450, 3150, "triangle", 0),
-    "crab": creature_voice(410, 220, 2500, "triangle", 0),
-    "owl": creature_voice(360, 130, 1150, "sine", 1),
-    "myconid": creature_voice(190, 120, 1480, "sine", 1),
-    "golem": creature_voice(52, 45, 430, "triangle", 4),
-    "boar": creature_voice(94, 60, 850, "triangle", 2),
-    "elk": creature_voice(300, 110, 1600, "sine", 2),
-    "fox": creature_voice(520, 240, 2300, "sine", 1),
-    "wisp": creature_voice(590, 420, 3100, "sine", 1),
+    "slime": [
+        (390, 390, [L("sine", 150, 205, 430, 12, 330, lowpass=720, am=(42, 230)), L("triangle", 300, 180, 105, 18, 270, lowpass=820)]),
+        (220, 420, [L("sine", 260, 115, 390, 0, 180, lowpass=650, am=(55, 180)), L("noise", 720, 210, 85, 8, 120, lowpass=900)]),
+        (170, 390, [L("sine", 185, 92, 430, 0, 145, lowpass=480), L("noise", 560, 160, 70, 0, 90, lowpass=700)]),
+        (520, 390, [L("sine", 170, 48, 420, 0, 480, lowpass=360, am=(18, 160)), L("triangle", 86, 42, 105, 0, 450, lowpass=210)]),
+    ],
+    "wolf": [
+        (410, 390, [L("triangle", 205, 148, 330, 18, 330, lowpass=980, am=(24, 140)), L("noise", 980, 150, 150, 24, 300, highpass=70, lowpass=1150)]),
+        (190, 420, [L("noise", 1450, 260, 230, 0, 135, highpass=110, lowpass=1650), L("triangle", 308, 112, 230, 0, 170, lowpass=1100)]),
+        (145, 390, [L("triangle", 246, 78, 340, 0, 130, lowpass=780), L("noise", 620, 100, 100, 0, 85, highpass=55, lowpass=720)]),
+        (560, 390, [L("sine", 205, 72, 320, 0, 520, lowpass=500), L("triangle", 105, 48, 115, 0, 480, lowpass=260), L("noise", 520, 90, 70, 0, 260, lowpass=620)]),
+    ],
+    "golem": [
+        (620, 390, [L("triangle", 58, 42, 440, 0, 570, lowpass=250), L("sine", 116, 82, 240, 14, 540, lowpass=360), L("noise", 460, 75, 110, 30, 470, lowpass=560)]),
+        (300, 420, [L("noise", 760, 110, 190, 0, 210, highpass=55, lowpass=850), L("triangle", 92, 48, 390, 0, 260, lowpass=300)]),
+        (210, 390, [L("triangle", 74, 38, 420, 0, 180, lowpass=220), L("noise", 520, 85, 125, 0, 125, lowpass=580)]),
+        (880, 400, [L("sine", 62, 28, 430, 0, 820, lowpass=190), L("triangle", 124, 38, 160, 0, 790, lowpass=320), L("noise", 360, 55, 90, 0, 640, lowpass=430)]),
+    ],
 }
 
 
