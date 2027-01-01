@@ -102,6 +102,29 @@ def test_sixteen_simultaneous_enemy_hits_have_headroom_at_max_user_volumes():
         assert max(abs(sample) for sample in mix) < 32767, omitted
 
 
+def test_worst_case_sfx_event_mix_has_headroom_before_output_clamp():
+    table = json.loads((SFX.parent / "events.json").read_text(encoding="utf-8"))
+    voices = {}
+    for event, entry in table["events"].items():
+        for sound in entry["sounds"]:
+            recipe = json.loads((SFX / f"{sound}.json").read_text(encoding="utf-8"))
+            samples = audio.render(recipe)
+            gain = entry["volume_pm"] / 1000
+            key = (event, sound)
+            voices[key] = (samples, gain)
+
+    # A deliberately conservative simultaneous onset: choose the 16 loudest distinct
+    # event/recipe voices at their authored event gains, then sum without the output clamp.
+    ranked = sorted(voices.values(), key=lambda voice: max(abs(s) for s in voice[0]) * voice[1], reverse=True)
+    selected = ranked[:16]
+    length = max(len(samples) for samples, _ in selected)
+    peak = 0.0
+    for i in range(length):
+        peak = max(peak, abs(sum(samples[i] * gain if i < len(samples) else 0
+                                 for samples, gain in selected)))
+    assert peak < 32767, f"worst-case 16-voice authored event mix reaches {peak:.0f}"
+
+
 def test_length_and_range():
     recipe = {"id": "t:audio/sfx/x", "duration_ms": 100, "volume_pm": 1000,
               "layers": [{"wave": "sine", "freq_start": 440, "freq_end": 440, "volume_pm": 1000, "attack_ms": 0, "decay_ms": 100}]}
