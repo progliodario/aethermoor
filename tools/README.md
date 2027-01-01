@@ -10,6 +10,7 @@ Python scripts (3.12 or newer; the virtual environment of [`docs/dev/setup.md`](
 | a document ID or path in the base pack | `python tools/make_pack_index.py` (then `--check` in CI) |
 | a rule (spec, `reference/`) or the data a scenario reads | `python tools/gen_conformance.py` (then the vectors are committed with the change) |
 | the table of a generator (recipes, titles, people, quests...) | that generator (see "Generators of content"), then `make_catalog.py` |
+| a sound-effect recipe or creature voice family | `python tools/make_sfx.py` (then `python tools/make_sfx.py --check` in CI) |
 | anything that changes a number of the game (quests, creatures, items...) | `python tools/make_facts.py` (the numbers in the READMEs, `CLAUDE.md` and the roadmap) |
 | the save document (a field, a version) | `python tools/make_save_fixtures.py` (appends the new cases to the frozen copy of the current version), then `gen_conformance.py` |
 | a dependency (vcpkg, Gradle, pip, a tool the CI downloads) | its row in `tools/licenses.json`, then `python tools/licenses.py` (writes `THIRD_PARTY_NOTICES.md`) |
@@ -25,6 +26,7 @@ Python scripts (3.12 or newer; the virtual environment of [`docs/dev/setup.md`](
 |---|---|
 | `validate_data.py` (`[pack folder ...]`) | validates the project metadata, every pack of `data/` against the schemas, the references between files and the texts of both languages; with folders, those packs only (a mod: its references and texts may be those of the packs it `depends` on, read from `data/`; it may not define their IDs again; `docs/modding/README.md`) |
 | `gen_conformance.py` (`--check`, `--serial`) | writes (or checks) `tests/conformance/*.json` from the reference, in parallel; never edit those files by hand |
+| `make_sfx.py` (`--check`) | compares every committed sound recipe and `events.json` to the generator, including all enemy voice families; check mode never writes or deletes files |
 | `gen_tables.py` (`--check`) | writes `data/base/tables/xp_table.json` from the formulas of spec 04 |
 | `check_frames.py` (`--write`) | the automatic checks of the graphics (spec 16, "Checks of the frames"): the smoke-test frames of the desktop CI against their references `tests/frames/` (not blank, not black, near the fingerprint); `--write` writes the references from a CI run's frames |
 | `make_facts.py` (`--check`) | writes the numbers of the game, counted from the data, into the blocks between `<!-- facts:begin -->` and `<!-- facts:end -->` of the READMEs, `CLAUDE.md` and the roadmap |

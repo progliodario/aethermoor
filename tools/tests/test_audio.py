@@ -7,9 +7,26 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import make_sfx  # noqa: E402
 from reference import audio  # noqa: E402
 
 SFX = Path(__file__).resolve().parent.parent.parent / "data" / "base" / "audio" / "sfx"
+
+
+def test_creature_sound_families_match_enemy_data_events_and_assets():
+    enemies = SFX.parents[1] / "enemies"
+    families = {
+        json.loads(path.read_text(encoding="utf-8")).get("sound", "")
+        for path in enemies.glob("*.json")
+    } - {""}
+    assert families == set(make_sfx.CREATURES)
+
+    events = json.loads((SFX.parent / "events.json").read_text(encoding="utf-8"))["events"]
+    for family in families:
+        for kind in ("aggro", "attack", "hit", "die"):
+            name = f"{family}_{kind}"
+            assert (SFX / f"{name}.json").is_file(), name
+            assert events[f"enemy.{family}.{kind}"]["sounds"] == [name]
 
 
 def test_length_and_range():

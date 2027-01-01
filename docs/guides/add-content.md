@@ -77,8 +77,7 @@ the person's line in `npcs` of the world data. The count of `npcs` is checked by
 
 ## A sound
 
-`tools/make_sfx.py` builds every sound effect recipe and the table of events (`data/base/audio/events.json`). Listen to a sound before adding it: `python tools/audio_wav.py sfx <name> --out x.wav`. The music and the loops
-of ambience of the regions are switched off in the base pack (see [spec 14](../spec/14-audio.md), "Ambience"): do not turn them back on without the owner having listened to them.
+`tools/make_sfx.py` builds every sound-effect recipe and the table of events (`data/base/audio/events.json`). Creature voice families must match the `sound` fields of enemy data; `python tools/make_sfx.py --check` verifies every generated recipe and event reference without writing files. Listen to a sound before adding it: `python tools/audio_wav.py sfx <name> --out x.wav`. Music and regional ambience remain switched off in the base pack (spec 14, "Ambience"): do not turn them back on without the owner having listened to them.
 
 ## A creature
 
