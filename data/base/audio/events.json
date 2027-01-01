@@ -128,43 +128,43 @@
       "sounds": [
         "buy"
       ],
-      "volume_pm": 900
+      "volume_pm": 720
     },
     "shop.sell": {
       "sounds": [
         "sell"
       ],
-      "volume_pm": 900
+      "volume_pm": 720
     },
     "equip.weapon": {
       "sounds": [
         "equip_weapon"
       ],
-      "volume_pm": 900
+      "volume_pm": 700
     },
     "equip.armor": {
       "sounds": [
         "equip_armor"
       ],
-      "volume_pm": 900
+      "volume_pm": 700
     },
     "use.heal": {
       "sounds": [
         "use_heal"
       ],
-      "volume_pm": 900
+      "volume_pm": 760
     },
     "use.mana": {
       "sounds": [
         "use_mana"
       ],
-      "volume_pm": 900
+      "volume_pm": 760
     },
     "use.other": {
       "sounds": [
         "use_other"
       ],
-      "volume_pm": 800
+      "volume_pm": 700
     },
     "ui.move": {
       "sounds": [
@@ -177,13 +177,13 @@
       "sounds": [
         "dialogue_open"
       ],
-      "volume_pm": 800
+      "volume_pm": 620
     },
     "dialogue.close": {
       "sounds": [
         "dialogue_close"
       ],
-      "volume_pm": 800
+      "volume_pm": 620
     },
     "dialogue.next": {
       "sounds": [
@@ -191,19 +191,20 @@
         "dialogue_next_b",
         "dialogue_next_c"
       ],
-      "volume_pm": 700
+      "volume_pm": 560,
+      "cooldown": 2
     },
     "quest.accept": {
       "sounds": [
         "quest_accept"
       ],
-      "volume_pm": 1000
+      "volume_pm": 760
     },
     "quest.complete": {
       "sounds": [
         "quest_complete"
       ],
-      "volume_pm": 1000
+      "volume_pm": 820
     },
     "stone.wake": {
       "sounds": [
@@ -215,7 +216,7 @@
       "sounds": [
         "region_enter"
       ],
-      "volume_pm": 700
+      "volume_pm": 580
     },
     "rain.start": {
       "sounds": [
