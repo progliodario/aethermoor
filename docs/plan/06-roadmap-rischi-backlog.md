@@ -515,7 +515,7 @@ su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è 
 
 4. **Una prova del rilascio** (E3.1, #252): la pipeline c'è e la prova a mano è verde; la bozza di un tag di prova la decide il
    proprietario.
-5. **Tutorial Android e HUD responsive** (C4.3, #300): safe lane, header/nav/minimappa adattivi, Opzioni landscape spostata fuori dall'area del protagonista, test geometrici e rendering entità cullato; CI verde. Resta la conferma visiva portrait/landscape del proprietario.
+5. **Tutorial Android e HUD responsive** (C4.3, #300): safe lane, header/nav/minimappa adattivi, Opzioni landscape spostata fuori dall'area del protagonista, test geometrici, rettangolo di esclusione della sagoma del personaggio e rendering entità cullato; CI da verificare sul commit della nuova regressione. Resta la conferma visiva portrait/landscape del proprietario.
 
 **Decide il proprietario** (programma, sezione 8; issue #234)
 

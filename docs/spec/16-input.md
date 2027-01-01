@@ -184,7 +184,8 @@ the visible area in tiles is `screen_px / tile_px`, with `tile_px` derived from 
 viewport in density-independent points and recomputes its portrait or landscape regions after every resize. The tutorial uses the same
 y-down screen coordinate system as touch input; its hit-test exclusion rectangle is recomputed with the card. The portrait header,
 navigation rows, tracker and minimap have separate reserved regions. Tutorial placement rejects intersections with the header,
-navigation, tracker, minimap and active touch-button rectangles; if the remaining lower lane is too small, the hint yields and its
+navigation, tracker, minimap, active touch-button and camera-relative player-silhouette rectangles; the last is calculated from the
+same y-down camera/tile transform as the rendered player, with a conservative body-and-shadow margin. If the remaining lower lane is too small, the hint yields and its
 visible-time counter pauses instead of covering another control. The minimap also yields when extra navigation rows or a short viewport
 leave insufficient clearance above combat controls. Pure JVM tests cover representative portrait, landscape, short-landscape and
 reserved-region cases; they do not replace the owner's visual check on a physical phone.

@@ -58,7 +58,9 @@ at the top and deep at the bottom (its colour plus 70, down to its colour less 5
   pauses while a dialogue, modal panel or transient notice is active. Android uses a measured lower-left safe lane: at most 180 points
   wide in portrait and 360 in landscape, with the height determined by the localized wrapped text. Coordinates use the Android
   y-down screen origin. Candidate rectangles must stay above the app footer and clear the reserved header/navigation, minimap,
-  quest-tracker and active action-button regions. The card is reduced when a narrower width can find clearance; otherwise it is not
+  quest-tracker, active action-button and player-silhouette regions. The avatar exclusion is derived from the same camera-relative
+  feet anchor and tile scale as the character renderer, with a conservative margin for the full body and shadow. The card is reduced
+  when a narrower width can find clearance; otherwise it is not
   drawn and its eight-second visible-time counter pauses. Its exact rectangle is excluded from floating-stick and attack touches.
   Android touch controls occupy the lower edge (spec 16, "Touch").
 - **Centre:** the shop and the chests, the board, the stones, the craft, the journal, the settings and the keys: centred, at most 560

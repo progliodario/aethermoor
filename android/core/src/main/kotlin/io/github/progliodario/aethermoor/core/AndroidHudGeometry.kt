@@ -90,6 +90,24 @@ data class AndroidHudMetrics(
         }
 
         /**
+         * A conservative y-down exclusion around the rendered player, measured from the same world-camera
+         * feet anchor and tile size used by drawCharacter. It includes the full silhouette and a small shadow
+         * margin so a tutorial card never obscures the protagonist on a compact viewport.
+         */
+        fun playerExclusionRect(feetXdp: Float, feetYdp: Float, tileSizeDp: Float): HudRectDp {
+            val tile = tileSizeDp.coerceAtLeast(1f)
+            val halfWidth = tile * 1.35f
+            val top = feetYdp - tile * 3.4f
+            val bottom = feetYdp + tile * 0.45f
+            return HudRectDp(
+                x = feetXdp - halfWidth,
+                y = top,
+                width = halfWidth * 2f,
+                height = bottom - top,
+            )
+        }
+
+        /**
          * Finds a lower-left tutorial card that stays above the app footer, inside the viewport and clear of
          * every active action button. The callback returns wrapped text height for the supplied inner width.
          */

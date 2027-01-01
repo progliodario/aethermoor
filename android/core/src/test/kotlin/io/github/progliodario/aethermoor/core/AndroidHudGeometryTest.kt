@@ -100,6 +100,42 @@ class AndroidHudGeometryTest {
     }
 
     @Test
+    fun tutorialCardShrinksToClearThePlayerSilhouetteOnALongPortraitHint() {
+        val player = AndroidHudMetrics.playerExclusionRect(
+            feetXdp = 196.5f,
+            feetYdp = 450f,
+            tileSizeDp = 32f,
+        )
+        val card = AndroidHudMetrics.tutorialCard(
+            widthDp = 393f,
+            heightDp = 852f,
+            contentHeightDp = { 390f },
+            actionRects = emptyList(),
+            excludedRects = listOf(player),
+        )
+        assertNotNull(card)
+        assertTrue(card!!.width < 180f)
+        assertFalse(card.intersects(player, 6f))
+    }
+
+    @Test
+    fun tutorialCardYieldsWhenNoWidthClearsThePlayerSilhouette() {
+        val player = AndroidHudMetrics.playerExclusionRect(
+            feetXdp = 48f,
+            feetYdp = 450f,
+            tileSizeDp = 48f,
+        )
+        val card = AndroidHudMetrics.tutorialCard(
+            widthDp = 393f,
+            heightDp = 852f,
+            contentHeightDp = { 390f },
+            actionRects = emptyList(),
+            excludedRects = listOf(player),
+        )
+        assertNull(card)
+    }
+
+    @Test
     fun tutorialCardFitsLandscapeAndStaysInsideTheFooterSafeArea() {
         val actions = listOf(HudRectDp(744f, 285f, 84f, 84f), HudRectDp(668f, 305f, 64f, 64f))
         val card = AndroidHudMetrics.tutorialCard(852f, 393f, { 48f }, actions)

@@ -1708,7 +1708,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         drawCraft(world, data)
         drawCompanionButton(world, data)
         drawAbilityButtons(world, data)
-        drawHint(world)
+        drawHint(world, cam.x, cam.y, tile)
         drawAnalyze(world, data)
         drawLayoutEditor(data)
         drawGuardianBar(world, data)
@@ -4790,7 +4790,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
     }
 
     /** The hint uses a bottom safe lane in both orientations; it yields when touch controls leave no clear space. */
-    private fun drawHint(world: WorldSim) {
+    private fun drawHint(world: WorldSim, camX: Float, camY: Float, tilePx: Float) {
         input.overlayExcludedRect = null
         hintWasRendered = false
         if (hintFrames <= 0 || hint.isEmpty() || panelOpen(world) || world.story.dialogueActive) return
@@ -4805,7 +4805,14 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
             talkRect.takeIf { input.attackExcludedRect != null },
         ).map { rect -> HudRectDp(rect[0] / density, rect[1] / density, rect[2] / density, rect[3] / density) }
         val hud = AndroidHudMetrics.forViewport(widthDp, heightDp, additionalHudRows(world))
+        val playerFeet = world.player.position
+        val playerRect = AndroidHudMetrics.playerExclusionRect(
+            feetXdp = (playerFeet.x - camX) * tilePx / density,
+            feetYdp = (playerFeet.y - camY) * tilePx / density,
+            tileSizeDp = tilePx / density,
+        )
         val reservedHudRects = buildList {
+            add(playerRect)
             add(HudRectDp(0f, 0f, widthDp, hud.rowTopDp + (2 + additionalHudRows(world)) * 36f))
             if (hud.showMinimap && showMinimap && !showMap) {
                 add(HudRectDp(12f, hud.minimapTopDp, 84f, 84f))
