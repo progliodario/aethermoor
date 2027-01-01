@@ -138,26 +138,16 @@ add("death_save", 980, 420, [
 
 # ------------------------------------------------------------------------------------------------ footsteps
 STEPS = {
-    # Soft contact first, then the material's characteristic body or resonance.
-    "grass": [L("noise", 3500, 650, 540, 2, 82, highpass=260, lowpass=3600),
-              L("noise", 500, 140, 180, 0, 70, lowpass=560)],
-    "dirt": [L("noise", 1900, 250, 520, 2, 75, highpass=80, lowpass=2300),
-             L("sine", 88, 62, 150, 0, 65, lowpass=190)],
-    "sand": [L("noise", 4200, 1200, 410, 8, 102, highpass=440, lowpass=4800),
-             L("noise", 780, 260, 170, 14, 88, highpass=100, lowpass=1400)],
-    "snow": [L("noise", 6200, 1500, 420, 2, 95, highpass=1050, lowpass=7200),
-             L("noise", 2200, 650, 200, 12, 105, highpass=300, lowpass=3400)],
-    "stone": [L("noise", 4300, 850, 390, 0, 48, highpass=850, lowpass=5200),
-              L("sine", 165, 108, 420, 0, 66, lowpass=430)],
-    "wood": [L("sine", 190, 112, 470, 0, 76, lowpass=470),
-             L("noise", 2500, 600, 270, 0, 54, highpass=210, lowpass=2800),
-             L("triangle", 340, 250, 140, 0, 80, lowpass=1000)],
-    "water": [L("noise", 4200, 480, 380, 5, 120, highpass=120, lowpass=3600),
-              L("sine", 760, 340, 190, 0, 112, lowpass=1400)],
-    "moss": [L("noise", 2200, 420, 420, 4, 90, highpass=160, lowpass=2300),
-             L("sine", 76, 52, 140, 0, 72, lowpass=180)],
-    "ash": [L("noise", 2500, 300, 390, 2, 80, highpass=240, lowpass=2500),
-            L("sine", 70, 42, 140, 0, 62, lowpass=180)],
+    # Low, short contact plus a restrained material signature; repeated steps stay comfortable.
+    "grass": [L("noise", 1500, 360, 390, 4, 76, highpass=110, lowpass=1750), L("noise", 260, 105, 150, 0, 68, lowpass=390)],
+    "dirt": [L("noise", 1050, 210, 390, 3, 70, highpass=65, lowpass=1250), L("sine", 78, 54, 170, 0, 68, lowpass=150)],
+    "sand": [L("noise", 1850, 620, 340, 10, 104, highpass=180, lowpass=2200), L("noise", 430, 180, 170, 12, 88, highpass=55, lowpass=760)],
+    "snow": [L("noise", 2400, 760, 350, 3, 96, highpass=260, lowpass=2850), L("noise", 920, 300, 180, 12, 105, highpass=100, lowpass=1350)],
+    "stone": [L("noise", 1850, 420, 310, 0, 50, highpass=280, lowpass=2200), L("sine", 148, 92, 390, 0, 70, lowpass=360)],
+    "wood": [L("sine", 172, 102, 410, 0, 78, lowpass=390), L("noise", 1250, 330, 210, 0, 58, highpass=95, lowpass=1500), L("triangle", 275, 205, 110, 0, 82, lowpass=720)],
+    "water": [L("noise", 2100, 330, 330, 5, 122, highpass=75, lowpass=2250), L("sine", 520, 245, 170, 0, 115, lowpass=920)],
+    "moss": [L("noise", 1250, 260, 330, 5, 92, highpass=85, lowpass=1400), L("sine", 68, 46, 155, 0, 76, lowpass=145)],
+    "ash": [L("noise", 1400, 220, 320, 3, 82, highpass=110, lowpass=1550), L("sine", 62, 38, 155, 0, 66, lowpass=145)],
 }
 for ground, layers in STEPS.items():
     variants(f"step_{ground}", 112, 510, layers)
