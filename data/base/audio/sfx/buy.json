@@ -1,35 +1,35 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/buy",
-  "duration_ms": 260,
-  "volume_pm": 290,
+  "duration_ms": 300,
+  "volume_pm": 260,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 262,
-      "freq_end": 330,
-      "volume_pm": 160,
+      "freq_start": 220,
+      "freq_end": 262,
+      "volume_pm": 125,
       "attack_ms": 0,
-      "decay_ms": 230,
-      "lowpass_hz": 900
+      "decay_ms": 250,
+      "lowpass_hz": 620
     },
     {
       "wave": "sine",
-      "freq_start": 392,
+      "freq_start": 330,
       "freq_end": 392,
-      "volume_pm": 130,
-      "attack_ms": 80,
-      "decay_ms": 170,
-      "lowpass_hz": 1100
+      "volume_pm": 105,
+      "attack_ms": 85,
+      "decay_ms": 210,
+      "lowpass_hz": 850
     },
     {
       "wave": "triangle",
-      "freq_start": 494,
+      "freq_start": 440,
       "freq_end": 494,
-      "volume_pm": 90,
-      "attack_ms": 150,
-      "decay_ms": 100,
-      "lowpass_hz": 1300
+      "volume_pm": 55,
+      "attack_ms": 170,
+      "decay_ms": 115,
+      "lowpass_hz": 980
     }
   ]
 }

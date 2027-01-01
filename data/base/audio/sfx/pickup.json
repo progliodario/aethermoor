@@ -1,27 +1,36 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/pickup",
-  "duration_ms": 160,
-  "volume_pm": 300,
+  "duration_ms": 190,
+  "volume_pm": 280,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 520,
-      "freq_end": 620,
-      "volume_pm": 180,
+      "freq_start": 392,
+      "freq_end": 523,
+      "volume_pm": 135,
       "attack_ms": 0,
-      "decay_ms": 145,
-      "lowpass_hz": 1100
+      "decay_ms": 170,
+      "lowpass_hz": 760
+    },
+    {
+      "wave": "triangle",
+      "freq_start": 196,
+      "freq_end": 262,
+      "volume_pm": 75,
+      "attack_ms": 12,
+      "decay_ms": 155,
+      "lowpass_hz": 480
     },
     {
       "wave": "noise",
-      "freq_start": 900,
-      "freq_end": 400,
-      "volume_pm": 75,
+      "freq_start": 620,
+      "freq_end": 280,
+      "volume_pm": 38,
       "attack_ms": 0,
-      "decay_ms": 110,
-      "highpass_hz": 80,
-      "lowpass_hz": 1000
+      "decay_ms": 85,
+      "highpass_hz": 100,
+      "lowpass_hz": 680
     }
   ]
 }

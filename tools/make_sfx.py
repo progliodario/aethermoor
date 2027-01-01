@@ -283,30 +283,34 @@ for family, rows in CREATURES.items():
         add(f"{family}_{kind}", duration, volume, layers)
 
 # ------------------------------------------------------------------------------------------------ the bag and the shops
-add("pickup", 160, 300, [
-    L("sine", 520, 620, 180, 0, 145, lowpass=1100),
-    L("noise", 900, 400, 75, 0, 110, highpass=80, lowpass=1000),
+add("pickup", 190, 280, [
+    L("sine", 392, 523, 135, 0, 170, lowpass=760),
+    L("triangle", 196, 262, 75, 12, 155, lowpass=480),
+    L("noise", 620, 280, 38, 0, 85, highpass=100, lowpass=680),
 ])
-add("coin", 180, 280, [
-    L("triangle", 330, 260, 180, 0, 160, lowpass=850),
-    L("sine", 660, 520, 80, 10, 130, lowpass=1300),
+add("coin", 210, 250, [
+    L("sine", 330, 392, 125, 0, 190, lowpass=780),
+    L("triangle", 196, 247, 70, 5, 170, lowpass=520),
+    L("noise", 1250, 520, 45, 0, 70, highpass=320, lowpass=1450),
 ])
-add("buy", 260, 290, [
-    L("sine", 262, 330, 160, 0, 230, lowpass=900),
-    L("sine", 392, 392, 130, 80, 170, lowpass=1100),
-    L("triangle", 494, 494, 90, 150, 100, lowpass=1300),
+add("buy", 300, 260, [
+    L("sine", 220, 262, 125, 0, 250, lowpass=620),
+    L("sine", 330, 392, 105, 85, 210, lowpass=850),
+    L("triangle", 440, 494, 55, 170, 115, lowpass=980),
 ])
-add("sell", 230, 270, [
-    L("sine", 392, 330, 150, 0, 200, lowpass=900),
-    L("sine", 330, 262, 120, 70, 150, lowpass=850),
+add("sell", 260, 245, [
+    L("sine", 392, 330, 110, 0, 220, lowpass=760),
+    L("sine", 294, 220, 85, 70, 180, lowpass=620),
 ])
-add("equip_weapon", 220, 300, [
-    L("noise", 2800, 700, 220, 0, 160, highpass=240, lowpass=3000),
-    L("sine", 260, 170, 160, 0, 200, lowpass=800),
+add("equip_weapon", 190, 260, [
+    L("noise", 2100, 620, 145, 0, 125, highpass=260, lowpass=2250),
+    L("triangle", 196, 110, 130, 0, 170, lowpass=520),
+    L("sine", 392, 294, 55, 8, 150, lowpass=720),
 ])
-add("equip_armor", 240, 290, [
-    L("noise", 1500, 400, 210, 0, 180, highpass=70, lowpass=1700),
-    L("sine", 140, 100, 180, 0, 210, lowpass=420),
+add("equip_armor", 220, 255, [
+    L("noise", 1050, 320, 125, 0, 165, highpass=70, lowpass=1200),
+    L("sine", 110, 82, 145, 0, 190, lowpass=320),
+    L("triangle", 220, 165, 65, 20, 170, lowpass=520),
 ])
 add("use_heal", 600, 300, [
     L("sine", 262, 262, 170, 0, 320, lowpass=750),
