@@ -1,32 +1,32 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/region_enter",
-  "duration_ms": 900,
-  "volume_pm": 500,
+  "duration_ms": 950,
+  "volume_pm": 340,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 392,
-      "freq_end": 392,
-      "volume_pm": 300,
-      "attack_ms": 100,
+      "freq_start": 262,
+      "freq_end": 262,
+      "volume_pm": 150,
+      "attack_ms": 80,
+      "decay_ms": 850
+    },
+    {
+      "wave": "sine",
+      "freq_start": 330,
+      "freq_end": 330,
+      "volume_pm": 140,
+      "attack_ms": 180,
       "decay_ms": 780
     },
     {
       "wave": "sine",
-      "freq_start": 494,
-      "freq_end": 494,
-      "volume_pm": 250,
-      "attack_ms": 200,
-      "decay_ms": 680
-    },
-    {
-      "wave": "sine",
-      "freq_start": 587,
-      "freq_end": 587,
-      "volume_pm": 250,
-      "attack_ms": 300,
-      "decay_ms": 580
+      "freq_start": 392,
+      "freq_end": 392,
+      "volume_pm": 130,
+      "attack_ms": 280,
+      "decay_ms": 700
     }
   ]
 }

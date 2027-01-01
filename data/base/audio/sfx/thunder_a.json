@@ -1,26 +1,29 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/thunder_a",
-  "duration_ms": 2200,
-  "volume_pm": 800,
+  "duration_ms": 2300,
+  "volume_pm": 470,
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 220,
-      "freq_end": 60,
-      "volume_pm": 800,
-      "attack_ms": 80,
-      "decay_ms": 2100,
-      "am_dhz": 25,
-      "am_depth_pm": 700
+      "freq_start": 900,
+      "freq_end": 55,
+      "volume_pm": 590,
+      "attack_ms": 0,
+      "decay_ms": 2200,
+      "am_dhz": 15,
+      "am_depth_pm": 250,
+      "highpass_hz": 45,
+      "lowpass_hz": 620
     },
     {
-      "wave": "saw",
-      "freq_start": 50,
-      "freq_end": 30,
-      "volume_pm": 400,
+      "wave": "sine",
+      "freq_start": 58,
+      "freq_end": 32,
+      "volume_pm": 360,
       "attack_ms": 0,
-      "decay_ms": 2000
+      "decay_ms": 2100,
+      "lowpass_hz": 140
     }
   ]
 }
