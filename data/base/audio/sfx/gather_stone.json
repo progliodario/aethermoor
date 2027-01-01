@@ -1,36 +1,36 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/gather_stone",
-  "duration_ms": 210,
-  "volume_pm": 520,
+  "duration_ms": 190,
+  "volume_pm": 340,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 152,
-      "freq_end": 78,
-      "volume_pm": 620,
+      "freq_start": 110,
+      "freq_end": 55,
+      "volume_pm": 320,
       "attack_ms": 0,
-      "decay_ms": 155,
-      "lowpass_hz": 520
+      "decay_ms": 165,
+      "lowpass_hz": 320
     },
     {
       "wave": "noise",
-      "freq_start": 2800,
-      "freq_end": 480,
-      "volume_pm": 300,
+      "freq_start": 1600,
+      "freq_end": 220,
+      "volume_pm": 160,
       "attack_ms": 0,
-      "decay_ms": 85,
-      "highpass_hz": 260,
-      "lowpass_hz": 3200
+      "decay_ms": 130,
+      "highpass_hz": 100,
+      "lowpass_hz": 1800
     },
     {
       "wave": "triangle",
-      "freq_start": 680,
-      "freq_end": 420,
-      "volume_pm": 120,
+      "freq_start": 300,
+      "freq_end": 180,
+      "volume_pm": 70,
       "attack_ms": 0,
-      "decay_ms": 165,
-      "lowpass_hz": 1500
+      "decay_ms": 160,
+      "lowpass_hz": 650
     }
   ]
 }

@@ -1,35 +1,35 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/gather_water",
-  "duration_ms": 320,
-  "volume_pm": 460,
+  "duration_ms": 260,
+  "volume_pm": 310,
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 3600,
-      "freq_end": 520,
-      "volume_pm": 360,
-      "attack_ms": 0,
-      "decay_ms": 250,
-      "highpass_hz": 300,
-      "lowpass_hz": 3700
-    },
-    {
-      "wave": "sine",
-      "freq_start": 880,
-      "freq_end": 510,
-      "volume_pm": 210,
+      "freq_start": 1800,
+      "freq_end": 400,
+      "volume_pm": 180,
       "attack_ms": 0,
       "decay_ms": 220,
-      "lowpass_hz": 1600
+      "highpass_hz": 100,
+      "lowpass_hz": 2000
     },
     {
       "wave": "sine",
-      "freq_start": 540,
-      "freq_end": 310,
-      "volume_pm": 170,
-      "attack_ms": 55,
-      "decay_ms": 190,
+      "freq_start": 440,
+      "freq_end": 220,
+      "volume_pm": 140,
+      "attack_ms": 0,
+      "decay_ms": 230,
+      "lowpass_hz": 850
+    },
+    {
+      "wave": "noise",
+      "freq_start": 900,
+      "freq_end": 250,
+      "volume_pm": 70,
+      "attack_ms": 50,
+      "decay_ms": 180,
       "lowpass_hz": 1100
     }
   ]

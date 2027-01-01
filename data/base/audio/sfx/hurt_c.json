@@ -2,26 +2,34 @@
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/hurt_c",
   "duration_ms": 250,
-  "volume_pm": 520,
+  "volume_pm": 300,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 117,
-      "freq_end": 49,
-      "volume_pm": 620,
+      "freq_start": 96,
+      "freq_end": 42,
+      "volume_pm": 340,
       "attack_ms": 0,
-      "decay_ms": 238,
-      "lowpass_hz": 520
+      "decay_ms": 90,
+      "lowpass_hz": 360
+    },
+    {
+      "wave": "sine",
+      "freq_start": 86,
+      "freq_end": 36,
+      "volume_pm": 260,
+      "attack_ms": 100,
+      "decay_ms": 140,
+      "lowpass_hz": 300
     },
     {
       "wave": "noise",
-      "freq_start": 1610,
-      "freq_end": 202,
-      "volume_pm": 290,
+      "freq_start": 420,
+      "freq_end": 70,
+      "volume_pm": 70,
       "attack_ms": 0,
-      "decay_ms": 170,
-      "highpass_hz": 100,
-      "lowpass_hz": 1250
+      "decay_ms": 175,
+      "lowpass_hz": 520
     }
   ]
 }

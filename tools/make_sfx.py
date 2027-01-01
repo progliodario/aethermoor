@@ -71,79 +71,86 @@ add("swing_c", 165, 350, [
     L("noise", 4200, 1200, 360, 0, 145, highpass=500, lowpass=4400),
     L("triangle", 440, 180, 130, 0, 150, lowpass=1100),
 ])
-add("power", 470, 520, [
-    L("sine", 62, 36, 680, 3, 440, lowpass=240),
-    L("noise", 1700, 180, 260, 2, 400, highpass=90, lowpass=1400),
-    L("triangle", 180, 75, 170, 0, 340, lowpass=620),
+add("power", 460, 390, [
+    L("sine", 55, 28, 540, 3, 420, lowpass=150),
+    L("noise", 950, 75, 180, 2, 400, highpass=45, lowpass=700),
+    L("triangle", 150, 48, 130, 0, 350, lowpass=500),
 ])
 add("dodge", 185, 360, [
     L("noise", 3500, 650, 420, 3, 155, highpass=420, lowpass=3600),
     L("sine", 210, 360, 160, 8, 160, lowpass=780),
 ])
-variants("hurt", 250, 520, [
-    L("sine", 128, 54, 620, 0, 238, lowpass=520),
-    L("noise", 1750, 220, 290, 0, 170, highpass=100, lowpass=1250),
+add("hurt_a", 230, 310, [
+    L("sine", 112, 55, 360, 0, 215, lowpass=420),
+    L("noise", 480, 110, 140, 0, 160, lowpass=620),
+])
+add("hurt_b", 245, 305, [
+    L("noise", 1200, 250, 220, 0, 205, highpass=65, lowpass=1300),
+    L("triangle", 138, 62, 140, 0, 225, lowpass=420),
+])
+add("hurt_c", 250, 300, [
+    L("sine", 96, 42, 340, 0, 90, lowpass=360),
+    L("sine", 86, 36, 260, 100, 140, lowpass=300),
+    L("noise", 420, 70, 70, 0, 175, lowpass=520),
 ])
 add("parry", 250, 360, [
     L("noise", 3200, 450, 230, 0, 110, highpass=450, lowpass=3400),
     L("sine", 520, 330, 210, 0, 220, lowpass=950),
     L("triangle", 780, 520, 80, 10, 200, lowpass=1600),
 ])
-add("gather_plant", 230, 470, [
-    L("noise", 4400, 1700, 520, 1, 180, highpass=700, lowpass=5400),
-    L("triangle", 520, 360, 180, 0, 150, lowpass=1300),
+add("gather_plant", 200, 320, [
+    L("noise", 2100, 700, 230, 0, 175, highpass=120, lowpass=2300),
+    L("triangle", 280, 210, 100, 0, 160, lowpass=700),
 ])
-add("gather_wood", 240, 500, [
-    L("triangle", 185, 112, 580, 0, 165, lowpass=520),
-    L("noise", 2400, 420, 290, 0, 105, highpass=130, lowpass=2100),
-    L("sine", 340, 280, 110, 0, 190, lowpass=780),
+add("gather_wood", 230, 330, [
+    L("triangle", 145, 85, 280, 0, 190, lowpass=420),
+    L("noise", 1000, 240, 120, 0, 150, highpass=90, lowpass=1300),
+    L("sine", 240, 180, 70, 0, 190, lowpass=600),
 ])
-add("gather_water", 320, 460, [
-    L("noise", 3600, 520, 360, 0, 250, highpass=300, lowpass=3700),
-    L("sine", 880, 510, 210, 0, 220, lowpass=1600),
-    L("sine", 540, 310, 170, 55, 190, lowpass=1100),
+add("gather_water", 260, 310, [
+    L("noise", 1800, 400, 180, 0, 220, highpass=100, lowpass=2000),
+    L("sine", 440, 220, 140, 0, 230, lowpass=850),
+    L("noise", 900, 250, 70, 50, 180, lowpass=1100),
 ])
-add("gather_stone", 210, 520, [
-    L("sine", 152, 78, 620, 0, 155, lowpass=520),
-    L("noise", 2800, 480, 300, 0, 85, highpass=260, lowpass=3200),
-    L("triangle", 680, 420, 120, 0, 165, lowpass=1500),
+add("gather_stone", 190, 340, [
+    L("sine", 110, 55, 320, 0, 165, lowpass=320),
+    L("noise", 1600, 220, 160, 0, 130, highpass=100, lowpass=1800),
+    L("triangle", 300, 180, 70, 0, 160, lowpass=650),
 ])
 add("craft", 360, 280, [
     L("noise", 1600, 450, 150, 0, 150, highpass=150, lowpass=1800),
     L("sine", 220, 330, 150, 40, 280, lowpass=750),
     L("sine", 330, 440, 100, 150, 190, lowpass=1050),
 ])
-add("death", 950, 500, [
-    L("sine", 196, 49, 620, 0, 900, lowpass=480),
-    L("triangle", 98, 36, 180, 0, 850, lowpass=300),
-    L("noise", 520, 90, 150, 0, 760, highpass=45, lowpass=650),
+add("death", 900, 360, [
+    L("sine", 146, 34, 480, 0, 860, lowpass=420),
+    L("triangle", 73, 26, 160, 0, 840, lowpass=220),
+    L("noise", 420, 55, 90, 0, 720, highpass=30, lowpass=480),
 ])
 add("crit", 240, 370, [
     L("noise", 2400, 600, 210, 0, 140, highpass=240, lowpass=2500),
     L("triangle", 620, 370, 220, 0, 210, lowpass=1500),
     L("sine", 390, 510, 90, 8, 180, lowpass=1000),
 ])
-add("weak", 340, 380, [
-    L("sine", 740, 520, 260, 4, 320, lowpass=1400),
-    L("sine", 370, 310, 170, 0, 280, lowpass=800),
+add("weak", 250, 260, [
+    L("sine", 280, 210, 180, 0, 230, lowpass=700),
+    L("triangle", 140, 90, 80, 0, 210, lowpass=400),
 ])
-add("level_up", 720, 440, [
-    L("sine", 392, 392, 260, 0, 170),
-    L("sine", 494, 494, 260, 150, 190),
-    L("sine", 587, 587, 250, 300, 210),
-    L("sine", 784, 784, 240, 450, 260),
+add("level_up", 660, 300, [
+    L("sine", 196, 196, 180, 0, 210, lowpass=650),
+    L("sine", 262, 262, 160, 130, 250, lowpass=800),
+    L("sine", 330, 330, 130, 270, 260, lowpass=950),
+    L("sine", 392, 392, 100, 410, 230, lowpass=1100),
 ])
 add("heartbeat", 480, 420, [
     L("sine", 58, 46, 620, 0, 115, lowpass=180),
     L("sine", 52, 40, 440, 215, 125, lowpass=160),
 ])
-add("death_save", 980, 420, [
-    L("sine", 262, 262, 240, 0, 880),
-    L("sine", 330, 330, 220, 90, 880),
-    L("sine", 392, 392, 200, 180, 830),
-    L("sine", 523, 523, 170, 270, 780),
+add("death_save", 720, 290, [
+    L("sine", 220, 220, 170, 0, 640, lowpass=700),
+    L("sine", 262, 262, 145, 120, 560, lowpass=850),
+    L("sine", 330, 330, 110, 260, 430, lowpass=1050),
 ])
-
 # ------------------------------------------------------------------------------------------------ footsteps
 STEPS = {
     # Low, short contact plus a restrained material signature; repeated steps stay comfortable.
@@ -442,12 +449,33 @@ add("stone_travel", 650, 270, [
     L("sine", 130, 260, 180, 0, 580, lowpass=700),
     L("triangle", 260, 390, 70, 80, 500, lowpass=1100),
 ])
-add("rain_start", 520, 270, [L("noise", 2500, 1700, 200, 80, 420, highpass=220, lowpass=4600)])
-add("rain_stop", 620, 240, [L("noise", 2600, 900, 170, 0, 590, highpass=140, lowpass=3800)])
-add("thunder_a", 2300, 470, [L("noise", 900, 55, 590, 0, 2200, highpass=45, lowpass=620, am=(15, 250)), L("sine", 58, 32, 360, 0, 2100, lowpass=140)])
-add("thunder_b", 1850, 450, [L("noise", 1200, 80, 540, 0, 1750, highpass=55, lowpass=850, am=(12, 220)), L("sine", 72, 38, 330, 0, 1680, lowpass=160)])
-add("dawn", 1500, 300, [L("sine", 1046, 1318, 110, 0, 260), L("sine", 784, 988, 120, 330, 260), L("sine", 1175, 1568, 90, 700, 250), L("sine", 880, 1175, 100, 1010, 260)])
-add("nightfall", 1550, 300, [L("sine", 196, 196, 240, 0, 1450), L("sine", 294, 294, 150, 0, 1350), L("sine", 392, 392, 100, 0, 1250)])
+add("rain_start", 420, 220, [
+    L("noise", 1500, 550, 180, 30, 380, highpass=60, lowpass=1800),
+    L("noise", 650, 220, 80, 80, 310, lowpass=900),
+])
+add("rain_stop", 500, 200, [
+    L("noise", 1200, 300, 150, 0, 470, highpass=45, lowpass=1400),
+    L("noise", 500, 110, 65, 0, 450, lowpass=700),
+])
+add("thunder_a", 1800, 360, [
+    L("noise", 480, 38, 420, 0, 1750, am=(15, 150), highpass=30, lowpass=550),
+    L("sine", 55, 28, 240, 0, 1700, lowpass=130),
+])
+add("thunder_b", 1550, 330, [
+    L("noise", 600, 50, 380, 0, 1500, am=(12, 130), highpass=35, lowpass=680),
+    L("sine", 65, 33, 220, 0, 1450, lowpass=150),
+])
+add("dawn", 1200, 240, [
+    L("sine", 330, 392, 110, 0, 350, lowpass=900),
+    L("sine", 392, 494, 100, 260, 360, lowpass=1050),
+    L("sine", 494, 587, 75, 540, 350, lowpass=1200),
+    L("sine", 587, 659, 55, 820, 330, lowpass=1300),
+])
+add("nightfall", 1300, 250, [
+    L("sine", 146, 146, 180, 0, 1200, lowpass=450),
+    L("sine", 220, 220, 115, 0, 1120, lowpass=650),
+    L("sine", 294, 294, 75, 0, 1050, lowpass=850),
+])
 
 
 # ------------------------------------------------------------------------------------------------ the ambience (loops)
