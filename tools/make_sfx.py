@@ -108,11 +108,10 @@ add("gather_stone", 210, 520, [
     L("noise", 2800, 480, 300, 0, 85, highpass=260, lowpass=3200),
     L("triangle", 680, 420, 120, 0, 165, lowpass=1500),
 ])
-add("craft", 480, 440, [
-    L("noise", 3200, 850, 260, 0, 100, highpass=450, lowpass=3600),
-    L("sine", 440, 440, 260, 0, 190),
-    L("sine", 554, 554, 240, 110, 200),
-    L("sine", 659, 659, 220, 220, 240),
+add("craft", 360, 280, [
+    L("noise", 1600, 450, 150, 0, 150, highpass=150, lowpass=1800),
+    L("sine", 220, 330, 150, 40, 280, lowpass=750),
+    L("sine", 330, 440, 100, 150, 190, lowpass=1050),
 ])
 add("death", 950, 500, [
     L("sine", 196, 49, 620, 0, 900, lowpass=480),
@@ -277,16 +276,49 @@ for family, rows in CREATURES.items():
         add(f"{family}_{kind}", duration, volume, layers)
 
 # ------------------------------------------------------------------------------------------------ the bag and the shops
-add("pickup", 180, 430, [L("sine", 784, 988, 280, 0, 145), L("sine", 1175, 1175, 120, 18, 110)])
-add("coin", 210, 400, [L("sine", 988, 784, 300, 0, 170), L("sine", 1480, 1175, 130, 0, 115)])
-add("buy", 380, 420, [L("sine", 392, 392, 210, 0, 100), L("sine", 494, 494, 210, 90, 115), L("sine", 587, 587, 220, 190, 175)])
-add("sell", 320, 390, [L("sine", 587, 587, 220, 0, 100), L("sine", 494, 494, 210, 90, 105), L("sine", 392, 392, 190, 190, 120)])
-add("equip_weapon", 260, 430, [L("noise", 3700, 750, 340, 0, 145, highpass=650, lowpass=5100), L("triangle", 480, 220, 300, 0, 230, lowpass=1600)])
-add("equip_armor", 300, 420, [L("noise", 2500, 500, 280, 4, 190, highpass=180, lowpass=3000), L("sine", 165, 120, 320, 0, 250, lowpass=520)])
-add("use_heal", 560, 420, [L("sine", 392, 392, 220, 0, 230), L("sine", 494, 494, 220, 100, 250), L("sine", 587, 587, 210, 200, 270), L("sine", 784, 784, 180, 320, 250)])
-add("use_mana", 620, 410, [L("sine", 330, 660, 300, 15, 560, am=(35, 250)), L("sine", 495, 990, 180, 40, 520, am=(45, 220))])
-add("use_other", 210, 360, [L("sine", 320, 230, 270, 0, 190, lowpass=760), L("noise", 1600, 380, 180, 0, 110, highpass=120, lowpass=1400)])
-add("eat", 320, 370, [L("noise", 2400, 650, 330, 0, 90, highpass=240, lowpass=2800), L("noise", 1800, 420, 270, 105, 85, highpass=180, lowpass=1900)])
+add("pickup", 160, 300, [
+    L("sine", 520, 620, 180, 0, 145, lowpass=1100),
+    L("noise", 900, 400, 75, 0, 110, highpass=80, lowpass=1000),
+])
+add("coin", 180, 280, [
+    L("triangle", 330, 260, 180, 0, 160, lowpass=850),
+    L("sine", 660, 520, 80, 10, 130, lowpass=1300),
+])
+add("buy", 260, 290, [
+    L("sine", 262, 330, 160, 0, 230, lowpass=900),
+    L("sine", 392, 392, 130, 80, 170, lowpass=1100),
+    L("triangle", 494, 494, 90, 150, 100, lowpass=1300),
+])
+add("sell", 230, 270, [
+    L("sine", 392, 330, 150, 0, 200, lowpass=900),
+    L("sine", 330, 262, 120, 70, 150, lowpass=850),
+])
+add("equip_weapon", 220, 300, [
+    L("noise", 2800, 700, 220, 0, 160, highpass=240, lowpass=3000),
+    L("sine", 260, 170, 160, 0, 200, lowpass=800),
+])
+add("equip_armor", 240, 290, [
+    L("noise", 1500, 400, 210, 0, 180, highpass=70, lowpass=1700),
+    L("sine", 140, 100, 180, 0, 210, lowpass=420),
+])
+add("use_heal", 600, 300, [
+    L("sine", 262, 262, 170, 0, 320, lowpass=750),
+    L("sine", 330, 330, 155, 100, 320, lowpass=900),
+    L("sine", 392, 392, 130, 210, 310, lowpass=1100),
+    L("sine", 494, 494, 100, 320, 260, lowpass=1300),
+])
+add("use_mana", 420, 280, [
+    L("sine", 260, 520, 210, 10, 390, am=(24, 140), lowpass=1200),
+    L("triangle", 390, 660, 85, 40, 360, lowpass=1600),
+])
+add("use_other", 155, 240, [
+    L("triangle", 250, 180, 170, 0, 145, lowpass=600),
+    L("noise", 600, 180, 55, 0, 100, lowpass=750),
+])
+add("eat", 270, 260, [
+    L("noise", 1800, 550, 240, 0, 90, highpass=140, lowpass=1800),
+    L("noise", 1100, 400, 140, 100, 110, highpass=90, lowpass=1300),
+])
 
 
 # ------------------------------------------------------------------------------------------------ the interface
@@ -306,31 +338,110 @@ add("ui_back", 118, 270, [
 add("ui_error", 155, 260, [
     L("sine", 196, 174, 165, 0, 142, lowpass=420),
 ])
-add("open_bag", 250, 360, [L("noise", 2100, 580, 260, 0, 170, highpass=160, lowpass=2200), L("triangle", 280, 410, 200, 0, 210, lowpass=1100)])
-add("close_bag", 195, 330, [L("noise", 1700, 430, 230, 0, 130, highpass=120, lowpass=1850), L("triangle", 420, 250, 150, 0, 150, lowpass=1000)])
-add("open_map", 360, 350, [L("noise", 2600, 700, 250, 8, 300, highpass=180, lowpass=2700), L("sine", 330, 494, 160, 20, 300)])
-add("close_map", 275, 330, [L("noise", 2300, 550, 210, 4, 220, highpass=160, lowpass=2300), L("sine", 494, 330, 130, 0, 250)])
-add("open_journal", 300, 340, [L("noise", 3100, 820, 240, 0, 170, highpass=230, lowpass=3300), L("sine", 392, 440, 190, 15, 270)])
-add("close_journal", 220, 320, [L("noise", 2400, 500, 210, 0, 150, highpass=170, lowpass=2400), L("sine", 440, 330, 150, 0, 185)])
-add("open_shop", 390, 360, [L("sine", 392, 494, 220, 0, 280), L("sine", 587, 587, 180, 110, 260), L("noise", 2200, 900, 110, 0, 140, highpass=300, lowpass=2500)])
-add("close_shop", 230, 330, [L("sine", 494, 392, 220, 0, 200), L("sine", 330, 330, 130, 50, 160)])
-add("open_board", 340, 340, [L("noise", 2200, 650, 220, 0, 160, highpass=160, lowpass=2600), L("sine", 330, 392, 210, 20, 290)])
-add("close_board", 220, 320, [L("sine", 392, 330, 190, 0, 180), L("noise", 1600, 420, 130, 0, 105, highpass=130, lowpass=1600)])
-add("open_travel", 580, 380, [L("sine", 330, 392, 190, 0, 530), L("sine", 440, 523, 180, 60, 500), L("sine", 587, 659, 130, 120, 450)])
-add("close_travel", 300, 330, [L("sine", 523, 392, 200, 0, 270)])
-add("dialogue_open", 190, 320, [L("sine", 392, 440, 230, 0, 180, lowpass=1500)])
-add("dialogue_close", 180, 300, [L("sine", 440, 392, 210, 0, 170, lowpass=1300)])
-variants("dialogue_next", 74, 270, [L("sine", 520, 520, 180, 0, 68)])
-add("tab", 78, 270, [L("sine", 620, 690, 170, 0, 72)])
+add("open_bag", 190, 280, [
+    L("noise", 1600, 520, 200, 0, 150, highpass=100, lowpass=1700),
+    L("triangle", 210, 330, 120, 0, 160, lowpass=700),
+])
+add("close_bag", 150, 250, [
+    L("noise", 1100, 280, 180, 0, 120, highpass=65, lowpass=1200),
+    L("sine", 180, 110, 110, 0, 130, lowpass=380),
+])
+add("open_map", 330, 290, [
+    L("noise", 2100, 650, 200, 0, 290, highpass=180, lowpass=2400),
+    L("triangle", 220, 392, 120, 15, 290, lowpass=800),
+])
+add("close_map", 245, 270, [
+    L("noise", 1800, 500, 180, 0, 215, highpass=120, lowpass=2000),
+    L("sine", 392, 196, 100, 0, 225, lowpass=700),
+])
+add("open_journal", 190, 280, [
+    L("noise", 2400, 1050, 180, 0, 160, highpass=250, lowpass=2700),
+    L("triangle", 320, 392, 90, 0, 170, lowpass=950),
+])
+add("close_journal", 155, 260, [
+    L("noise", 1900, 800, 160, 0, 135, highpass=180, lowpass=2200),
+    L("sine", 392, 262, 100, 0, 140, lowpass=750),
+])
+add("open_shop", 290, 270, [
+    L("noise", 1500, 550, 120, 0, 240, highpass=120, lowpass=1800),
+    L("sine", 260, 330, 110, 0, 260, lowpass=750),
+    L("triangle", 392, 330, 60, 70, 190, lowpass=950),
+])
+add("close_shop", 220, 250, [
+    L("sine", 330, 220, 180, 0, 190, lowpass=700),
+    L("noise", 900, 300, 65, 0, 130, lowpass=1050),
+])
+add("open_board", 240, 290, [
+    L("triangle", 190, 140, 240, 0, 225, lowpass=500),
+    L("noise", 1000, 300, 85, 0, 150, lowpass=1200),
+])
+add("close_board", 180, 260, [
+    L("triangle", 220, 150, 200, 0, 165, lowpass=520),
+    L("noise", 850, 280, 60, 0, 110, lowpass=950),
+])
+add("open_travel", 420, 300, [
+    L("sine", 220, 330, 170, 0, 390, lowpass=800),
+    L("sine", 330, 440, 115, 70, 330, lowpass=1100),
+    L("noise", 1200, 250, 45, 0, 280, lowpass=1500),
+])
+add("close_travel", 240, 270, [
+    L("sine", 440, 220, 175, 0, 220, lowpass=850),
+    L("triangle", 220, 110, 55, 0, 200, lowpass=450),
+])
+add("dialogue_open", 140, 250, [
+    L("sine", 330, 392, 170, 0, 130, lowpass=850),
+    L("triangle", 196, 220, 65, 0, 120, lowpass=420),
+])
+add("dialogue_close", 135, 240, [
+    L("sine", 392, 330, 155, 0, 125, lowpass=820),
+    L("triangle", 220, 196, 55, 0, 115, lowpass=400),
+])
+add("dialogue_next_a", 66, 220, [
+    L("triangle", 440, 392, 135, 0, 60, lowpass=900),
+])
+add("dialogue_next_b", 70, 220, [
+    L("noise", 1200, 500, 90, 0, 60, highpass=120, lowpass=1300),
+    L("sine", 400, 360, 65, 0, 64, lowpass=700),
+])
+add("dialogue_next_c", 64, 220, [
+    L("sine", 480, 430, 130, 0, 58, lowpass=900),
+])
+add("tab", 70, 210, [
+    L("triangle", 360, 320, 110, 0, 65, lowpass=750),
+])
 
 
 # ------------------------------------------------------------------------------------------------ quests and the world
-add("quest_accept", 430, 400, [L("sine", 392, 392, 210, 0, 155), L("sine", 494, 494, 200, 135, 225)])
-add("quest_progress", 250, 340, [L("sine", 587, 587, 170, 0, 220), L("sine", 740, 740, 130, 55, 175)])
-add("quest_complete", 1050, 430, [L("sine", 392, 392, 200, 0, 230), L("sine", 494, 494, 190, 170, 260), L("sine", 587, 587, 190, 340, 280), L("sine", 784, 784, 170, 520, 430)])
-add("region_enter", 950, 340, [L("sine", 262, 262, 150, 80, 850), L("sine", 330, 330, 140, 180, 780), L("sine", 392, 392, 130, 280, 700)])
-add("stone_wake", 1300, 420, [L("sine", 110, 110, 250, 0, 1200, lowpass=420), L("sine", 165, 165, 210, 100, 1120), L("sine", 220, 220, 180, 220, 1050), L("sine", 330, 330, 130, 360, 920)])
-add("stone_travel", 950, 400, [L("noise", 2000, 180, 250, 60, 750, highpass=75, lowpass=1900), L("sine", 146, 392, 260, 0, 800)])
+add("quest_accept", 320, 280, [
+    L("sine", 262, 330, 150, 0, 280, lowpass=850),
+    L("sine", 392, 392, 100, 90, 220, lowpass=1200),
+])
+add("quest_progress", 190, 240, [
+    L("sine", 330, 392, 145, 0, 175, lowpass=950),
+    L("triangle", 196, 262, 55, 0, 160, lowpass=500),
+])
+add("quest_complete", 580, 300, [
+    L("sine", 262, 262, 150, 0, 210, lowpass=850),
+    L("sine", 330, 330, 145, 120, 220, lowpass=950),
+    L("sine", 392, 392, 125, 250, 230, lowpass=1050),
+    L("sine", 523, 523, 95, 390, 160, lowpass=1400),
+])
+add("region_enter", 700, 250, [
+    L("sine", 196, 196, 150, 0, 670, lowpass=550),
+    L("sine", 262, 262, 110, 120, 550, lowpass=800),
+    L("sine", 330, 330, 75, 280, 400, lowpass=950),
+])
+add("stone_wake", 900, 300, [
+    L("sine", 90, 110, 250, 0, 850, lowpass=240),
+    L("sine", 135, 165, 165, 100, 780, lowpass=380),
+    L("triangle", 180, 220, 105, 230, 620, lowpass=580),
+    L("sine", 270, 330, 65, 320, 560, lowpass=850),
+])
+add("stone_travel", 650, 270, [
+    L("noise", 1500, 220, 170, 0, 620, highpass=70, lowpass=1700),
+    L("sine", 130, 260, 180, 0, 580, lowpass=700),
+    L("triangle", 260, 390, 70, 80, 500, lowpass=1100),
+])
 add("rain_start", 520, 270, [L("noise", 2500, 1700, 200, 80, 420, highpass=220, lowpass=4600)])
 add("rain_stop", 620, 240, [L("noise", 2600, 900, 170, 0, 590, highpass=140, lowpass=3800)])
 add("thunder_a", 2300, 470, [L("noise", 900, 55, 590, 0, 2200, highpass=45, lowpass=620, am=(15, 250)), L("sine", 58, 32, 360, 0, 2100, lowpass=140)])

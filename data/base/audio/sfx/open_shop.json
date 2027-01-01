@@ -1,34 +1,36 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/open_shop",
-  "duration_ms": 390,
-  "volume_pm": 360,
+  "duration_ms": 290,
+  "volume_pm": 270,
   "layers": [
     {
-      "wave": "sine",
-      "freq_start": 392,
-      "freq_end": 494,
-      "volume_pm": 220,
-      "attack_ms": 0,
-      "decay_ms": 280
-    },
-    {
-      "wave": "sine",
-      "freq_start": 587,
-      "freq_end": 587,
-      "volume_pm": 180,
-      "attack_ms": 110,
-      "decay_ms": 260
-    },
-    {
       "wave": "noise",
-      "freq_start": 2200,
-      "freq_end": 900,
+      "freq_start": 1500,
+      "freq_end": 550,
+      "volume_pm": 120,
+      "attack_ms": 0,
+      "decay_ms": 240,
+      "highpass_hz": 120,
+      "lowpass_hz": 1800
+    },
+    {
+      "wave": "sine",
+      "freq_start": 260,
+      "freq_end": 330,
       "volume_pm": 110,
       "attack_ms": 0,
-      "decay_ms": 140,
-      "highpass_hz": 300,
-      "lowpass_hz": 2500
+      "decay_ms": 260,
+      "lowpass_hz": 750
+    },
+    {
+      "wave": "triangle",
+      "freq_start": 392,
+      "freq_end": 330,
+      "volume_pm": 60,
+      "attack_ms": 70,
+      "decay_ms": 190,
+      "lowpass_hz": 950
     }
   ]
 }

@@ -1,41 +1,44 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/stone_wake",
-  "duration_ms": 1300,
-  "volume_pm": 420,
+  "duration_ms": 900,
+  "volume_pm": 300,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 110,
+      "freq_start": 90,
       "freq_end": 110,
       "volume_pm": 250,
       "attack_ms": 0,
-      "decay_ms": 1200,
-      "lowpass_hz": 420
+      "decay_ms": 850,
+      "lowpass_hz": 240
     },
     {
       "wave": "sine",
-      "freq_start": 165,
+      "freq_start": 135,
       "freq_end": 165,
-      "volume_pm": 210,
+      "volume_pm": 165,
       "attack_ms": 100,
-      "decay_ms": 1120
+      "decay_ms": 780,
+      "lowpass_hz": 380
     },
     {
-      "wave": "sine",
-      "freq_start": 220,
+      "wave": "triangle",
+      "freq_start": 180,
       "freq_end": 220,
-      "volume_pm": 180,
-      "attack_ms": 220,
-      "decay_ms": 1050
+      "volume_pm": 105,
+      "attack_ms": 230,
+      "decay_ms": 620,
+      "lowpass_hz": 580
     },
     {
       "wave": "sine",
-      "freq_start": 330,
+      "freq_start": 270,
       "freq_end": 330,
-      "volume_pm": 130,
-      "attack_ms": 360,
-      "decay_ms": 920
+      "volume_pm": 65,
+      "attack_ms": 320,
+      "decay_ms": 560,
+      "lowpass_hz": 850
     }
   ]
 }

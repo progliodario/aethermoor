@@ -1,16 +1,26 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/close_travel",
-  "duration_ms": 300,
-  "volume_pm": 330,
+  "duration_ms": 240,
+  "volume_pm": 270,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 523,
-      "freq_end": 392,
-      "volume_pm": 200,
+      "freq_start": 440,
+      "freq_end": 220,
+      "volume_pm": 175,
       "attack_ms": 0,
-      "decay_ms": 270
+      "decay_ms": 220,
+      "lowpass_hz": 850
+    },
+    {
+      "wave": "triangle",
+      "freq_start": 220,
+      "freq_end": 110,
+      "volume_pm": 55,
+      "attack_ms": 0,
+      "decay_ms": 200,
+      "lowpass_hz": 450
     }
   ]
 }
