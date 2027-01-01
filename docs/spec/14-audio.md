@@ -2,9 +2,10 @@
 
 Sounds are not recorded: they are **synthesized** from small recipes in the pack, the same way the art is drawn from recipes. Both
 clients run the same algorithm, so a sound is the same everywhere. It covers sound effects, ambience, music and the directors
-that choose them; the volume settings come later (plan `docs/plan/04-grafica-audio-ui-input.md`, section 2). The default
-mix is restrained: master 85%, effects 42%, ambience off and music off. The base pack ships no `music_rules.json`, so no
-music is selected. Custom volume settings are preserved; the exact former factory tuple (100/80/50/50) is migrated once.
+that choose them; the volume settings come later (plan `docs/plan/04-grafica-audio-ui-input.md`, section 2). The factory
+mix is restrained: master 85%, effects 42%, ambience off and music off. All 33 original music pieces now have selection rules,
+but the music bus remains at zero until the player opts in. Custom volume settings are preserved; the exact former factory tuple
+(100/80/50/50) is migrated once.
 
 Audio is presentation only: nothing in the simulation depends on it, so it has no effect on saves or on the vectors of the
 rules. The synthesizer is headless (no device code) and is tested with the conformance suite `audio`.
@@ -182,12 +183,16 @@ and the position of the player. Its rules are `data/base/audio/music_rules.json`
 
 ### Playing it
 
-**Switched off for now:** the pack ships no `music_rules.json`, so the clients play no music. `python tools/compose.py --rules` writes it (and the pieces) again.
+**Ready but opt-in:** the base pack ships `music_rules.json` for the title/death screens, eight region day/night themes, settlements,
+dungeons and personal/side quests. The factory music volume is zero, so none of these pieces plays until the player raises the music slider.
+Regional ambience is likewise opt-in and remains unassigned in the region table; rain ambience is also silent while its bus is zero.
+`python tools/compose.py --rules` regenerates the rules together with the 33 pieces.
 
-When the wanted piece changes, a client renders the new one **in the background** (a piece is a few seconds of work), keeps playing the old one
-meanwhile, and then crossfades to the new one over two and a half seconds; the old one is dropped when silent. The music is mixed at half of the
-loudness of the effects. The title screen and the protagonist screen play the `title` piece with no ambience. Muting silences the music too.
+The current score palette uses only sine and triangle oscillators: slow detuned pads, rounded strings and choir, soft bass, plucked harp/marimba,
+gentle flute/whistle leads and toned-down percussion. Square, saw and raw-noise music patches have been removed from the base compositions.
+When the wanted piece changes, the client renders it **in the background**, keeps the old piece meanwhile, then crossfades over two and a half
+seconds. The title and protagonist screens select the `title` piece but remain silent with the factory music volume at zero. Muting silences music too.
 
-The base pack has 33 pieces, composed by `tools/compose.py` (a mood, a mode, a key, a progression and instruments for each place, with a night
-version of every region, a piece for the towns, the dungeons, the title and the end, one for each personal quest of the protagonists and four for
-kinds of quests). `tools/audio_wav.py` writes a sound or a piece to a WAV file to listen to it.
+The 33 pieces are composed by `tools/compose.py` from mood, mode, key, progression and place-specific instrumentation; they include eight region
+day/night pairs, towns, dungeons, title/end, protagonist themes and quest motifs. `tools/audio_wav.py` writes any sound or piece to WAV for
+listening and review.
