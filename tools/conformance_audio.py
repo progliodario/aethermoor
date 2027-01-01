@@ -8,10 +8,17 @@ from __future__ import annotations
 from reference import audio
 
 
-def _layer(wave: str, f0: int, f1: int, vol: int, attack: int, decay: int, duty: int | None = None) -> dict:
+def _layer(
+    wave: str, f0: int, f1: int, vol: int, attack: int, decay: int,
+    duty: int | None = None, highpass: int | None = None, lowpass: int | None = None,
+) -> dict:
     out = {"wave": wave, "freq_start": f0, "freq_end": f1, "volume_pm": vol, "attack_ms": attack, "decay_ms": decay}
     if duty is not None:
         out["duty_pm"] = duty
+    if highpass is not None:
+        out["highpass_hz"] = highpass
+    if lowpass is not None:
+        out["lowpass_hz"] = lowpass
     return out
 
 
@@ -44,6 +51,8 @@ def suite_audio() -> list[dict]:
         _case("triangle_rise", 150, 700, [_layer("triangle", 100, 900, 1000, 20, 130)]),
         _case("noise_steps", 100, 900, [_layer("noise", 2000, 500, 1000, 0, 100)]),
         _case("noise_slow", 100, 900, [_layer("noise", 150, 150, 1000, 5, 95)]),
+        _case("noise_bandpass", 140, 850, [_layer("noise", 4200, 900, 850, 3, 137, highpass=260, lowpass=2800)]),
+        _case("noise_lowpass", 120, 800, [_layer("noise", 6000, 1600, 800, 4, 116, lowpass=950)]),
         _case("mix_clip", 90, 1000, [_layer("sine", 220, 220, 1000, 0, 90), _layer("square", 220, 220, 1000, 0, 90, 500), _layer("saw", 220, 220, 1000, 0, 90)]),
         _case("am_swell", 200, 900, [{**_layer("sine", 300, 300, 1000, 0, 200), "am_dhz": 50, "am_depth_pm": 800}]),
         _case("loop_wind", 400, 800, [{**_layer("noise", 300, 300, 1000, 0, 1), "am_dhz": 25, "am_depth_pm": 600}], loop=True),

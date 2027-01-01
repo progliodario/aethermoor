@@ -26,6 +26,12 @@ def render(recipe: dict) -> list[int]:
         volume = layer["volume_pm"] / 1000.0
         am_hz = layer.get("am_dhz", 0) / 10.0
         am_depth = layer.get("am_depth_pm", 0) / 1000.0
+        highpass_hz = layer.get("highpass_hz", 0)
+        lowpass_hz = layer.get("lowpass_hz", 0)
+        highpass_alpha = 1.0 - math.exp(-2.0 * math.pi * highpass_hz / SAMPLE_RATE) if highpass_hz else 0.0
+        lowpass_alpha = 1.0 - math.exp(-2.0 * math.pi * lowpass_hz / SAMPLE_RATE) if lowpass_hz else 0.0
+        highpass_state = 0.0
+        lowpass_state = 0.0
         looped = bool(recipe.get("loop", False))
         phase = 0.0
         state = 2463534242
@@ -47,6 +53,12 @@ def render(recipe: dict) -> list[int]:
                     state = _xorshift(state)
                     held = (state - 0x100000000 if state >= 0x80000000 else state) / 2147483648.0
                 w = held
+            if highpass_hz:
+                highpass_state += highpass_alpha * (w - highpass_state)
+                w -= highpass_state
+            if lowpass_hz:
+                lowpass_state += lowpass_alpha * (w - lowpass_state)
+                w = lowpass_state
             phase += freq / SAMPLE_RATE
             wrapped = phase >= 1.0
             if wrapped:

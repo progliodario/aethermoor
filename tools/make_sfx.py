@@ -17,12 +17,21 @@ Sound = tuple[int, int, list[dict], bool]  # duration_ms, master volume, layers,
 SOUNDS: dict[str, Sound] = {}
 
 
-def L(wave: str, f0: int, f1: int, vol: int, attack: int, decay: int, duty: int | None = None, am: tuple[int, int] | None = None) -> dict:
-    out = {"wave": wave, "freq_start": max(20, min(10000, f0)), "freq_end": max(20, min(10000, f1)), "volume_pm": vol, "attack_ms": attack, "decay_ms": max(1, decay)}
+def L(
+    wave: str, f0: int, f1: int, vol: int, attack: int, decay: int,
+    duty: int | None = None, am: tuple[int, int] | None = None,
+    highpass: int | None = None, lowpass: int | None = None,
+) -> dict:
+    out = {"wave": wave, "freq_start": max(20, min(10000, f0)), "freq_end": max(20, min(10000, f1)),
+           "volume_pm": vol, "attack_ms": attack, "decay_ms": max(1, decay)}
     if duty is not None:
         out["duty_pm"] = duty
     if am is not None:
         out["am_dhz"], out["am_depth_pm"] = am
+    if highpass is not None:
+        out["highpass_hz"] = highpass
+    if lowpass is not None:
+        out["lowpass_hz"] = lowpass
     return out
 
 

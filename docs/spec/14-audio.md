@@ -44,6 +44,12 @@ For one layer, with `t = i / n` and `ms = i * 1000 / 22050`:
 4. The envelope is `ms / attack_ms` while `ms < attack_ms`, else `max(0, 1 - (ms - attack_ms) / decay_ms)` (`decay_ms` is at least 1).
 5. The modulation is `1 - depth * (0.5 - 0.5 cos(2 pi * (am_dhz / 10) * (i / 22050)))` (so it starts at 1) when `am_depth_pm` is above 0, else `1`.
 6. The layer sample is `w * envelope * layer volume_pm / 1000 * modulation`. In a looping recipe the envelope is `1`.
+7. Optional `highpass_hz` and `lowpass_hz` shape the layer before its envelope and volume are applied. A value of 0 (or an
+   omitted field) bypasses that filter. Each enabled filter is a deterministic one-pole RC stage with
+   `alpha = 1 - exp(-2 pi cutoff_hz / 22050)`. The high-pass stage runs first: `hp_state += alpha * (w - hp_state)`,
+   then its output is `w - hp_state`. The low-pass stage follows: `lp_state += alpha * (w - lp_state)`, and its output is
+   `lp_state`. Both states start at zero for each layer. The order and equations are identical in the Python, Kotlin and C++
+   renderers; filter cutoffs are limited to 10000 Hz. Use both stages for band-limited noise or resonant material layers.
 
 Clients compare with a tolerance: the conformance probes allow a difference of 2 in the 16 bit value, 1 percent in the loudness.
 
