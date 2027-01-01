@@ -285,6 +285,15 @@ def main() -> int:
             current = path.read_text(encoding="utf-8") if path.exists() else ""
             if current != text:
                 print(f"OUT OF DATE: {path.relative_to(ROOT)}")
+                import difflib
+
+                diff = difflib.unified_diff(
+                    current.splitlines(keepends=True),
+                    text.splitlines(keepends=True),
+                    fromfile=f"committed/{path.name}",
+                    tofile=f"generated/{path.name}",
+                )
+                sys.stdout.writelines(diff)
                 stale += 1
         else:
             current = path.read_bytes().decode("utf-8") if path.exists() else ""
