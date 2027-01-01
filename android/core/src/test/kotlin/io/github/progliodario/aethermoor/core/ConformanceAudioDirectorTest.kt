@@ -18,6 +18,7 @@ import io.github.progliodario.aethermoor.core.sim.exportBundle
 import io.github.progliodario.aethermoor.core.sim.importBundle
 import io.github.progliodario.aethermoor.core.sim.mergeProfile
 import io.github.progliodario.aethermoor.core.sim.parseDeeds
+import io.github.progliodario.aethermoor.core.sim.Profile
 import io.github.progliodario.aethermoor.core.sim.parseProfile
 import io.github.progliodario.aethermoor.core.sim.profileDeedGifts
 import io.github.progliodario.aethermoor.core.sim.profileDeeds
@@ -243,17 +244,7 @@ class ConformanceAudioDirectorTest {
             assertEquals(expect.getValue("heirloom_item").jsonPrimitive.content, got.heirloomItem, "$label heirloom item")
             assertEquals(expect.getValue("lives").jsonPrimitive.int, got.lives, "$label lives")
             assertEquals(expect.getValue("echo_pct").jsonPrimitive.int, profileEchoPct(got), "$label echoes")
-            input["deeds"]?.let { defs ->
-                // the deeds of the profile (spec 11, "Deeds")
-                val deeds = profileDeeds(got, parseDeeds(defs.toString()))
-                assertEquals(expect.getValue("deeds").jsonArray.map { it.jsonPrimitive.content }, deeds, "$label deeds")
-                assertEquals(expect.getValue("echo_pct_deeds").jsonPrimitive.int, profileEchoPct(got, deeds.size), "$label echoes with deeds")
-                assertEquals( // the gifts of the deeds (spec 11)
-                    expect.getValue("gifts").jsonObject.mapValues { it.value.jsonPrimitive.long },
-                    profileDeedGifts(got, parseDeeds(defs.toString())).toMap(),
-                    "$label gifts",
-                )
-            }
+            assertProfileDeeds(input, expect, got, label)
             assertEquals(expect.getValue("bestiary").jsonObject.mapValues { it.value.jsonPrimitive.int }, got.bestiary.toMap(), "$label bestiary")
             assertEquals(expect.getValue("titles").jsonArray.map { it.jsonPrimitive.content }, got.titles, "$label titles")
             val again = parseProfile(profileToJson(got))
@@ -263,6 +254,20 @@ class ConformanceAudioDirectorTest {
             assertEquals(got.heirloom, again.heirloom, "$label round trip heirloom")
             assertEquals(got.heirloomItem, again.heirloomItem, "$label round trip heirloom item")
         }
+    }
+
+    private fun assertProfileDeeds(input: JsonObject, expect: JsonObject, profile: Profile, label: String) {
+        val definitions = input["deeds"] ?: return
+        // The deeds of the profile and their gifts (spec 11, "Deeds").
+        val parsed = parseDeeds(definitions.toString())
+        val deeds = profileDeeds(profile, parsed)
+        assertEquals(expect.getValue("deeds").jsonArray.map { it.jsonPrimitive.content }, deeds, "$label deeds")
+        assertEquals(expect.getValue("echo_pct_deeds").jsonPrimitive.int, profileEchoPct(profile, deeds.size), "$label echoes with deeds")
+        assertEquals(
+            expect.getValue("gifts").jsonObject.mapValues { it.value.jsonPrimitive.long },
+            profileDeedGifts(profile, parsed).toMap(),
+            "$label gifts",
+        )
     }
 
     @Test
