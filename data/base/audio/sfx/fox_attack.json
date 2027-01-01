@@ -1,27 +1,27 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/fox_attack",
-  "duration_ms": 213,
-  "volume_pm": 470,
+  "duration_ms": 180,
+  "volume_pm": 360,
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 2300,
-      "freq_end": 240,
-      "volume_pm": 330,
+      "freq_start": 1650,
+      "freq_end": 380,
+      "volume_pm": 160,
       "attack_ms": 0,
-      "decay_ms": 155,
-      "highpass_hz": 240,
-      "lowpass_hz": 2300
+      "decay_ms": 120,
+      "highpass_hz": 180,
+      "lowpass_hz": 1900
     },
     {
-      "wave": "sine",
-      "freq_start": 832,
-      "freq_end": 322,
-      "volume_pm": 300,
+      "wave": "triangle",
+      "freq_start": 620,
+      "freq_end": 260,
+      "volume_pm": 170,
       "attack_ms": 0,
-      "decay_ms": 180,
-      "lowpass_hz": 3600
+      "decay_ms": 150,
+      "lowpass_hz": 1100
     }
   ]
 }

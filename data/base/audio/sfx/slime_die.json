@@ -1,36 +1,28 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/slime_die",
-  "duration_ms": 470,
-  "volume_pm": 490,
+  "duration_ms": 520,
+  "volume_pm": 390,
   "layers": [
     {
       "wave": "sine",
       "freq_start": 170,
-      "freq_end": 57,
-      "volume_pm": 560,
+      "freq_end": 48,
+      "volume_pm": 420,
       "attack_ms": 0,
-      "decay_ms": 420,
-      "lowpass_hz": 850
+      "decay_ms": 480,
+      "am_dhz": 18,
+      "am_depth_pm": 160,
+      "lowpass_hz": 360
     },
     {
-      "wave": "sine",
-      "freq_start": 85,
-      "freq_end": 34,
-      "volume_pm": 170,
+      "wave": "triangle",
+      "freq_start": 86,
+      "freq_end": 42,
+      "volume_pm": 105,
       "attack_ms": 0,
-      "decay_ms": 380,
-      "lowpass_hz": 510
-    },
-    {
-      "wave": "noise",
-      "freq_start": 1350,
-      "freq_end": 180,
-      "volume_pm": 130,
-      "attack_ms": 0,
-      "decay_ms": 270,
-      "highpass_hz": 180,
-      "lowpass_hz": 1350
+      "decay_ms": 450,
+      "lowpass_hz": 210
     }
   ]
 }

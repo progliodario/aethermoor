@@ -7,6 +7,7 @@ footstep per ground, four voices per creature, a set of interface sounds, the am
 """
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
@@ -188,42 +189,52 @@ CREATURES: dict[str, list[tuple[int, int, list[dict]]]] = {
         (170, 390, [L("sine", 185, 92, 430, 0, 145, lowpass=480), L("noise", 560, 160, 70, 0, 90, lowpass=700)]),
         (520, 390, [L("sine", 170, 48, 420, 0, 480, lowpass=360, am=(18, 160)), L("triangle", 86, 42, 105, 0, 450, lowpass=210)]),
     ],
+    "matron": creature_voice(118, 120, 1050, "triangle", 2),
+    "king": creature_voice(66, 55, 560, "triangle", 4),
     "wolf": [
         (410, 390, [L("triangle", 205, 148, 330, 18, 330, lowpass=980, am=(24, 140)), L("noise", 980, 150, 150, 24, 300, highpass=70, lowpass=1150)]),
         (190, 420, [L("noise", 1450, 260, 230, 0, 135, highpass=110, lowpass=1650), L("triangle", 308, 112, 230, 0, 170, lowpass=1100)]),
         (145, 390, [L("triangle", 246, 78, 340, 0, 130, lowpass=780), L("noise", 620, 100, 100, 0, 85, highpass=55, lowpass=720)]),
         (560, 390, [L("sine", 205, 72, 320, 0, 520, lowpass=500), L("triangle", 105, 48, 115, 0, 480, lowpass=260), L("noise", 520, 90, 70, 0, 260, lowpass=620)]),
     ],
+    "alpha": creature_voice(154, 75, 1450, "triangle", 3),
+    "knight": creature_voice(245, 520, 3900, "triangle", 2),
+    "bat": [
+        (260, 350, [L("sine", 1180, 760, 250, 0, 190, lowpass=1900, am=(48, 110)), L("noise", 2600, 1100, 75, 0, 130, highpass=700, lowpass=3000)]),
+        (170, 390, [L("noise", 3200, 1450, 210, 0, 105, highpass=650, lowpass=3600), L("sine", 980, 520, 180, 0, 145, lowpass=1800)]),
+        (130, 350, [L("noise", 1900, 820, 180, 0, 95, highpass=420, lowpass=2200), L("sine", 720, 390, 140, 0, 110, lowpass=1200)]),
+        (420, 340, [L("sine", 920, 420, 250, 0, 380, lowpass=1450, am=(32, 140)), L("noise", 1700, 620, 65, 0, 300, highpass=280, lowpass=1800)]),
+    ],
+    "spider": creature_voice(680, 820, 5200, "triangle", 0),
+    "scorpion": creature_voice(330, 450, 3150, "triangle", 0),
+    "crab": creature_voice(410, 220, 2500, "triangle", 0),
+    "owl": [
+        (720, 330, [L("sine", 440, 392, 260, 0, 680, lowpass=780, am=(18, 90)), L("triangle", 220, 196, 70, 0, 620, lowpass=390)]),
+        (210, 350, [L("noise", 1250, 460, 90, 0, 145, highpass=150, lowpass=1400), L("sine", 520, 330, 210, 0, 180, lowpass=820)]),
+        (160, 320, [L("sine", 310, 245, 220, 0, 130, lowpass=600), L("noise", 850, 330, 65, 0, 100, lowpass=900)]),
+        (650, 310, [L("sine", 392, 294, 250, 0, 620, lowpass=620), L("triangle", 196, 147, 65, 0, 570, lowpass=300)]),
+    ],
+    "myconid": creature_voice(190, 120, 1480, "sine", 1),
     "golem": [
         (620, 390, [L("triangle", 58, 42, 440, 0, 570, lowpass=250), L("sine", 116, 82, 240, 14, 540, lowpass=360), L("noise", 460, 75, 110, 30, 470, lowpass=560)]),
         (300, 420, [L("noise", 760, 110, 190, 0, 210, highpass=55, lowpass=850), L("triangle", 92, 48, 390, 0, 260, lowpass=300)]),
         (210, 390, [L("triangle", 74, 38, 420, 0, 180, lowpass=220), L("noise", 520, 85, 125, 0, 125, lowpass=580)]),
         (880, 400, [L("sine", 62, 28, 430, 0, 820, lowpass=190), L("triangle", 124, 38, 160, 0, 790, lowpass=320), L("noise", 360, 55, 90, 0, 640, lowpass=430)]),
     ],
-    "cave_bat": [
-        (260, 350, [L("sine", 1180, 760, 250, 0, 190, lowpass=1900, am=(48, 110)), L("noise", 2600, 1100, 75, 0, 130, highpass=700, lowpass=3000)]),
-        (170, 390, [L("noise", 3200, 1450, 210, 0, 105, highpass=650, lowpass=3600), L("sine", 980, 520, 180, 0, 145, lowpass=1800)]),
-        (130, 350, [L("noise", 1900, 820, 180, 0, 95, highpass=420, lowpass=2200), L("sine", 720, 390, 140, 0, 110, lowpass=1200)]),
-        (420, 340, [L("sine", 920, 420, 250, 0, 380, lowpass=1450, am=(32, 140)), L("noise", 1700, 620, 65, 0, 300, highpass=280, lowpass=1800)]),
-    ],
-    "night_owl": [
-        (720, 330, [L("sine", 440, 392, 260, 0, 680, lowpass=780, am=(18, 90)), L("triangle", 220, 196, 70, 0, 620, lowpass=390)]),
-        (210, 350, [L("noise", 1250, 460, 90, 0, 145, highpass=150, lowpass=1400), L("sine", 520, 330, 210, 0, 180, lowpass=820)]),
-        (160, 320, [L("sine", 310, 245, 220, 0, 130, lowpass=600), L("noise", 850, 330, 65, 0, 100, lowpass=900)]),
-        (650, 310, [L("sine", 392, 294, 250, 0, 620, lowpass=620), L("triangle", 196, 147, 65, 0, 570, lowpass=300)]),
-    ],
-    "dune_fox": [
-        (390, 360, [L("triangle", 420, 350, 230, 0, 330, lowpass=920, am=(20, 120)), L("noise", 1100, 240, 80, 20, 260, highpass=120, lowpass=1300)]),
-        (180, 360, [L("noise", 1650, 380, 160, 0, 120, highpass=180, lowpass=1900), L("triangle", 620, 260, 170, 0, 150, lowpass=1100)]),
-        (135, 340, [L("triangle", 360, 185, 240, 0, 120, lowpass=760), L("noise", 900, 260, 65, 0, 90, lowpass=1100)]),
-        (500, 330, [L("sine", 420, 220, 260, 0, 470, lowpass=680), L("triangle", 210, 110, 85, 0, 440, lowpass=340)]),
-    ],
-    "ridge_elk": [
+    "boar": creature_voice(94, 60, 850, "triangle", 2),
+    "elk": [
         (680, 350, [L("triangle", 145, 110, 260, 0, 620, lowpass=520, am=(18, 150)), L("noise", 620, 190, 75, 30, 560, lowpass=720)]),
         (220, 370, [L("noise", 1250, 390, 170, 0, 145, highpass=140, lowpass=1450), L("triangle", 180, 105, 200, 0, 180, lowpass=560)]),
         (160, 340, [L("triangle", 130, 72, 270, 0, 135, lowpass=430), L("noise", 540, 130, 80, 0, 100, lowpass=680)]),
         (720, 330, [L("sine", 160, 82, 260, 0, 690, lowpass=360), L("triangle", 80, 42, 90, 0, 650, lowpass=180)]),
     ],
+    "fox": [
+        (390, 360, [L("triangle", 420, 350, 230, 0, 330, lowpass=920, am=(20, 120)), L("noise", 1100, 240, 80, 20, 260, highpass=120, lowpass=1300)]),
+        (180, 360, [L("noise", 1650, 380, 160, 0, 120, highpass=180, lowpass=1900), L("triangle", 620, 260, 170, 0, 150, lowpass=1100)]),
+        (135, 340, [L("triangle", 360, 185, 240, 0, 120, lowpass=760), L("noise", 900, 260, 65, 0, 90, lowpass=1100)]),
+        (500, 330, [L("sine", 420, 220, 260, 0, 470, lowpass=680), L("triangle", 210, 110, 85, 0, 440, lowpass=340)]),
+    ],
+    "wisp": creature_voice(590, 420, 3100, "sine", 1),
 }
 
 
@@ -393,27 +404,56 @@ AMBIENCE_RULES = {
 }
 
 
-def write() -> None:
+def write(check: bool = False) -> None:
     sfx = OUT / "sfx"
-    sfx.mkdir(parents=True, exist_ok=True)
-    for old in sfx.glob("*.json"):
-        old.unlink()
+    expected: dict[str, str] = {}
     for name, (duration, volume, layers, loop) in SOUNDS.items():
-        doc = {"$schema": "../../../../schemas/sfx_recipe.schema.json", "id": f"base:audio/sfx/{name}", "duration_ms": duration, "volume_pm": volume}
+        doc = {"$schema": "../../../../schemas/sfx_recipe.schema.json", "id": f"base:audio/sfx/{name}",
+               "duration_ms": duration, "volume_pm": volume}
         if loop:
             doc["loop"] = True
         doc["layers"] = layers
-        (sfx / f"{name}.json").write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8", newline="\n")
+        expected[f"{name}.json"] = json.dumps(doc, indent=2) + "\\n"
+
     for event, entry in EVENTS.items():
         for sound in entry["sounds"]:
             assert sound in SOUNDS, (event, sound)
     for rule in AMBIENCE_RULES["regions"].values():
         for entry in rule:
             assert entry["sound"] in SOUNDS
-    table = {"$schema": "../../../schemas/audio_events.schema.json", "id": "base:audio/events", "events": EVENTS, "ambience": AMBIENCE_RULES}
-    (OUT / "events.json").write_text(json.dumps(table, indent=2) + "\n", encoding="utf-8", newline="\n")
-    print(f"wrote {len(SOUNDS)} sounds and {len(EVENTS)} events")
+
+    table = {"$schema": "../../../schemas/audio_events.schema.json", "id": "base:audio/events",
+             "events": EVENTS, "ambience": AMBIENCE_RULES}
+    event_text = json.dumps(table, indent=2) + "\\n"
+    event_path = OUT / "events.json"
+
+    if check:
+        actual = {path.name for path in sfx.glob("*.json")} if sfx.exists() else set()
+        missing = sorted(set(expected) - actual)
+        extra = sorted(actual - set(expected))
+        changed = sorted(name for name, text in expected.items()
+                         if not (sfx / name).is_file() or (sfx / name).read_text(encoding="utf-8") != text)
+        problems = [*(f"missing sound: {name}" for name in missing),
+                    *(f"unexpected sound: {name}" for name in extra),
+                    *(f"out-of-date sound: {name}" for name in changed)]
+        if not event_path.is_file() or event_path.read_text(encoding="utf-8") != event_text:
+            problems.append("out-of-date data/base/audio/events.json")
+        if problems:
+            raise SystemExit("sound generator output mismatch:\\n  " + "\\n  ".join(problems))
+        print(f"checked {len(expected)} sounds and {len(EVENTS)} events")
+        return
+
+    sfx.mkdir(parents=True, exist_ok=True)
+    for old in sfx.glob("*.json"):
+        if old.name not in expected:
+            old.unlink()
+    for name, text in expected.items():
+        (sfx / name).write_text(text, encoding="utf-8", newline="\\n")
+    event_path.write_text(event_text, encoding="utf-8", newline="\\n")
+    print(f"wrote {len(expected)} sounds and {len(EVENTS)} events")
 
 
 if __name__ == "__main__":
-    write()
+    parser = argparse.ArgumentParser(description="Generate base sound effects and their event table.")
+    parser.add_argument("--check", action="store_true", help="fail if committed generated files differ")
+    write(check=parser.parse_args().check)

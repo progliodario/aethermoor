@@ -2,26 +2,25 @@
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/owl_hit",
   "duration_ms": 160,
-  "volume_pm": 450,
+  "volume_pm": 320,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 720,
-      "freq_end": 259,
-      "volume_pm": 480,
+      "freq_start": 310,
+      "freq_end": 245,
+      "volume_pm": 220,
       "attack_ms": 0,
-      "decay_ms": 145,
-      "lowpass_hz": 2160
+      "decay_ms": 130,
+      "lowpass_hz": 600
     },
     {
       "wave": "noise",
-      "freq_start": 862,
-      "freq_end": 130,
-      "volume_pm": 180,
+      "freq_start": 850,
+      "freq_end": 330,
+      "volume_pm": 65,
       "attack_ms": 0,
-      "decay_ms": 85,
-      "highpass_hz": 130,
-      "lowpass_hz": 1150
+      "decay_ms": 100,
+      "lowpass_hz": 900
     }
   ]
 }

@@ -1,36 +1,26 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/owl_die",
-  "duration_ms": 470,
-  "volume_pm": 490,
+  "duration_ms": 650,
+  "volume_pm": 310,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 360,
-      "freq_end": 122,
-      "volume_pm": 560,
+      "freq_start": 392,
+      "freq_end": 294,
+      "volume_pm": 250,
       "attack_ms": 0,
-      "decay_ms": 420,
-      "lowpass_hz": 1800
+      "decay_ms": 620,
+      "lowpass_hz": 620
     },
     {
-      "wave": "sine",
-      "freq_start": 180,
-      "freq_end": 72,
-      "volume_pm": 170,
+      "wave": "triangle",
+      "freq_start": 196,
+      "freq_end": 147,
+      "volume_pm": 65,
       "attack_ms": 0,
-      "decay_ms": 380,
-      "lowpass_hz": 1080
-    },
-    {
-      "wave": "noise",
-      "freq_start": 1150,
-      "freq_end": 130,
-      "volume_pm": 130,
-      "attack_ms": 0,
-      "decay_ms": 270,
-      "highpass_hz": 130,
-      "lowpass_hz": 1150
+      "decay_ms": 570,
+      "lowpass_hz": 300
     }
   ]
 }

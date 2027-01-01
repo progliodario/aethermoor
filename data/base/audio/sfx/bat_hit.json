@@ -1,27 +1,27 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/bat_hit",
-  "duration_ms": 155,
-  "volume_pm": 450,
+  "duration_ms": 130,
+  "volume_pm": 350,
   "layers": [
     {
-      "wave": "sine",
-      "freq_start": 1920,
-      "freq_end": 691,
-      "volume_pm": 480,
-      "attack_ms": 0,
-      "decay_ms": 145,
-      "lowpass_hz": 3200
-    },
-    {
       "wave": "noise",
-      "freq_start": 3150,
-      "freq_end": 450,
+      "freq_start": 1900,
+      "freq_end": 820,
       "volume_pm": 180,
       "attack_ms": 0,
-      "decay_ms": 85,
-      "highpass_hz": 450,
-      "lowpass_hz": 4200
+      "decay_ms": 95,
+      "highpass_hz": 420,
+      "lowpass_hz": 2200
+    },
+    {
+      "wave": "sine",
+      "freq_start": 720,
+      "freq_end": 390,
+      "volume_pm": 140,
+      "attack_ms": 0,
+      "decay_ms": 110,
+      "lowpass_hz": 1200
     }
   ]
 }

@@ -6,22 +6,22 @@
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 4200,
-      "freq_end": 480,
-      "volume_pm": 380,
+      "freq_start": 2100,
+      "freq_end": 330,
+      "volume_pm": 330,
       "attack_ms": 5,
-      "decay_ms": 120,
-      "highpass_hz": 120,
-      "lowpass_hz": 3600
+      "decay_ms": 122,
+      "highpass_hz": 75,
+      "lowpass_hz": 2250
     },
     {
       "wave": "sine",
-      "freq_start": 760,
-      "freq_end": 340,
-      "volume_pm": 190,
+      "freq_start": 520,
+      "freq_end": 245,
+      "volume_pm": 170,
       "attack_ms": 0,
-      "decay_ms": 112,
-      "lowpass_hz": 1400
+      "decay_ms": 115,
+      "lowpass_hz": 920
     }
   ]
 }

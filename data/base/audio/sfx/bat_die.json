@@ -1,36 +1,29 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/bat_die",
-  "duration_ms": 445,
-  "volume_pm": 490,
+  "duration_ms": 420,
+  "volume_pm": 340,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 960,
-      "freq_end": 326,
-      "volume_pm": 560,
-      "attack_ms": 0,
-      "decay_ms": 420,
-      "lowpass_hz": 2400
-    },
-    {
-      "wave": "sine",
-      "freq_start": 480,
-      "freq_end": 192,
-      "volume_pm": 170,
+      "freq_start": 920,
+      "freq_end": 420,
+      "volume_pm": 250,
       "attack_ms": 0,
       "decay_ms": 380,
-      "lowpass_hz": 1300
+      "am_dhz": 32,
+      "am_depth_pm": 140,
+      "lowpass_hz": 1450
     },
     {
       "wave": "noise",
-      "freq_start": 4200,
-      "freq_end": 450,
-      "volume_pm": 130,
+      "freq_start": 1700,
+      "freq_end": 620,
+      "volume_pm": 65,
       "attack_ms": 0,
-      "decay_ms": 270,
-      "highpass_hz": 450,
-      "lowpass_hz": 4200
+      "decay_ms": 300,
+      "highpass_hz": 280,
+      "lowpass_hz": 1800
     }
   ]
 }

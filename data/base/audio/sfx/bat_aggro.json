@@ -1,29 +1,29 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/bat_aggro",
-  "duration_ms": 360,
-  "volume_pm": 430,
+  "duration_ms": 260,
+  "volume_pm": 350,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 960,
-      "freq_end": 1228,
-      "volume_pm": 500,
-      "attack_ms": 18,
-      "decay_ms": 300,
-      "am_dhz": 35,
-      "am_depth_pm": 180,
-      "lowpass_hz": 2800
+      "freq_start": 1180,
+      "freq_end": 760,
+      "volume_pm": 250,
+      "attack_ms": 0,
+      "decay_ms": 190,
+      "am_dhz": 48,
+      "am_depth_pm": 110,
+      "lowpass_hz": 1900
     },
     {
       "wave": "noise",
-      "freq_start": 4200,
-      "freq_end": 450,
-      "volume_pm": 170,
-      "attack_ms": 32,
-      "decay_ms": 270,
-      "highpass_hz": 450,
-      "lowpass_hz": 4200
+      "freq_start": 2600,
+      "freq_end": 1100,
+      "volume_pm": 75,
+      "attack_ms": 0,
+      "decay_ms": 130,
+      "highpass_hz": 700,
+      "lowpass_hz": 3000
     }
   ]
 }

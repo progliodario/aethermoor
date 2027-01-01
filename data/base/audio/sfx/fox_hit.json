@@ -1,27 +1,26 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/fox_hit",
-  "duration_ms": 160,
-  "volume_pm": 450,
+  "duration_ms": 135,
+  "volume_pm": 340,
   "layers": [
     {
-      "wave": "sine",
-      "freq_start": 1040,
-      "freq_end": 374,
-      "volume_pm": 480,
+      "wave": "triangle",
+      "freq_start": 360,
+      "freq_end": 185,
+      "volume_pm": 240,
       "attack_ms": 0,
-      "decay_ms": 145,
-      "lowpass_hz": 3120
+      "decay_ms": 120,
+      "lowpass_hz": 760
     },
     {
       "wave": "noise",
-      "freq_start": 1725,
-      "freq_end": 240,
-      "volume_pm": 180,
+      "freq_start": 900,
+      "freq_end": 260,
+      "volume_pm": 65,
       "attack_ms": 0,
-      "decay_ms": 85,
-      "highpass_hz": 240,
-      "lowpass_hz": 2300
+      "decay_ms": 90,
+      "lowpass_hz": 1100
     }
   ]
 }
