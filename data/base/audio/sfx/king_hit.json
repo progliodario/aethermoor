@@ -1,24 +1,27 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/king_hit",
-  "duration_ms": 260,
-  "volume_pm": 800,
+  "duration_ms": 175,
+  "volume_pm": 450,
   "layers": [
     {
-      "wave": "sine",
-      "freq_start": 220,
-      "freq_end": 90,
-      "volume_pm": 700,
+      "wave": "triangle",
+      "freq_start": 132,
+      "freq_end": 47,
+      "volume_pm": 480,
       "attack_ms": 0,
-      "decay_ms": 240
+      "decay_ms": 145,
+      "lowpass_hz": 396
     },
     {
-      "wave": "saw",
-      "freq_start": 140,
-      "freq_end": 70,
-      "volume_pm": 350,
+      "wave": "noise",
+      "freq_start": 420,
+      "freq_end": 55,
+      "volume_pm": 180,
       "attack_ms": 0,
-      "decay_ms": 220
+      "decay_ms": 85,
+      "highpass_hz": 55,
+      "lowpass_hz": 560
     }
   ]
 }
