@@ -347,9 +347,9 @@ for panel, sounds in {"bag": ("open_bag", "close_bag"), "map": ("open_map", "clo
     EVENTS[f"ui.open.{panel}"] = {"sounds": [sounds[0]], "volume_pm": 800}
     EVENTS[f"ui.close.{panel}"] = {"sounds": [sounds[1]], "volume_pm": 800}
 
-# What loops where. The regional beds are switched off: the synthesizer has no filtered noise yet, and its stepped noise and plain tones, looped for
-# minutes, were unpleasant to listen to (the owner asked twice to remove a disturbing sound). The recipes `amb_*` stay in the pack, and the rules
-# (spec 14, "Ambience") and their vectors are unchanged, so a region gets its air back by listing sounds here: `{"sound", "when", "gain_pm"}`.
+# What loops where. Regional beds remain deliberately unassigned until their timbres and long-duration transitions have passed
+# listening review. Filtering is available in the synthesizer, but technical filtering alone does not make an ambience pleasant.
+# The recipes `amb_*` stay in the pack; a region gets its air back by listing sounds here: `{"sound", "when", "gain_pm"}`.
 REGIONS = ("verdalis", "whisperwood", "ironspine", "sunscar", "frostveil", "tidehaven", "ashen_wastes", "lumeria")
 AMBIENCE_RULES = {
     "rain": {"light": "amb_rain_light", "heavy": "amb_rain_heavy", "silences": ["amb_birds", "amb_crickets"]},

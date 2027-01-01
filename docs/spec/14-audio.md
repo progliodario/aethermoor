@@ -185,7 +185,7 @@ and the position of the player. Its rules are `data/base/audio/music_rules.json`
 
 **Ready but opt-in:** the base pack ships `music_rules.json` for the title/death screens, eight region day/night themes, settlements,
 dungeons and personal/side quests. The factory music volume is zero, so none of these pieces plays until the player raises the music slider.
-Regional ambience is likewise opt-in and remains unassigned in the region table; rain ambience is also silent while its bus is zero.
+Regional ambience is likewise opt-in and remains unassigned until its timbres and long-duration transitions pass listening review; rain ambience is also silent while its bus is zero.
 `python tools/compose.py --rules` regenerates the rules together with the 33 pieces.
 
 The current score palette uses only sine and triangle oscillators: slow detuned pads, rounded strings and choir, soft bass, plucked harp/marimba,
