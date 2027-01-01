@@ -9,6 +9,26 @@ import org.junit.jupiter.api.Test
 
 class AndroidHudGeometryTest {
     @Test
+    fun portraitSettingsKeepsItsTopNavigationPosition() {
+        assertEquals(HudButtonSlot(0, 4), AndroidHudMetrics.settingsSlot(393f, 852f, precedingControls = 2))
+    }
+
+    @Test
+    fun landscapeSettingsFollowsCompanionAndAbilityControls() {
+        assertEquals(HudButtonSlot(1, 2), AndroidHudMetrics.settingsSlot(1536f, 709f, precedingControls = 2))
+        assertEquals(HudButtonSlot(1, 3), AndroidHudMetrics.settingsSlot(1536f, 709f, precedingControls = 3))
+        assertEquals(HudButtonSlot(2, 1), AndroidHudMetrics.settingsSlot(1536f, 709f, precedingControls = 6))
+    }
+
+    @Test
+    fun landscapeNavigationRowsIncludeTheSettingsButton() {
+        assertEquals(0, AndroidHudMetrics.additionalNavigationRows(1536f, 709f, controlCount = 2))
+        assertEquals(1, AndroidHudMetrics.additionalNavigationRows(1536f, 709f, controlCount = 6))
+        assertEquals(0, AndroidHudMetrics.additionalNavigationRows(393f, 852f, controlCount = 5))
+        assertEquals(1, AndroidHudMetrics.additionalNavigationRows(393f, 852f, controlCount = 6))
+    }
+
+    @Test
     fun portraitHudUsesSeparateHeaderColumnsAndMovesNavigationBelowThem() {
         val hud = AndroidHudMetrics.forViewport(393f, 852f)
         assertTrue(hud.portrait)

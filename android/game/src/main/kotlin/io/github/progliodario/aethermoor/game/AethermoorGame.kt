@@ -3953,7 +3953,7 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         val width = Gdx.graphics.width.toFloat()
         val height = Gdx.graphics.height.toFloat()
         val journalButton = hudSlot(0, 2)
-        val settingsButton = hudSlot(0, 4) // the options (spec 16, "Settings"): language, sound, view, quality, the rules of the game
+        val settingsButton = settingsHudSlot(world) // top row in portrait; after companion/abilities in landscape
         journalRect = journalButton
         settingsRect = settingsButton
         val panelW = min(width - 40f, 560f * density)
@@ -4838,9 +4838,26 @@ class AethermoorGame(private val info: GameInfo) : ApplicationAdapter() {
         return if (world.combat.gift.tameHpPct > 0) kinds + "tame" else kinds
     }
 
+    private fun hudControlCount(world: WorldSim): Int =
+        companionHudSlotCount(world) + learnedAbilityKinds(world).size
+
     private fun additionalHudRows(world: WorldSim): Int {
-        val slots = companionHudSlotCount(world) + learnedAbilityKinds(world).size
-        return ((slots + 4) / 5 - 1).coerceAtLeast(0)
+        val density = Gdx.graphics.density
+        return AndroidHudMetrics.additionalNavigationRows(
+            Gdx.graphics.width / density,
+            Gdx.graphics.height / density,
+            hudControlCount(world),
+        )
+    }
+
+    private fun settingsHudSlot(world: WorldSim): FloatArray {
+        val density = Gdx.graphics.density
+        val slot = AndroidHudMetrics.settingsSlot(
+            Gdx.graphics.width / density,
+            Gdx.graphics.height / density,
+            hudControlCount(world),
+        )
+        return hudSlot(slot.row, slot.slot)
     }
 
     private fun drawAbilityButtons(world: WorldSim, data: Assets) {

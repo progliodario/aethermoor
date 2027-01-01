@@ -44,6 +44,8 @@ at the top and deep at the bottom (its colour plus 70, down to its colour less 5
   cooldown pips sit on their own row; in landscape the wider 220-point bar and adjacent pips remain. The navigation begins below the
   complete header (116 points in portrait, 70 in landscape), not at a fixed top offset shared by both orientations.
 - **Navigation and small map (Android):** the first row holds the panels; the second holds companion commands and learned abilities.
+  Portrait keeps Options in the first row. Landscape moves Options after the companion commands and learned abilities in the
+  secondary row, keeping the top-right slot clear of the protagonist's head; any overflow row is included in minimap spacing.
   When those controls exceed five slots, abilities wrap into a third row and the small map moves below all rows; the small map is
   hidden on viewports too short to fit it above the combat controls.
 - **Top right:** desktop keeps the clock, region and its 410-point status/quest column. Android landscape keeps the clock and tracker

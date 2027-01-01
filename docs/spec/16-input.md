@@ -56,8 +56,8 @@ Several things share a key because they never happen together: `E` talks next to
 **The HUD adapts to both orientations.** In landscape the health/mana/experience bars and cooldown pips use the wide header;
 the first navigation row begins at 70 dp and the second row holds companion commands and abilities. In portrait the health bar is
 capped at 152 dp, the clock and region use a separate right-hand header column, and cooldown pips sit on a compact row of their own;
-navigation begins at 116 dp. The first row contains `Bag`, `Map`, `Journal`, `Craft` and `Options`. The second row contains
-companion commands and learned abilities. If they exceed five slots, abilities wrap into a third row; the minimap is moved below all
+navigation begins at 116 dp. The first row contains `Bag`, `Map`, `Journal` and `Craft`; portrait keeps `Options` in this row. In landscape,
+`Options` follows companion commands and learned abilities in the second row, moving to another row only when required. If they exceed five slots, abilities wrap into a third row; the minimap is moved below all
 rows and hidden when the remaining height is insufficient to keep it clear of combat controls. The combat buttons remain at the
 lower right and can be moved/resized ("The layout of the buttons"). In portrait the compact gold/coordinates/goal/quest tracker is
 beside the minimap, not over the clock or health bar; in landscape it remains in the top-right column.

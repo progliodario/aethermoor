@@ -15,6 +15,9 @@ data class HudRectDp(val x: Float, val y: Float, val width: Float, val height: F
     }
 }
 
+/** A logical row and slot in the compact Android navigation area. */
+data class HudButtonSlot(val row: Int, val slot: Int)
+
 /** Responsive screen regions shared by every Android HUD layer. */
 data class AndroidHudMetrics(
     val portrait: Boolean,
@@ -30,6 +33,20 @@ data class AndroidHudMetrics(
     val showMinimap: Boolean,
 ) {
     companion object {
+        /** Keep Options out of the protagonist's center lane in landscape, after active companion/ability controls. */
+        fun settingsSlot(widthDp: Float, heightDp: Float, precedingControls: Int): HudButtonSlot {
+            if (heightDp > widthDp) return HudButtonSlot(0, 4)
+            val index = precedingControls.coerceAtLeast(0)
+            return HudButtonSlot(1 + index / 5, index % 5)
+        }
+
+        /** Extra navigation rows required by companion/ability controls and the landscape Options button. */
+        fun additionalNavigationRows(widthDp: Float, heightDp: Float, controlCount: Int): Int {
+            val landscape = heightDp <= widthDp
+            val usedSlots = controlCount.coerceAtLeast(0) + if (landscape) 1 else 0
+            return ((usedSlots + 4) / 5 - 1).coerceIn(0, 2)
+        }
+
         fun forViewport(widthDp: Float, heightDp: Float, additionalRows: Int = 0): AndroidHudMetrics {
             val width = max(1f, widthDp)
             val height = max(1f, heightDp)
