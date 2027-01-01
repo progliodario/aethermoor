@@ -2,28 +2,31 @@
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/amb_wind_soft",
   "duration_ms": 8000,
-  "volume_pm": 600,
+  "volume_pm": 220,
   "loop": true,
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 350,
-      "freq_end": 350,
-      "volume_pm": 700,
+      "freq_start": 650,
+      "freq_end": 650,
+      "volume_pm": 600,
       "attack_ms": 0,
       "decay_ms": 1,
-      "am_dhz": 25,
-      "am_depth_pm": 650
+      "am_dhz": 10,
+      "am_depth_pm": 180,
+      "highpass_hz": 35,
+      "lowpass_hz": 720
     },
     {
       "wave": "noise",
-      "freq_start": 700,
-      "freq_end": 700,
+      "freq_start": 260,
+      "freq_end": 260,
       "volume_pm": 250,
       "attack_ms": 0,
       "decay_ms": 1,
       "am_dhz": 15,
-      "am_depth_pm": 800
+      "am_depth_pm": 220,
+      "lowpass_hz": 420
     }
   ]
 }

@@ -2,28 +2,28 @@
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/amb_birds",
   "duration_ms": 8000,
-  "volume_pm": 250,
+  "volume_pm": 140,
   "loop": true,
   "layers": [
     {
-      "wave": "triangle",
-      "freq_start": 1500,
-      "freq_end": 2100,
-      "volume_pm": 450,
+      "wave": "sine",
+      "freq_start": 1150,
+      "freq_end": 1850,
+      "volume_pm": 260,
       "attack_ms": 0,
       "decay_ms": 1,
-      "am_dhz": 10,
-      "am_depth_pm": 990
+      "am_dhz": 12,
+      "am_depth_pm": 650
     },
     {
-      "wave": "triangle",
-      "freq_start": 1300,
-      "freq_end": 1800,
-      "volume_pm": 300,
+      "wave": "sine",
+      "freq_start": 1480,
+      "freq_end": 2080,
+      "volume_pm": 170,
       "attack_ms": 0,
       "decay_ms": 1,
-      "am_dhz": 15,
-      "am_depth_pm": 990
+      "am_dhz": 16,
+      "am_depth_pm": 720
     }
   ]
 }

@@ -2,28 +2,32 @@
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/amb_rain_heavy",
   "duration_ms": 4000,
-  "volume_pm": 260,
+  "volume_pm": 220,
   "loop": true,
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 1800,
-      "freq_end": 1800,
-      "volume_pm": 800,
+      "freq_start": 2200,
+      "freq_end": 2200,
+      "volume_pm": 620,
       "attack_ms": 0,
       "decay_ms": 1,
-      "am_dhz": 50,
-      "am_depth_pm": 250
+      "am_dhz": 10,
+      "am_depth_pm": 160,
+      "highpass_hz": 100,
+      "lowpass_hz": 4200
     },
     {
       "wave": "noise",
-      "freq_start": 900,
-      "freq_end": 900,
-      "volume_pm": 500,
+      "freq_start": 540,
+      "freq_end": 540,
+      "volume_pm": 340,
       "attack_ms": 0,
       "decay_ms": 1,
-      "am_dhz": 25,
-      "am_depth_pm": 300
+      "am_dhz": 8,
+      "am_depth_pm": 180,
+      "highpass_hz": 40,
+      "lowpass_hz": 1200
     }
   ]
 }

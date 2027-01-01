@@ -2,28 +2,31 @@
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/amb_wind_desert",
   "duration_ms": 8000,
-  "volume_pm": 600,
+  "volume_pm": 240,
   "loop": true,
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 1100,
-      "freq_end": 1100,
-      "volume_pm": 600,
+      "freq_start": 1700,
+      "freq_end": 1700,
+      "volume_pm": 520,
       "attack_ms": 0,
       "decay_ms": 1,
-      "am_dhz": 25,
-      "am_depth_pm": 750
+      "am_dhz": 10,
+      "am_depth_pm": 260,
+      "highpass_hz": 120,
+      "lowpass_hz": 2300
     },
     {
       "wave": "noise",
-      "freq_start": 600,
-      "freq_end": 600,
-      "volume_pm": 300,
+      "freq_start": 560,
+      "freq_end": 560,
+      "volume_pm": 250,
       "attack_ms": 0,
       "decay_ms": 1,
       "am_dhz": 15,
-      "am_depth_pm": 600
+      "am_depth_pm": 220,
+      "lowpass_hz": 850
     }
   ]
 }

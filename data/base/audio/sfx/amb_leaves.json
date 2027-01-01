@@ -2,28 +2,31 @@
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/amb_leaves",
   "duration_ms": 8000,
-  "volume_pm": 300,
+  "volume_pm": 170,
   "loop": true,
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 900,
-      "freq_end": 900,
-      "volume_pm": 500,
+      "freq_start": 1800,
+      "freq_end": 1800,
+      "volume_pm": 450,
       "attack_ms": 0,
       "decay_ms": 1,
-      "am_dhz": 25,
-      "am_depth_pm": 600
+      "am_dhz": 10,
+      "am_depth_pm": 240,
+      "highpass_hz": 180,
+      "lowpass_hz": 3200
     },
     {
       "wave": "noise",
-      "freq_start": 1500,
-      "freq_end": 1500,
-      "volume_pm": 250,
+      "freq_start": 520,
+      "freq_end": 520,
+      "volume_pm": 210,
       "attack_ms": 0,
       "decay_ms": 1,
-      "am_dhz": 35,
-      "am_depth_pm": 700
+      "am_dhz": 15,
+      "am_depth_pm": 220,
+      "lowpass_hz": 1100
     }
   ]
 }

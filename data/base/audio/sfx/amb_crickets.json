@@ -2,28 +2,28 @@
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/amb_crickets",
   "duration_ms": 4000,
-  "volume_pm": 250,
+  "volume_pm": 150,
   "loop": true,
   "layers": [
     {
-      "wave": "triangle",
-      "freq_start": 2300,
-      "freq_end": 2300,
-      "volume_pm": 400,
+      "wave": "sine",
+      "freq_start": 1650,
+      "freq_end": 1720,
+      "volume_pm": 300,
       "attack_ms": 0,
       "decay_ms": 1,
-      "am_dhz": 80,
-      "am_depth_pm": 950
+      "am_dhz": 30,
+      "am_depth_pm": 520
     },
     {
-      "wave": "triangle",
-      "freq_start": 2600,
-      "freq_end": 2600,
-      "volume_pm": 250,
+      "wave": "sine",
+      "freq_start": 2050,
+      "freq_end": 1980,
+      "volume_pm": 180,
       "attack_ms": 0,
       "decay_ms": 1,
-      "am_dhz": 60,
-      "am_depth_pm": 950
+      "am_dhz": 25,
+      "am_depth_pm": 420
     }
   ]
 }

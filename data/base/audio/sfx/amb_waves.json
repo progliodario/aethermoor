@@ -2,28 +2,31 @@
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/amb_waves",
   "duration_ms": 8000,
-  "volume_pm": 600,
+  "volume_pm": 230,
   "loop": true,
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 600,
-      "freq_end": 600,
-      "volume_pm": 650,
+      "freq_start": 1500,
+      "freq_end": 1500,
+      "volume_pm": 500,
       "attack_ms": 0,
       "decay_ms": 1,
       "am_dhz": 10,
-      "am_depth_pm": 950
+      "am_depth_pm": 280,
+      "highpass_hz": 70,
+      "lowpass_hz": 2400
     },
     {
       "wave": "noise",
-      "freq_start": 1800,
-      "freq_end": 1800,
-      "volume_pm": 300,
+      "freq_start": 420,
+      "freq_end": 420,
+      "volume_pm": 250,
       "attack_ms": 0,
       "decay_ms": 1,
       "am_dhz": 10,
-      "am_depth_pm": 900
+      "am_depth_pm": 300,
+      "lowpass_hz": 750
     }
   ]
 }

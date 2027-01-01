@@ -2,28 +2,31 @@
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/amb_fire",
   "duration_ms": 4000,
-  "volume_pm": 450,
+  "volume_pm": 190,
   "loop": true,
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 1800,
-      "freq_end": 1800,
-      "volume_pm": 500,
+      "freq_start": 2200,
+      "freq_end": 2200,
+      "volume_pm": 390,
       "attack_ms": 0,
       "decay_ms": 1,
-      "am_dhz": 100,
-      "am_depth_pm": 900
+      "am_dhz": 80,
+      "am_depth_pm": 480,
+      "highpass_hz": 250,
+      "lowpass_hz": 3600
     },
     {
       "wave": "noise",
-      "freq_start": 2500,
-      "freq_end": 2500,
-      "volume_pm": 250,
+      "freq_start": 620,
+      "freq_end": 620,
+      "volume_pm": 200,
       "attack_ms": 0,
       "decay_ms": 1,
-      "am_dhz": 175,
-      "am_depth_pm": 990
+      "am_dhz": 120,
+      "am_depth_pm": 520,
+      "lowpass_hz": 1300
     }
   ]
 }

@@ -2,28 +2,32 @@
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/amb_rain_light",
   "duration_ms": 4000,
-  "volume_pm": 200,
+  "volume_pm": 180,
   "loop": true,
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 2200,
-      "freq_end": 2200,
-      "volume_pm": 600,
+      "freq_start": 2500,
+      "freq_end": 2500,
+      "volume_pm": 520,
       "attack_ms": 0,
       "decay_ms": 1,
-      "am_dhz": 50,
-      "am_depth_pm": 200
+      "am_dhz": 10,
+      "am_depth_pm": 140,
+      "highpass_hz": 240,
+      "lowpass_hz": 5200
     },
     {
       "wave": "noise",
-      "freq_start": 1300,
-      "freq_end": 1300,
-      "volume_pm": 350,
+      "freq_start": 850,
+      "freq_end": 850,
+      "volume_pm": 260,
       "attack_ms": 0,
       "decay_ms": 1,
-      "am_dhz": 75,
-      "am_depth_pm": 300
+      "am_dhz": 15,
+      "am_depth_pm": 120,
+      "highpass_hz": 90,
+      "lowpass_hz": 2600
     }
   ]
 }

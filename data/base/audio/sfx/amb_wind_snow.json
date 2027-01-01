@@ -2,28 +2,31 @@
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/amb_wind_snow",
   "duration_ms": 8000,
-  "volume_pm": 500,
+  "volume_pm": 190,
   "loop": true,
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 600,
-      "freq_end": 600,
-      "volume_pm": 450,
+      "freq_start": 900,
+      "freq_end": 900,
+      "volume_pm": 420,
       "attack_ms": 0,
       "decay_ms": 1,
-      "am_dhz": 25,
-      "am_depth_pm": 800
+      "am_dhz": 10,
+      "am_depth_pm": 180,
+      "highpass_hz": 35,
+      "lowpass_hz": 980
     },
     {
       "wave": "sine",
-      "freq_start": 300,
-      "freq_end": 340,
-      "volume_pm": 150,
+      "freq_start": 240,
+      "freq_end": 260,
+      "volume_pm": 100,
       "attack_ms": 0,
       "decay_ms": 1,
-      "am_dhz": 25,
-      "am_depth_pm": 900
+      "am_dhz": 10,
+      "am_depth_pm": 240,
+      "lowpass_hz": 700
     }
   ]
 }
