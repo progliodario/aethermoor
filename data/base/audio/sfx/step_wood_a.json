@@ -1,24 +1,36 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/step_wood_a",
-  "duration_ms": 110,
-  "volume_pm": 600,
+  "duration_ms": 112,
+  "volume_pm": 510,
   "layers": [
     {
-      "wave": "triangle",
-      "freq_start": 210,
-      "freq_end": 150,
-      "volume_pm": 480,
+      "wave": "sine",
+      "freq_start": 190,
+      "freq_end": 112,
+      "volume_pm": 470,
       "attack_ms": 0,
-      "decay_ms": 70
+      "decay_ms": 76,
+      "lowpass_hz": 470
     },
     {
       "wave": "noise",
-      "freq_start": 1500,
+      "freq_start": 2500,
       "freq_end": 600,
-      "volume_pm": 300,
-      "attack_ms": 1,
-      "decay_ms": 45
+      "volume_pm": 270,
+      "attack_ms": 0,
+      "decay_ms": 54,
+      "highpass_hz": 210,
+      "lowpass_hz": 2800
+    },
+    {
+      "wave": "triangle",
+      "freq_start": 340,
+      "freq_end": 250,
+      "volume_pm": 140,
+      "attack_ms": 0,
+      "decay_ms": 80,
+      "lowpass_hz": 1000
     }
   ]
 }

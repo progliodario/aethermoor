@@ -1,24 +1,27 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/step_moss_c",
-  "duration_ms": 110,
-  "volume_pm": 600,
+  "duration_ms": 112,
+  "volume_pm": 510,
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 644,
-      "freq_end": 322,
-      "volume_pm": 400,
-      "attack_ms": 6,
-      "decay_ms": 85
+      "freq_start": 2024,
+      "freq_end": 386,
+      "volume_pm": 420,
+      "attack_ms": 4,
+      "decay_ms": 90,
+      "highpass_hz": 160,
+      "lowpass_hz": 2300
     },
     {
       "wave": "sine",
-      "freq_start": 78,
-      "freq_end": 55,
-      "volume_pm": 280,
+      "freq_start": 69,
+      "freq_end": 47,
+      "volume_pm": 140,
       "attack_ms": 0,
-      "decay_ms": 70
+      "decay_ms": 72,
+      "lowpass_hz": 180
     }
   ]
 }
