@@ -413,7 +413,7 @@ add("dialogue_next_b", 66, 180, [
     L("sine", 294, 262, 75, 0, 60, lowpass=620),
 ])
 add("dialogue_next_c", 60, 180, [
-    L("triangle", 392, 330, 78, 0, 54, lowpass=760),
+    L("triangle", 392, 330, 92, 0, 54, lowpass=760),
 ])
 add("tab", 70, 210, [
     L("triangle", 360, 320, 110, 0, 65, lowpass=750),

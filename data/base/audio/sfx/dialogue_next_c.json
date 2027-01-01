@@ -8,7 +8,7 @@
       "wave": "triangle",
       "freq_start": 392,
       "freq_end": 330,
-      "volume_pm": 78,
+      "volume_pm": 92,
       "attack_ms": 0,
       "decay_ms": 54,
       "lowpass_hz": 760
