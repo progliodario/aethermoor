@@ -13,6 +13,7 @@ import io.github.progliodario.aethermoor.core.audio.ambienceGains
 import io.github.progliodario.aethermoor.core.audio.parseMusic
 import io.github.progliodario.aethermoor.core.audio.parseMusicRules
 import io.github.progliodario.aethermoor.core.audio.renderMusic
+import io.github.progliodario.aethermoor.core.sim.Profile
 import io.github.progliodario.aethermoor.core.sim.claimHeirloom
 import io.github.progliodario.aethermoor.core.sim.exportBundle
 import io.github.progliodario.aethermoor.core.sim.importBundle
