@@ -331,6 +331,112 @@ class WorldGenTest {
         }
     }
 
+    private fun assertGuildRanks(params: WorldParams, ranks: kotlinx.serialization.json.JsonArray, label: String) {
+        for (rank in ranks) {
+            val row = rank.jsonArray
+            assertEquals(row[1].jsonPrimitive.int, rankIndex(params.guild, row[0].jsonPrimitive.long), "$label rank of ${row[0]}")
+        }
+    }
+
+    private fun assertGuildOffer(
+        seed: ULong,
+        params: WorldParams,
+        offer: Offer,
+        expected: kotlinx.serialization.json.JsonArray,
+        questExpected: kotlinx.serialization.json.JsonObject,
+        label: String,
+        index: Int,
+    ) {
+        val who = "$label offer $index"
+        assertEquals(expected[0].jsonPrimitive.content, offer.id, "$who id")
+        assertEquals(expected[1].jsonPrimitive.int, offer.minRank, "$who min rank")
+        assertEquals(expected[2].jsonPrimitive.content, offer.template, "$who template")
+        assertEquals(expected[3].jsonPrimitive.content, offer.type, "$who type")
+        assertEquals(expected[4].jsonPrimitive.content, offer.target, "$who target")
+        assertEquals(expected[5].jsonPrimitive.int, offer.count, "$who count")
+        assertEquals(expected[6].jsonPrimitive.long, offer.gold, "$who gold")
+        assertEquals(expected[7].jsonPrimitive.long, offer.xp, "$who xp")
+        assertEquals(expected[8].jsonPrimitive.long, offer.points, "$who points")
+        assertEquals(expected[9].jsonPrimitive.content, offer.place, "$who place")
+        assertEquals(expected[10].jsonPrimitive.content, offer.tone, "$who tone")
+        val quest = questFromOffer(offer)
+        assertEquals(questExpected.getValue("id").jsonPrimitive.content, quest.id, "$who quest id")
+        assertEquals(questExpected.getValue("name").jsonPrimitive.content, quest.name, "$who quest name")
+        val stage = questExpected.getValue("stages").jsonArray[0].jsonObject
+        assertEquals(stage.getValue("journal").jsonPrimitive.content, quest.stages[0].journal, "$who journal")
+        assertEquals(
+            stage.getValue("objectives").jsonArray[0].jsonObject.getValue("count").jsonPrimitive.long,
+            quest.stages[0].objectives[0].count,
+            "$who objective",
+        )
+        for ((key, value) in questExpected.getValue("args").jsonObject) {
+            assertEquals(value.jsonPrimitive.content, quest.args[key], "$who arg $key")
+        }
+        assertEquals(
+            questExpected.getValue("rewards").jsonArray[1].jsonObject.getValue("amount").jsonPrimitive.long,
+            (quest.rewards[1] as Effect.AddGold).amount,
+            "$who reward gold",
+        )
+        assertEquals(
+            questExpected.getValue("rewards").jsonArray[2].jsonObject.getValue("amount").jsonPrimitive.long,
+            (quest.rewards[2] as Effect.AddGuildPoints).amount,
+            "$who reward points",
+        )
+        assertEquals(offer.gold, resolveOffer(seed, params, offer.id)?.gold, "$who rebuild")
+    }
+
+    private fun assertGuildSiteOffers(
+        seed: ULong,
+        params: WorldParams,
+        siteX: Int,
+        siteY: Int,
+        days: kotlinx.serialization.json.JsonArray,
+        offersExpected: kotlinx.serialization.json.JsonArray,
+        questsExpected: kotlinx.serialization.json.JsonArray,
+        label: String,
+        startIndex: Int,
+    ): Int {
+        val settlement = requireNotNull(settlementSite(seed, params, siteX, siteY))
+        var index = startIndex
+        for (day in days) {
+            for (offer in offersFor(seed, params, settlement, day.jsonPrimitive.long)) {
+                assertGuildOffer(
+                    seed,
+                    params,
+                    offer,
+                    offersExpected[index].jsonArray,
+                    questsExpected[index].jsonObject,
+                    label,
+                    index,
+                )
+                index++
+            }
+        }
+        return index
+    }
+
+    private fun assertGuildOffers(seed: ULong, params: WorldParams, input: kotlinx.serialization.json.JsonObject, want: kotlinx.serialization.json.JsonObject, label: String) {
+        val days = input.getValue("days").jsonArray
+        val offersExpected = want.getValue("offers").jsonArray
+        val questsExpected = want.getValue("quests").jsonArray
+        var index = 0
+        for (site in input.getValue("sites").jsonArray) {
+            val coords = site.jsonArray
+            index = assertGuildSiteOffers(
+                seed,
+                params,
+                coords[0].jsonPrimitive.int,
+                coords[1].jsonPrimitive.int,
+                days,
+                offersExpected,
+                questsExpected,
+                label,
+                index,
+            )
+        }
+        assertEquals(offersExpected.size, index, "$label offers")
+    }
+
     @Test
     fun guildSuite() {
         val doc = Json.parseToJsonElement(File(repoRoot, "tests/conformance/guild.json").readText()).jsonObject
@@ -341,44 +447,8 @@ class WorldGenTest {
             val want = c.getValue("expect").jsonObject
             val params = parseWorldParams(input.getValue("params").toString()).getOrThrow()
             val seed = hex(input.getValue("seed").jsonPrimitive.content)
-            for (rank in want.getValue("ranks").jsonArray) {
-                val r = rank.jsonArray
-                assertEquals(r[1].jsonPrimitive.int, rankIndex(params.guild, r[0].jsonPrimitive.long), "$label rank of ${r[0]}")
-            }
-            var index = 0
-            for (site in input.getValue("sites").jsonArray) {
-                val settlement = requireNotNull(settlementSite(seed, params, site.jsonArray[0].jsonPrimitive.int, site.jsonArray[1].jsonPrimitive.int))
-                for (day in input.getValue("days").jsonArray) {
-                    for (offer in offersFor(seed, params, settlement, day.jsonPrimitive.long)) {
-                        val e = want.getValue("offers").jsonArray[index].jsonArray
-                        val who = "$label offer $index"
-                        assertEquals(e[0].jsonPrimitive.content, offer.id, "$who id")
-                        assertEquals(e[1].jsonPrimitive.int, offer.minRank, "$who min rank")
-                        assertEquals(e[2].jsonPrimitive.content, offer.template, "$who template")
-                        assertEquals(e[3].jsonPrimitive.content, offer.type, "$who type")
-                        assertEquals(e[4].jsonPrimitive.content, offer.target, "$who target")
-                        assertEquals(e[5].jsonPrimitive.int, offer.count, "$who count")
-                        assertEquals(e[6].jsonPrimitive.long, offer.gold, "$who gold")
-                        assertEquals(e[7].jsonPrimitive.long, offer.xp, "$who xp")
-                        assertEquals(e[8].jsonPrimitive.long, offer.points, "$who points")
-                        assertEquals(e[9].jsonPrimitive.content, offer.place, "$who place")
-                        assertEquals(e[10].jsonPrimitive.content, offer.tone, "$who tone")
-                        val quest = questFromOffer(offer)
-                        val q = want.getValue("quests").jsonArray[index].jsonObject
-                        assertEquals(q.getValue("id").jsonPrimitive.content, quest.id, "$who quest id")
-                        assertEquals(q.getValue("name").jsonPrimitive.content, quest.name, "$who quest name")
-                        val stage = q.getValue("stages").jsonArray[0].jsonObject
-                        assertEquals(stage.getValue("journal").jsonPrimitive.content, quest.stages[0].journal, "$who journal")
-                        assertEquals(stage.getValue("objectives").jsonArray[0].jsonObject.getValue("count").jsonPrimitive.long, quest.stages[0].objectives[0].count, "$who objective")
-                        for ((key, value) in q.getValue("args").jsonObject) assertEquals(value.jsonPrimitive.content, quest.args[key], "$who arg $key")
-                        assertEquals(q.getValue("rewards").jsonArray[1].jsonObject.getValue("amount").jsonPrimitive.long, (quest.rewards[1] as Effect.AddGold).amount, "$who reward gold")
-                        assertEquals(q.getValue("rewards").jsonArray[2].jsonObject.getValue("amount").jsonPrimitive.long, (quest.rewards[2] as Effect.AddGuildPoints).amount, "$who reward points")
-                        assertEquals(offer.gold, resolveOffer(seed, params, offer.id)?.gold, "$who rebuild")
-                        index++
-                    }
-                }
-            }
-            assertEquals(want.getValue("offers").jsonArray.size, index, "$label offers")
+            assertGuildRanks(params, want.getValue("ranks").jsonArray, label)
+            assertGuildOffers(seed, params, input, want, label)
         }
     }
 
