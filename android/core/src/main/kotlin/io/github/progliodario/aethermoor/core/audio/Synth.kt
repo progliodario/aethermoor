@@ -87,6 +87,34 @@ private fun xorshift(start: Int): Int {
     return s
 }
 
+private class LayerFilter(highpassHz: Int, lowpassHz: Int) {
+    private val highpassAlpha = if (highpassHz > 0) {
+        1.0 - exp(-2.0 * Math.PI * highpassHz / SAMPLE_RATE)
+    } else {
+        0.0
+    }
+    private val lowpassAlpha = if (lowpassHz > 0) {
+        1.0 - exp(-2.0 * Math.PI * lowpassHz / SAMPLE_RATE)
+    } else {
+        0.0
+    }
+    private var highpassState = 0.0
+    private var lowpassState = 0.0
+
+    fun apply(input: Double): Double {
+        var filtered = input
+        if (highpassAlpha > 0.0) {
+            highpassState += highpassAlpha * (filtered - highpassState)
+            filtered -= highpassState
+        }
+        if (lowpassAlpha > 0.0) {
+            lowpassState += lowpassAlpha * (filtered - lowpassState)
+            filtered = lowpassState
+        }
+        return filtered
+    }
+}
+
 /** Renders a recipe to mono samples at [SAMPLE_RATE]. */
 fun synthesize(recipe: SfxRecipe): ShortArray {
     val n = max(0, recipe.durationMs * SAMPLE_RATE / 1000)
@@ -101,18 +129,7 @@ fun synthesize(recipe: SfxRecipe): ShortArray {
         val volume = layer.volumePm / 1000.0
         val amHz = layer.amDhz / 10.0
         val amDepth = layer.amDepthPm / 1000.0
-        val highpassAlpha = if (layer.highpassHz > 0) {
-            1.0 - exp(-2.0 * Math.PI * layer.highpassHz / SAMPLE_RATE)
-        } else {
-            0.0
-        }
-        val lowpassAlpha = if (layer.lowpassHz > 0) {
-            1.0 - exp(-2.0 * Math.PI * layer.lowpassHz / SAMPLE_RATE)
-        } else {
-            0.0
-        }
-        var highpassState = 0.0
-        var lowpassState = 0.0
+        val filter = LayerFilter(layer.highpassHz, layer.lowpassHz)
         var phase = 0.0
         var state = 2463534242L.toInt()
         var held = 0.0
@@ -134,15 +151,7 @@ fun synthesize(recipe: SfxRecipe): ShortArray {
                         held
                     }
                 }
-            var filtered = w
-            if (layer.highpassHz > 0) {
-                highpassState += highpassAlpha * (filtered - highpassState)
-                filtered -= highpassState
-            }
-            if (layer.lowpassHz > 0) {
-                lowpassState += lowpassAlpha * (filtered - lowpassState)
-                filtered = lowpassState
-            }
+            val filtered = filter.apply(w)
             phase += freq / SAMPLE_RATE.toDouble()
             wrapped = phase >= 1.0
             if (wrapped) phase -= 1.0

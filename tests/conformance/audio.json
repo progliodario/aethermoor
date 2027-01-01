@@ -486,6 +486,129 @@
       }
     },
     {
+      "name": "noise_bandpass",
+      "input": {
+        "op": "sfx",
+        "recipe": {
+          "id": "test:audio/sfx/noise_bandpass",
+          "duration_ms": 140,
+          "volume_pm": 850,
+          "layers": [
+            {
+              "wave": "noise",
+              "freq_start": 4200,
+              "freq_end": 900,
+              "volume_pm": 850,
+              "attack_ms": 3,
+              "decay_ms": 137,
+              "highpass_hz": 260,
+              "lowpass_hz": 2800
+            }
+          ]
+        }
+      },
+      "expect": {
+        "samples": 3087,
+        "peak": 23073,
+        "mean_abs": 3914.8892128279886,
+        "probes": [
+          {
+            "i": 0,
+            "value": 0
+          },
+          {
+            "i": 441,
+            "value": -10987
+          },
+          {
+            "i": 771,
+            "value": -6830
+          },
+          {
+            "i": 1029,
+            "value": -765
+          },
+          {
+            "i": 1543,
+            "value": 1830
+          },
+          {
+            "i": 2058,
+            "value": -378
+          },
+          {
+            "i": 2315,
+            "value": -673
+          },
+          {
+            "i": 3086,
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "noise_lowpass",
+      "input": {
+        "op": "sfx",
+        "recipe": {
+          "id": "test:audio/sfx/noise_lowpass",
+          "duration_ms": 120,
+          "volume_pm": 800,
+          "layers": [
+            {
+              "wave": "noise",
+              "freq_start": 6000,
+              "freq_end": 1600,
+              "volume_pm": 800,
+              "attack_ms": 4,
+              "decay_ms": 116,
+              "lowpass_hz": 950
+            }
+          ]
+        }
+      },
+      "expect": {
+        "samples": 2646,
+        "peak": 18195,
+        "mean_abs": 3470.6545729402874,
+        "probes": [
+          {
+            "i": 0,
+            "value": 0
+          },
+          {
+            "i": 378,
+            "value": 8977
+          },
+          {
+            "i": 661,
+            "value": 7310
+          },
+          {
+            "i": 882,
+            "value": -374
+          },
+          {
+            "i": 1323,
+            "value": -4030
+          },
+          {
+            "i": 1764,
+            "value": -4614
+          },
+          {
+            "i": 1984,
+            "value": -3000
+          },
+          {
+            "i": 2645,
+            "value": -4
+          }
+        ]
+      }
+    },
+    {
       "name": "mix_clip",
       "input": {
         "op": "sfx",
@@ -743,129 +866,6 @@
           {
             "i": 1101,
             "value": 0
-          }
-        ]
-      }
-    },
-    {
-      "name": "noise_bandpass",
-      "input": {
-        "op": "sfx",
-        "recipe": {
-          "id": "test:audio/sfx/noise_bandpass",
-          "duration_ms": 140,
-          "volume_pm": 850,
-          "layers": [
-            {
-              "wave": "noise",
-              "freq_start": 4200,
-              "freq_end": 900,
-              "volume_pm": 850,
-              "attack_ms": 3,
-              "decay_ms": 137,
-              "highpass_hz": 260,
-              "lowpass_hz": 2800
-            }
-          ]
-        }
-      },
-      "expect": {
-        "samples": 3087,
-        "peak": 23073,
-        "mean_abs": 3914.8892128279886,
-        "probes": [
-          {
-            "i": 0,
-            "value": 0
-          },
-          {
-            "i": 441,
-            "value": -10987
-          },
-          {
-            "i": 771,
-            "value": -6830
-          },
-          {
-            "i": 1029,
-            "value": -765
-          },
-          {
-            "i": 1543,
-            "value": 1830
-          },
-          {
-            "i": 2058,
-            "value": -378
-          },
-          {
-            "i": 2315,
-            "value": -673
-          },
-          {
-            "i": 3086,
-            "value": 1
-          }
-        ]
-      }
-    },
-    {
-      "name": "noise_lowpass",
-      "input": {
-        "op": "sfx",
-        "recipe": {
-          "id": "test:audio/sfx/noise_lowpass",
-          "duration_ms": 120,
-          "volume_pm": 800,
-          "layers": [
-            {
-              "wave": "noise",
-              "freq_start": 6000,
-              "freq_end": 1600,
-              "volume_pm": 800,
-              "attack_ms": 4,
-              "decay_ms": 116,
-              "lowpass_hz": 950
-            }
-          ]
-        }
-      },
-      "expect": {
-        "samples": 2646,
-        "peak": 18195,
-        "mean_abs": 3470.6545729402874,
-        "probes": [
-          {
-            "i": 0,
-            "value": 0
-          },
-          {
-            "i": 378,
-            "value": 8977
-          },
-          {
-            "i": 661,
-            "value": 7310
-          },
-          {
-            "i": 882,
-            "value": -374
-          },
-          {
-            "i": 1323,
-            "value": -4030
-          },
-          {
-            "i": 1764,
-            "value": -4614
-          },
-          {
-            "i": 1984,
-            "value": -3000
-          },
-          {
-            "i": 2645,
-            "value": -4
           }
         ]
       }

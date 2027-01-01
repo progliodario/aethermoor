@@ -41,7 +41,7 @@ I numeri del gioco, contati dai dati (non si scrivono a mano: li aggiorna `pytho
 | Persone con nome | 58 nei dati del mondo, oltre ai paesani generati |
 | Suono | 174 effetti sonori sintetizzati (musica e ambiente spenti) |
 | Testi | 4330 chiavi, in italiano e inglese |
-| Regole uguali sui due client | 31 file di vettori di conformità, 646 casi, eseguiti dai test C++ e Kotlin |
+| Regole uguali sui due client | 31 file di vettori di conformità, 648 casi, eseguiti dai test C++ e Kotlin |
 | Documenti | 19 specifiche, 15 ADR |
 <!-- facts:end -->
 
