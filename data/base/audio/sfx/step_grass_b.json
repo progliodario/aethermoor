@@ -1,24 +1,27 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/step_grass_b",
-  "duration_ms": 110,
-  "volume_pm": 600,
+  "duration_ms": 112,
+  "volume_pm": 510,
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 1417,
-      "freq_end": 654,
-      "volume_pm": 450,
-      "attack_ms": 4,
-      "decay_ms": 70
+      "freq_start": 3815,
+      "freq_end": 708,
+      "volume_pm": 540,
+      "attack_ms": 2,
+      "decay_ms": 82,
+      "highpass_hz": 260,
+      "lowpass_hz": 3600
     },
     {
-      "wave": "sine",
-      "freq_start": 103,
-      "freq_end": 76,
-      "volume_pm": 300,
+      "wave": "noise",
+      "freq_start": 545,
+      "freq_end": 152,
+      "volume_pm": 180,
       "attack_ms": 0,
-      "decay_ms": 60
+      "decay_ms": 70,
+      "lowpass_hz": 560
     }
   ]
 }

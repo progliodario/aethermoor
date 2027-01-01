@@ -1,16 +1,28 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/step_sand_b",
-  "duration_ms": 110,
-  "volume_pm": 600,
+  "duration_ms": 112,
+  "volume_pm": 510,
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 2834,
-      "freq_end": 1635,
-      "volume_pm": 330,
-      "attack_ms": 12,
-      "decay_ms": 95
+      "freq_start": 4578,
+      "freq_end": 1308,
+      "volume_pm": 410,
+      "attack_ms": 8,
+      "decay_ms": 102,
+      "highpass_hz": 440,
+      "lowpass_hz": 4800
+    },
+    {
+      "wave": "noise",
+      "freq_start": 850,
+      "freq_end": 283,
+      "volume_pm": 170,
+      "attack_ms": 14,
+      "decay_ms": 88,
+      "highpass_hz": 100,
+      "lowpass_hz": 1400
     }
   ]
 }
