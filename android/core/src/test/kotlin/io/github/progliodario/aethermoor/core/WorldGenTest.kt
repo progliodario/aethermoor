@@ -164,6 +164,94 @@ class WorldGenTest {
         assertEquals(world.spawners.size, spawners)
     }
 
+    private data class SpawnerEntry(val x: Int, val y: Int, var dead: Boolean)
+
+    /**
+     * Test model of the active 5x5 chunk window (spec 09, "Streaming").
+     * Kept separate from the vector runner so each state transition is easy to inspect.
+     */
+    private inner class SpawnerWindow(
+        private val seed: ULong,
+        private val params: WorldParams,
+        startX: Int,
+        startY: Int,
+    ) {
+        private val enemies = ArrayList<SpawnerEntry>()
+        private val cleared = HashMap<Pair<Int, Int>, Long>() // spawner tile -> world tick of the death
+        private var now = params.time.startTick
+        private var curX = startX
+        private var curY = startY
+
+        init {
+            enterWindow(curX, curY)
+        }
+
+        private fun enterWindow(cx: Int, cy: Int) {
+            for (j in cy - 2..cy + 2) {
+                for (i in cx - 2..cx + 2) enter(i, j)
+            }
+        }
+
+        private fun enter(cx: Int, cy: Int) {
+            for ((x, y) in generateChunk(seed, params, cx, cy).spawners) {
+                val died = cleared[Pair(x, y)]
+                if (died != null) {
+                    if (now - died < params.spawnerRespawnTicks) continue
+                    cleared.remove(Pair(x, y))
+                }
+                enemies.add(SpawnerEntry(x, y, false))
+            }
+        }
+
+        private fun inside(i: Int, j: Int, wx: Int, wy: Int) = max(abs(i - wx), abs(j - wy)) <= 2
+
+        private fun digest(): ULong {
+            var hash = 0uL
+            for (enemy in enemies) {
+                hash = hash64(hash, enemy.x.toLong(), enemy.y.toLong(), if (enemy.dead) 1L else 0L)
+            }
+            return hash
+        }
+
+        private fun move(nx: Int, ny: Int) {
+            enemies.removeAll { !inside(it.x shr 5, it.y shr 5, nx, ny) }
+            enterWindowDelta(nx, ny)
+            curX = nx
+            curY = ny
+        }
+
+        private fun enterWindowDelta(nx: Int, ny: Int) {
+            for (j in ny - 2..ny + 2) {
+                for (i in nx - 2..nx + 2) {
+                    if (!inside(i, j, curX, curY)) enter(i, j)
+                }
+            }
+        }
+
+        private fun waitTicks(ticks: Long) {
+            now += ticks
+        }
+
+        private fun kill(index: Int) {
+            val enemy = enemies[index]
+            enemy.dead = true
+            cleared[Pair(enemy.x, enemy.y)] = now
+        }
+
+        fun apply(step: kotlinx.serialization.json.JsonArray) {
+            when (step[0].jsonPrimitive.content) {
+                "move" -> move(step[1].jsonPrimitive.int, step[2].jsonPrimitive.int)
+                "wait" -> waitTicks(step[1].jsonPrimitive.long)
+                else -> kill(step[1].jsonPrimitive.int)
+            }
+        }
+
+        fun assertMatches(want: kotlinx.serialization.json.JsonObject, label: String) {
+            assertEquals(want.getValue("count").jsonPrimitive.int, enemies.size, label)
+            assertEquals(hex(want.getValue("digest").jsonPrimitive.content), digest(), "$label digest")
+        }
+    }
+
     @Test
     fun chunkWindowSuite() {
         val doc = Json.parseToJsonElement(File(repoRoot, "tests/conformance/chunk_window.json").readText()).jsonObject
@@ -174,52 +262,13 @@ class WorldGenTest {
             val params = parseWorldParams(input.getValue("params").toString()).getOrThrow()
             val seed = hex(input.getValue("seed").jsonPrimitive.content)
             val after = c.getValue("expect").jsonObject.getValue("after").jsonArray
+            val start = input.getValue("start").jsonArray
+            val window = SpawnerWindow(seed, params, start[0].jsonPrimitive.int, start[1].jsonPrimitive.int)
 
-            // The enemy list of spec 09 ("Streaming"): spawner tiles with a dead flag.
-            class Entry(val x: Int, val y: Int, var dead: Boolean)
-            var enemies = ArrayList<Entry>()
-            val cleared = HashMap<Pair<Int, Int>, Long>() // spawner tile -> world tick of the death
-            var now = params.time.startTick
-            var curX = input.getValue("start").jsonArray[0].jsonPrimitive.int
-            var curY = input.getValue("start").jsonArray[1].jsonPrimitive.int
-            fun enter(cx: Int, cy: Int) {
-                for ((x, y) in generateChunk(seed, params, cx, cy).spawners) {
-                    val died = cleared[Pair(x, y)]
-                    if (died != null) {
-                        if (now - died < params.spawnerRespawnTicks) continue
-                        cleared.remove(Pair(x, y))
-                    }
-                    enemies.add(Entry(x, y, false))
-                }
-            }
-            fun inside(i: Int, j: Int, wx: Int, wy: Int) = max(abs(i - wx), abs(j - wy)) <= 2
-            fun digest(): ULong {
-                var h = 0uL
-                for (e in enemies) h = hash64(h, e.x.toLong(), e.y.toLong(), if (e.dead) 1L else 0L)
-                return h
-            }
-            for (j in curY - 2..curY + 2) for (i in curX - 2..curX + 2) enter(i, j)
-            assertEquals(after[0].jsonObject.getValue("count").jsonPrimitive.int, enemies.size, "$label start")
-            assertEquals(hex(after[0].jsonObject.getValue("digest").jsonPrimitive.content), digest(), "$label start digest")
+            window.assertMatches(after[0].jsonObject, "$label start")
             for ((index, step) in input.getValue("steps").jsonArray.withIndex()) {
-                val s = step.jsonArray
-                if (s[0].jsonPrimitive.content == "move") {
-                    val nx = s[1].jsonPrimitive.int
-                    val ny = s[2].jsonPrimitive.int
-                    enemies = ArrayList(enemies.filter { inside(it.x shr 5, it.y shr 5, nx, ny) })
-                    for (j in ny - 2..ny + 2) for (i in nx - 2..nx + 2) if (!inside(i, j, curX, curY)) enter(i, j)
-                    curX = nx
-                    curY = ny
-                } else if (s[0].jsonPrimitive.content == "wait") {
-                    now += s[1].jsonPrimitive.long
-                } else {
-                    val e = enemies[s[1].jsonPrimitive.int]
-                    e.dead = true
-                    cleared[Pair(e.x, e.y)] = now
-                }
-                val want = after[index + 1].jsonObject
-                assertEquals(want.getValue("count").jsonPrimitive.int, enemies.size, "$label step ${index + 1}")
-                assertEquals(hex(want.getValue("digest").jsonPrimitive.content), digest(), "$label step ${index + 1} digest")
+                window.apply(step.jsonArray)
+                window.assertMatches(after[index + 1].jsonObject, "$label step ${index + 1}")
             }
         }
     }
