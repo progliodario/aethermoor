@@ -2,26 +2,26 @@
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/dodge",
   "duration_ms": 185,
-  "volume_pm": 420,
+  "volume_pm": 360,
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 5200,
-      "freq_end": 700,
-      "volume_pm": 620,
-      "attack_ms": 4,
+      "freq_start": 3500,
+      "freq_end": 650,
+      "volume_pm": 420,
+      "attack_ms": 3,
       "decay_ms": 155,
-      "highpass_hz": 500,
-      "lowpass_hz": 5600
+      "highpass_hz": 420,
+      "lowpass_hz": 3600
     },
     {
       "wave": "sine",
-      "freq_start": 240,
-      "freq_end": 430,
-      "volume_pm": 180,
-      "attack_ms": 12,
-      "decay_ms": 150,
-      "lowpass_hz": 900
+      "freq_start": 210,
+      "freq_end": 360,
+      "volume_pm": 160,
+      "attack_ms": 8,
+      "decay_ms": 160,
+      "lowpass_hz": 780
     }
   ]
 }

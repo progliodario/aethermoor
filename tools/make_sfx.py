@@ -59,27 +59,35 @@ def variants(name: str, duration: int, volume: int, layers: list[dict], count: i
 
 # ------------------------------------------------------------------------------------------------ the player
 # The player sounds are restrained and tactile: air, a soft body resonance and a short decay.
-variants("swing", 145, 430, [
-    L("noise", 4200, 850, 520, 0, 110, highpass=520, lowpass=4800),
-    L("triangle", 360, 135, 220, 0, 125, lowpass=1000),
+add("swing_a", 132, 350, [
+    L("noise", 3400, 820, 420, 0, 105, highpass=400, lowpass=3600),
+    L("triangle", 320, 140, 130, 0, 120, lowpass=850),
+])
+add("swing_b", 150, 360, [
+    L("noise", 2200, 420, 360, 0, 125, highpass=180, lowpass=2600),
+    L("sine", 180, 90, 180, 0, 135, lowpass=420),
+])
+add("swing_c", 165, 350, [
+    L("noise", 4200, 1200, 360, 0, 145, highpass=500, lowpass=4400),
+    L("triangle", 440, 180, 130, 0, 150, lowpass=1100),
 ])
 add("power", 470, 520, [
     L("sine", 62, 36, 680, 3, 440, lowpass=240),
     L("noise", 1700, 180, 260, 2, 400, highpass=90, lowpass=1400),
     L("triangle", 180, 75, 170, 0, 340, lowpass=620),
 ])
-add("dodge", 185, 420, [
-    L("noise", 5200, 700, 620, 4, 155, highpass=500, lowpass=5600),
-    L("sine", 240, 430, 180, 12, 150, lowpass=900),
+add("dodge", 185, 360, [
+    L("noise", 3500, 650, 420, 3, 155, highpass=420, lowpass=3600),
+    L("sine", 210, 360, 160, 8, 160, lowpass=780),
 ])
 variants("hurt", 250, 520, [
     L("sine", 128, 54, 620, 0, 238, lowpass=520),
     L("noise", 1750, 220, 290, 0, 170, highpass=100, lowpass=1250),
 ])
-add("parry", 290, 480, [
-    L("noise", 4800, 700, 430, 0, 105, highpass=800, lowpass=5200),
-    L("sine", 760, 520, 230, 0, 240, lowpass=1900),
-    L("sine", 1520, 1040, 100, 0, 180, lowpass=3200),
+add("parry", 250, 360, [
+    L("noise", 3200, 450, 230, 0, 110, highpass=450, lowpass=3400),
+    L("sine", 520, 330, 210, 0, 220, lowpass=950),
+    L("triangle", 780, 520, 80, 10, 200, lowpass=1600),
 ])
 add("gather_plant", 230, 470, [
     L("noise", 4400, 1700, 520, 1, 180, highpass=700, lowpass=5400),
@@ -111,10 +119,10 @@ add("death", 950, 500, [
     L("triangle", 98, 36, 180, 0, 850, lowpass=300),
     L("noise", 520, 90, 150, 0, 760, highpass=45, lowpass=650),
 ])
-add("crit", 260, 480, [
-    L("noise", 3900, 820, 420, 0, 155, highpass=750, lowpass=4600),
-    L("triangle", 880, 440, 300, 0, 210, lowpass=2300),
-    L("sine", 660, 990, 150, 0, 180),
+add("crit", 240, 370, [
+    L("noise", 2400, 600, 210, 0, 140, highpass=240, lowpass=2500),
+    L("triangle", 620, 370, 220, 0, 210, lowpass=1500),
+    L("sine", 390, 510, 90, 8, 180, lowpass=1000),
 ])
 add("weak", 340, 380, [
     L("sine", 740, 520, 260, 4, 320, lowpass=1400),

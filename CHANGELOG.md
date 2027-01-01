@@ -17,7 +17,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 - **Android simulation maintenance**: split consumable dispatch, pocket-keep rolls and resource restoration into focused helpers while preserving effect order and deterministic counters; the verified `useItem` Detekt fingerprint is removed.
 
 ### Added
-- **Canonical creature audio families and reproducible generation**: all 17 enemy voice IDs have four species-specific, authored gestures; 27 material-specific footsteps are generated reproducibly. The non-destructive `make_sfx.py --check` prevents source/asset drift. Music and regional ambience remain disabled.
+- **Canonical creature audio families and reproducible generation**: all 17 enemy voice IDs have four species-specific, authored gestures; 27 material-specific footsteps are generated reproducibly. The non-destructive `make_sfx.py --check` prevents source/asset drift. Player swishes, dodge and parry now have separate, softer gestures. Music and regional ambience remain disabled.
 
 - **Android entity rendering culling**: skip off-camera enemies and NPCs before requesting their art or adding them to the depth-sorted draw list; apply the same conservative bounds to enemy health/stagger bars. Simulation state and entity update order are untouched.
 - **Shared vector raster coverage indexing** (spec 13): build per-sub-scanline edge buckets in Kotlin and C++, and reuse each edge's crossing record. The four-sample coverage, sort/winding rules, pixel paint and output format are unchanged; performance gains remain unmeasured.

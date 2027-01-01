@@ -1,35 +1,36 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/crit",
-  "duration_ms": 260,
-  "volume_pm": 480,
+  "duration_ms": 240,
+  "volume_pm": 370,
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 3900,
-      "freq_end": 820,
-      "volume_pm": 420,
+      "freq_start": 2400,
+      "freq_end": 600,
+      "volume_pm": 210,
       "attack_ms": 0,
-      "decay_ms": 155,
-      "highpass_hz": 750,
-      "lowpass_hz": 4600
+      "decay_ms": 140,
+      "highpass_hz": 240,
+      "lowpass_hz": 2500
     },
     {
       "wave": "triangle",
-      "freq_start": 880,
-      "freq_end": 440,
-      "volume_pm": 300,
+      "freq_start": 620,
+      "freq_end": 370,
+      "volume_pm": 220,
       "attack_ms": 0,
       "decay_ms": 210,
-      "lowpass_hz": 2300
+      "lowpass_hz": 1500
     },
     {
       "wave": "sine",
-      "freq_start": 660,
-      "freq_end": 990,
-      "volume_pm": 150,
-      "attack_ms": 0,
-      "decay_ms": 180
+      "freq_start": 390,
+      "freq_end": 510,
+      "volume_pm": 90,
+      "attack_ms": 8,
+      "decay_ms": 180,
+      "lowpass_hz": 1000
     }
   ]
 }
