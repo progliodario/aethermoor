@@ -4,6 +4,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Fixed
+- **Nightly Android lifecycle validation:** the 1 January 2027 nightly run passed ThreadSanitizer and emulator lifecycle tests on API 30 and API 34; the earlier transient Gradle/API 30 and lifecycle/API 34 failures did not recur.
+
 ### Added
 - **Audio event-table regression coverage**: verify every event has a non-empty sound list, bounded gain and cooldown, and references an existing recipe with the canonical ID; document identical per-frame cooldown enforcement in both playback clients.
 
