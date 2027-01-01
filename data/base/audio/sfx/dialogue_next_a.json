@@ -1,17 +1,17 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/dialogue_next_a",
-  "duration_ms": 66,
-  "volume_pm": 220,
+  "duration_ms": 62,
+  "volume_pm": 185,
   "layers": [
     {
       "wave": "triangle",
-      "freq_start": 440,
-      "freq_end": 392,
-      "volume_pm": 135,
+      "freq_start": 330,
+      "freq_end": 294,
+      "volume_pm": 85,
       "attack_ms": 0,
-      "decay_ms": 60,
-      "lowpass_hz": 900
+      "decay_ms": 56,
+      "lowpass_hz": 680
     }
   ]
 }

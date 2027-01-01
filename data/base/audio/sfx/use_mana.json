@@ -1,28 +1,28 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/use_mana",
-  "duration_ms": 420,
-  "volume_pm": 280,
+  "duration_ms": 390,
+  "volume_pm": 235,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 260,
-      "freq_end": 520,
-      "volume_pm": 210,
-      "attack_ms": 10,
-      "decay_ms": 390,
-      "am_dhz": 24,
-      "am_depth_pm": 140,
-      "lowpass_hz": 1200
+      "freq_start": 196,
+      "freq_end": 392,
+      "volume_pm": 135,
+      "attack_ms": 0,
+      "decay_ms": 350,
+      "am_dhz": 18,
+      "am_depth_pm": 90,
+      "lowpass_hz": 850
     },
     {
       "wave": "triangle",
-      "freq_start": 390,
-      "freq_end": 660,
-      "volume_pm": 85,
-      "attack_ms": 40,
-      "decay_ms": 360,
-      "lowpass_hz": 1600
+      "freq_start": 294,
+      "freq_end": 440,
+      "volume_pm": 55,
+      "attack_ms": 35,
+      "decay_ms": 310,
+      "lowpass_hz": 1050
     }
   ]
 }

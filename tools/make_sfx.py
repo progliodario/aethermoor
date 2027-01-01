@@ -312,19 +312,18 @@ add("equip_armor", 220, 255, [
     L("sine", 110, 82, 145, 0, 190, lowpass=320),
     L("triangle", 220, 165, 65, 20, 170, lowpass=520),
 ])
-add("use_heal", 600, 300, [
-    L("sine", 262, 262, 170, 0, 320, lowpass=750),
-    L("sine", 330, 330, 155, 100, 320, lowpass=900),
-    L("sine", 392, 392, 130, 210, 310, lowpass=1100),
-    L("sine", 494, 494, 100, 320, 260, lowpass=1300),
+add("use_heal", 520, 245, [
+    L("sine", 220, 262, 125, 0, 360, lowpass=620),
+    L("sine", 330, 392, 100, 105, 320, lowpass=820),
+    L("sine", 440, 523, 70, 235, 230, lowpass=1050),
 ])
-add("use_mana", 420, 280, [
-    L("sine", 260, 520, 210, 10, 390, am=(24, 140), lowpass=1200),
-    L("triangle", 390, 660, 85, 40, 360, lowpass=1600),
+add("use_mana", 390, 235, [
+    L("sine", 196, 392, 135, 0, 350, am=(18, 90), lowpass=850),
+    L("triangle", 294, 440, 55, 35, 310, lowpass=1050),
 ])
-add("use_other", 155, 240, [
-    L("triangle", 250, 180, 170, 0, 145, lowpass=600),
-    L("noise", 600, 180, 55, 0, 100, lowpass=750),
+add("use_other", 145, 220, [
+    L("triangle", 196, 147, 105, 0, 135, lowpass=480),
+    L("noise", 420, 160, 35, 0, 90, lowpass=520),
 ])
 add("eat", 270, 260, [
     L("noise", 1800, 550, 240, 0, 90, highpass=140, lowpass=1800),
@@ -399,23 +398,22 @@ add("close_travel", 240, 270, [
     L("sine", 440, 220, 175, 0, 220, lowpass=850),
     L("triangle", 220, 110, 55, 0, 200, lowpass=450),
 ])
-add("dialogue_open", 140, 250, [
-    L("sine", 330, 392, 170, 0, 130, lowpass=850),
-    L("triangle", 196, 220, 65, 0, 120, lowpass=420),
+add("dialogue_open", 135, 205, [
+    L("sine", 262, 330, 120, 0, 125, lowpass=680),
+    L("triangle", 196, 220, 40, 0, 110, lowpass=420),
 ])
-add("dialogue_close", 135, 240, [
-    L("sine", 392, 330, 155, 0, 125, lowpass=820),
-    L("triangle", 220, 196, 55, 0, 115, lowpass=400),
+add("dialogue_close", 125, 195, [
+    L("sine", 330, 262, 105, 0, 115, lowpass=650),
+    L("triangle", 220, 196, 35, 0, 105, lowpass=400),
 ])
-add("dialogue_next_a", 66, 220, [
-    L("triangle", 440, 392, 135, 0, 60, lowpass=900),
+add("dialogue_next_a", 62, 185, [
+    L("triangle", 330, 294, 85, 0, 56, lowpass=680),
 ])
-add("dialogue_next_b", 70, 220, [
-    L("noise", 1200, 500, 90, 0, 60, highpass=120, lowpass=1300),
-    L("sine", 400, 360, 65, 0, 64, lowpass=700),
+add("dialogue_next_b", 66, 180, [
+    L("sine", 294, 262, 75, 0, 60, lowpass=620),
 ])
-add("dialogue_next_c", 64, 220, [
-    L("sine", 480, 430, 130, 0, 58, lowpass=900),
+add("dialogue_next_c", 60, 180, [
+    L("triangle", 392, 330, 78, 0, 54, lowpass=760),
 ])
 add("tab", 70, 210, [
     L("triangle", 360, 320, 110, 0, 65, lowpass=750),
@@ -423,19 +421,18 @@ add("tab", 70, 210, [
 
 
 # ------------------------------------------------------------------------------------------------ quests and the world
-add("quest_accept", 320, 280, [
-    L("sine", 262, 330, 150, 0, 280, lowpass=850),
-    L("sine", 392, 392, 100, 90, 220, lowpass=1200),
+add("quest_accept", 300, 240, [
+    L("sine", 196, 262, 120, 0, 260, lowpass=650),
+    L("sine", 294, 330, 75, 95, 205, lowpass=850),
 ])
-add("quest_progress", 190, 240, [
-    L("sine", 330, 392, 145, 0, 175, lowpass=950),
-    L("triangle", 196, 262, 55, 0, 160, lowpass=500),
+add("quest_progress", 175, 215, [
+    L("sine", 262, 330, 100, 0, 160, lowpass=760),
+    L("triangle", 196, 220, 35, 0, 145, lowpass=460),
 ])
-add("quest_complete", 580, 300, [
-    L("sine", 262, 262, 150, 0, 210, lowpass=850),
-    L("sine", 330, 330, 145, 120, 220, lowpass=950),
-    L("sine", 392, 392, 125, 250, 230, lowpass=1050),
-    L("sine", 523, 523, 95, 390, 160, lowpass=1400),
+add("quest_complete", 540, 255, [
+    L("sine", 220, 262, 120, 0, 200, lowpass=650),
+    L("sine", 330, 392, 105, 110, 230, lowpass=850),
+    L("sine", 440, 523, 75, 260, 210, lowpass=1100),
 ])
 add("region_enter", 700, 250, [
     L("sine", 196, 196, 150, 0, 670, lowpass=550),

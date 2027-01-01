@@ -1,26 +1,26 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/quest_accept",
-  "duration_ms": 320,
-  "volume_pm": 280,
+  "duration_ms": 300,
+  "volume_pm": 240,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 262,
-      "freq_end": 330,
-      "volume_pm": 150,
+      "freq_start": 196,
+      "freq_end": 262,
+      "volume_pm": 120,
       "attack_ms": 0,
-      "decay_ms": 280,
-      "lowpass_hz": 850
+      "decay_ms": 260,
+      "lowpass_hz": 650
     },
     {
       "wave": "sine",
-      "freq_start": 392,
-      "freq_end": 392,
-      "volume_pm": 100,
-      "attack_ms": 90,
-      "decay_ms": 220,
-      "lowpass_hz": 1200
+      "freq_start": 294,
+      "freq_end": 330,
+      "volume_pm": 75,
+      "attack_ms": 95,
+      "decay_ms": 205,
+      "lowpass_hz": 850
     }
   ]
 }

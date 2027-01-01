@@ -1,25 +1,25 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/dialogue_open",
-  "duration_ms": 140,
-  "volume_pm": 250,
+  "duration_ms": 135,
+  "volume_pm": 205,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 330,
-      "freq_end": 392,
-      "volume_pm": 170,
+      "freq_start": 262,
+      "freq_end": 330,
+      "volume_pm": 120,
       "attack_ms": 0,
-      "decay_ms": 130,
-      "lowpass_hz": 850
+      "decay_ms": 125,
+      "lowpass_hz": 680
     },
     {
       "wave": "triangle",
       "freq_start": 196,
       "freq_end": 220,
-      "volume_pm": 65,
+      "volume_pm": 40,
       "attack_ms": 0,
-      "decay_ms": 120,
+      "decay_ms": 110,
       "lowpass_hz": 420
     }
   ]
