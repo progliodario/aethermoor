@@ -1,40 +1,40 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/use_heal",
-  "duration_ms": 520,
-  "volume_pm": 600,
+  "duration_ms": 560,
+  "volume_pm": 420,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 523,
-      "freq_end": 523,
-      "volume_pm": 350,
+      "freq_start": 392,
+      "freq_end": 392,
+      "volume_pm": 220,
       "attack_ms": 0,
-      "decay_ms": 200
+      "decay_ms": 230
     },
     {
       "wave": "sine",
-      "freq_start": 659,
-      "freq_end": 659,
-      "volume_pm": 350,
+      "freq_start": 494,
+      "freq_end": 494,
+      "volume_pm": 220,
       "attack_ms": 100,
-      "decay_ms": 200
+      "decay_ms": 250
+    },
+    {
+      "wave": "sine",
+      "freq_start": 587,
+      "freq_end": 587,
+      "volume_pm": 210,
+      "attack_ms": 200,
+      "decay_ms": 270
     },
     {
       "wave": "sine",
       "freq_start": 784,
       "freq_end": 784,
-      "volume_pm": 350,
-      "attack_ms": 200,
-      "decay_ms": 200
-    },
-    {
-      "wave": "sine",
-      "freq_start": 1047,
-      "freq_end": 1047,
-      "volume_pm": 350,
-      "attack_ms": 300,
-      "decay_ms": 220
+      "volume_pm": 180,
+      "attack_ms": 320,
+      "decay_ms": 250
     }
   ]
 }

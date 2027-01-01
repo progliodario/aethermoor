@@ -1,32 +1,28 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/eat",
-  "duration_ms": 300,
-  "volume_pm": 500,
+  "duration_ms": 320,
+  "volume_pm": 370,
   "layers": [
     {
       "wave": "noise",
-      "freq_start": 1800,
-      "freq_end": 700,
-      "volume_pm": 450,
+      "freq_start": 2400,
+      "freq_end": 650,
+      "volume_pm": 330,
       "attack_ms": 0,
-      "decay_ms": 70
+      "decay_ms": 90,
+      "highpass_hz": 240,
+      "lowpass_hz": 2800
     },
     {
       "wave": "noise",
       "freq_start": 1800,
-      "freq_end": 700,
-      "volume_pm": 450,
-      "attack_ms": 110,
-      "decay_ms": 70
-    },
-    {
-      "wave": "noise",
-      "freq_start": 1800,
-      "freq_end": 700,
-      "volume_pm": 350,
-      "attack_ms": 210,
-      "decay_ms": 70
+      "freq_end": 420,
+      "volume_pm": 270,
+      "attack_ms": 105,
+      "decay_ms": 85,
+      "highpass_hz": 180,
+      "lowpass_hz": 1900
     }
   ]
 }

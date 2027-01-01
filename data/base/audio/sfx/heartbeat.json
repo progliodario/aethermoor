@@ -1,24 +1,26 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/heartbeat",
-  "duration_ms": 420,
-  "volume_pm": 800,
+  "duration_ms": 480,
+  "volume_pm": 420,
   "layers": [
     {
       "wave": "sine",
-      "freq_start": 70,
-      "freq_end": 45,
-      "volume_pm": 900,
-      "attack_ms": 2,
-      "decay_ms": 110
+      "freq_start": 58,
+      "freq_end": 46,
+      "volume_pm": 620,
+      "attack_ms": 0,
+      "decay_ms": 115,
+      "lowpass_hz": 180
     },
     {
       "wave": "sine",
-      "freq_start": 62,
+      "freq_start": 52,
       "freq_end": 40,
-      "volume_pm": 700,
-      "attack_ms": 190,
-      "decay_ms": 140
+      "volume_pm": 440,
+      "attack_ms": 215,
+      "decay_ms": 125,
+      "lowpass_hz": 160
     }
   ]
 }

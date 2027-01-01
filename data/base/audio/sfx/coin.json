@@ -1,26 +1,24 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/coin",
-  "duration_ms": 240,
-  "volume_pm": 600,
+  "duration_ms": 210,
+  "volume_pm": 400,
   "layers": [
     {
-      "wave": "square",
-      "freq_start": 1318,
-      "freq_end": 1318,
-      "volume_pm": 500,
+      "wave": "sine",
+      "freq_start": 988,
+      "freq_end": 784,
+      "volume_pm": 300,
       "attack_ms": 0,
-      "decay_ms": 70,
-      "duty_pm": 250
+      "decay_ms": 170
     },
     {
-      "wave": "square",
-      "freq_start": 1976,
-      "freq_end": 1976,
-      "volume_pm": 500,
-      "attack_ms": 70,
-      "decay_ms": 160,
-      "duty_pm": 250
+      "wave": "sine",
+      "freq_start": 1480,
+      "freq_end": 1175,
+      "volume_pm": 130,
+      "attack_ms": 0,
+      "decay_ms": 115
     }
   ]
 }
