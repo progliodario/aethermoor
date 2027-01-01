@@ -70,6 +70,8 @@ pack says what to play, in `data/base/audio/events.json` (schema `audio_events`)
 
 - `events`: each event has `sounds` (short names of sound effects, played **in turn**: the first time the first, the second time
   the second...), `volume_pm`, and an optional `cooldown` in frames during which the same event does not play again.
+  Both clients enforce the cooldown in the playback board, decrement it once per game frame, and reject a repeated event before
+  advancing its sound-variant cursor or allocating a voice. A zero or omitted cooldown allows the next occurrence immediately.
 - `ambience`: which loops play where (see below).
 
 A client plays an event at `event volume_pm * volume of the call / 1000` permille. Unknown events are ignored. Adding a sound

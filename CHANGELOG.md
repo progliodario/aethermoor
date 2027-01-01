@@ -4,6 +4,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Audio event-table regression coverage**: verify every event has a non-empty sound list, bounded gain and cooldown, and references an existing recipe with the canonical ID; document identical per-frame cooldown enforcement in both playback clients.
+
 ### Fixed
 - **Android responsive HUD and tutorial safe area**: correct the tutorial's y-down coordinate calculation and measure its lower-left card in the current viewport (up to 180 dp in portrait, 360 dp in landscape). The card shrinks around active touch controls, excludes its exact hitbox from input and pauses its visible-time counter when no safe rectangle is available. It also rejects candidate rectangles intersecting reserved HUD/header, navigation, minimap and tracker regions. Portrait now separates the health bar from clock/region, moves navigation and the tracker to reserved rows/columns, and the minimap follows all navigation rows or hides on short screens. Ability buttons wrap instead of escaping the right edge.
 

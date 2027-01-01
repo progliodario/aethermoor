@@ -38,6 +38,22 @@ def test_creature_sound_families_match_enemy_data_events_and_assets():
     assert len(set(aggro_signatures)) == len(families), "two creature families share an aggro profile"
 
 
+def test_event_table_references_valid_renderable_sounds_and_bounded_mix_controls():
+    table = json.loads((SFX.parent / "events.json").read_text(encoding="utf-8"))
+    events = table["events"]
+    assert events
+    for name, event in events.items():
+        assert event["sounds"], name
+        assert 0 <= event["volume_pm"] <= 1000, name
+        assert 0 <= event.get("cooldown", 0) <= 3600, name
+        for sound in event["sounds"]:
+            path = SFX / f"{sound}.json"
+            assert path.is_file(), f"{name} references missing {sound}"
+            recipe = json.loads(path.read_text(encoding="utf-8"))
+            assert recipe["id"] == f"base:audio/sfx/{sound}", sound
+            assert audio.render(recipe), sound
+
+
 def test_regional_ambience_remains_disabled():
     table = json.loads((SFX.parent / "events.json").read_text(encoding="utf-8"))
     assert table["ambience"]["regions"]
