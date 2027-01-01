@@ -550,13 +550,13 @@ EVENTS: dict[str, dict] = {
     "dialogue.next": {"sounds": ["dialogue_next_a", "dialogue_next_b", "dialogue_next_c"], "volume_pm": 560, "cooldown": 2},
     "quest.accept": {"sounds": ["quest_accept"], "volume_pm": 760},
     "quest.complete": {"sounds": ["quest_complete"], "volume_pm": 820},
-    "stone.wake": {"sounds": ["stone_wake"], "volume_pm": 1000},
+    "stone.wake": {"sounds": ["stone_wake"], "volume_pm": 780},
     "region.enter": {"sounds": ["region_enter"], "volume_pm": 580},
-    "rain.start": {"sounds": ["rain_start"], "volume_pm": 700},
-    "rain.stop": {"sounds": ["rain_stop"], "volume_pm": 700},
-    "thunder": {"sounds": ["thunder_a", "thunder_b"], "volume_pm": 900},
-    "dawn": {"sounds": ["dawn"], "volume_pm": 700},
-    "nightfall": {"sounds": ["nightfall"], "volume_pm": 700},
+    "rain.start": {"sounds": ["rain_start"], "volume_pm": 540, "cooldown": 20},
+    "rain.stop": {"sounds": ["rain_stop"], "volume_pm": 540, "cooldown": 20},
+    "thunder": {"sounds": ["thunder_a", "thunder_b"], "volume_pm": 680, "cooldown": 30},
+    "dawn": {"sounds": ["dawn"], "volume_pm": 580},
+    "nightfall": {"sounds": ["nightfall"], "volume_pm": 580},
 }
 for ground in STEPS:
     EVENTS[f"step.{ground}"] = {"sounds": [f"step_{ground}_{c}" for c in "abc"], "volume_pm": 300, "cooldown": 3}

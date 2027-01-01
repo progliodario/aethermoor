@@ -53,6 +53,10 @@ def test_dense_event_cues_have_coalescing_cooldowns():
         assert events[event]["cooldown"] > 0
     assert events["crit"]["volume_pm"] <= 800
     assert events["weak"]["volume_pm"] <= 700
+    assert events["thunder"]["volume_pm"] <= 700
+    assert events["stone.wake"]["volume_pm"] <= 800
+    assert events["rain.start"]["cooldown"] >= 20
+    assert events["rain.stop"]["cooldown"] >= 20
 
     for family in make_sfx.CREATURES:
         for kind, cooldown in (("aggro", 20), ("attack", 4), ("hit", 4), ("die", 8)):

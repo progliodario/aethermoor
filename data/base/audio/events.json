@@ -215,7 +215,7 @@
       "sounds": [
         "stone_wake"
       ],
-      "volume_pm": 1000
+      "volume_pm": 780
     },
     "region.enter": {
       "sounds": [
@@ -227,32 +227,35 @@
       "sounds": [
         "rain_start"
       ],
-      "volume_pm": 700
+      "volume_pm": 540,
+      "cooldown": 20
     },
     "rain.stop": {
       "sounds": [
         "rain_stop"
       ],
-      "volume_pm": 700
+      "volume_pm": 540,
+      "cooldown": 20
     },
     "thunder": {
       "sounds": [
         "thunder_a",
         "thunder_b"
       ],
-      "volume_pm": 900
+      "volume_pm": 680,
+      "cooldown": 30
     },
     "dawn": {
       "sounds": [
         "dawn"
       ],
-      "volume_pm": 700
+      "volume_pm": 580
     },
     "nightfall": {
       "sounds": [
         "nightfall"
       ],
-      "volume_pm": 700
+      "volume_pm": 580
     },
     "step.grass": {
       "sounds": [
