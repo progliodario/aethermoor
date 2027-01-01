@@ -21,12 +21,27 @@ def test_creature_sound_families_match_enemy_data_events_and_assets():
     } - {""}
     assert families == set(make_sfx.CREATURES)
 
-    events = json.loads((SFX.parent / "events.json").read_text(encoding="utf-8"))["events"]
+    table = json.loads((SFX.parent / "events.json").read_text(encoding="utf-8"))
+    events = table["events"]
+    aggro_signatures = []
     for family in families:
+        signatures = []
         for kind in ("aggro", "attack", "hit", "die"):
             name = f"{family}_{kind}"
-            assert (SFX / f"{name}.json").is_file(), name
+            path = SFX / f"{name}.json"
+            assert path.is_file(), name
             assert events[f"enemy.{family}.{kind}"]["sounds"] == [name]
+            recipe = json.loads(path.read_text(encoding="utf-8"))
+            signatures.append(json.dumps(recipe["layers"], sort_keys=True))
+        assert len(set(signatures)) == 4, f"{family} reuses a gesture"
+        aggro_signatures.append(signatures[0])
+    assert len(set(aggro_signatures)) == len(families), "two creature families share an aggro profile"
+
+
+def test_regional_ambience_remains_disabled():
+    table = json.loads((SFX.parent / "events.json").read_text(encoding="utf-8"))
+    assert table["ambience"]["regions"]
+    assert all(not entries for entries in table["ambience"]["regions"].values())
 
 
 def test_length_and_range():
