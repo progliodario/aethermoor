@@ -200,6 +200,30 @@ CREATURES: dict[str, list[tuple[int, int, list[dict]]]] = {
         (210, 390, [L("triangle", 74, 38, 420, 0, 180, lowpass=220), L("noise", 520, 85, 125, 0, 125, lowpass=580)]),
         (880, 400, [L("sine", 62, 28, 430, 0, 820, lowpass=190), L("triangle", 124, 38, 160, 0, 790, lowpass=320), L("noise", 360, 55, 90, 0, 640, lowpass=430)]),
     ],
+    "cave_bat": [
+        (260, 350, [L("sine", 1180, 760, 250, 0, 190, lowpass=1900, am=(48, 110)), L("noise", 2600, 1100, 75, 0, 130, highpass=700, lowpass=3000)]),
+        (170, 390, [L("noise", 3200, 1450, 210, 0, 105, highpass=650, lowpass=3600), L("sine", 980, 520, 180, 0, 145, lowpass=1800)]),
+        (130, 350, [L("noise", 1900, 820, 180, 0, 95, highpass=420, lowpass=2200), L("sine", 720, 390, 140, 0, 110, lowpass=1200)]),
+        (420, 340, [L("sine", 920, 420, 250, 0, 380, lowpass=1450, am=(32, 140)), L("noise", 1700, 620, 65, 0, 300, highpass=280, lowpass=1800)]),
+    ],
+    "night_owl": [
+        (720, 330, [L("sine", 440, 392, 260, 0, 680, lowpass=780, am=(18, 90)), L("triangle", 220, 196, 70, 0, 620, lowpass=390)]),
+        (210, 350, [L("noise", 1250, 460, 90, 0, 145, highpass=150, lowpass=1400), L("sine", 520, 330, 210, 0, 180, lowpass=820)]),
+        (160, 320, [L("sine", 310, 245, 220, 0, 130, lowpass=600), L("noise", 850, 330, 65, 0, 100, lowpass=900)]),
+        (650, 310, [L("sine", 392, 294, 250, 0, 620, lowpass=620), L("triangle", 196, 147, 65, 0, 570, lowpass=300)]),
+    ],
+    "dune_fox": [
+        (390, 360, [L("triangle", 420, 350, 230, 0, 330, lowpass=920, am=(20, 120)), L("noise", 1100, 240, 80, 20, 260, highpass=120, lowpass=1300)]),
+        (180, 360, [L("noise", 1650, 380, 160, 0, 120, highpass=180, lowpass=1900), L("triangle", 620, 260, 170, 0, 150, lowpass=1100)]),
+        (135, 340, [L("triangle", 360, 185, 240, 0, 120, lowpass=760), L("noise", 900, 260, 65, 0, 90, lowpass=1100)]),
+        (500, 330, [L("sine", 420, 220, 260, 0, 470, lowpass=680), L("triangle", 210, 110, 85, 0, 440, lowpass=340)]),
+    ],
+    "ridge_elk": [
+        (680, 350, [L("triangle", 145, 110, 260, 0, 620, lowpass=520, am=(18, 150)), L("noise", 620, 190, 75, 30, 560, lowpass=720)]),
+        (220, 370, [L("noise", 1250, 390, 170, 0, 145, highpass=140, lowpass=1450), L("triangle", 180, 105, 200, 0, 180, lowpass=560)]),
+        (160, 340, [L("triangle", 130, 72, 270, 0, 135, lowpass=430), L("noise", 540, 130, 80, 0, 100, lowpass=680)]),
+        (720, 330, [L("sine", 160, 82, 260, 0, 690, lowpass=360), L("triangle", 80, 42, 90, 0, 650, lowpass=180)]),
+    ],
 }
 
 
