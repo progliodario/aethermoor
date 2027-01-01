@@ -176,7 +176,7 @@ class WorldGenTest {
         startX: Int,
         startY: Int,
     ) {
-        private val enemies = ArrayList<SpawnerEntry>()
+        private var enemies = ArrayList<SpawnerEntry>()
         private val cleared = HashMap<Pair<Int, Int>, Long>() // spawner tile -> world tick of the death
         private var now = params.time.startTick
         private var curX = startX
@@ -214,7 +214,7 @@ class WorldGenTest {
         }
 
         private fun move(nx: Int, ny: Int) {
-            enemies.removeAll { !inside(it.x shr 5, it.y shr 5, nx, ny) }
+            enemies = ArrayList(enemies.filter { inside(it.x shr 5, it.y shr 5, nx, ny) })
             enterWindowDelta(nx, ny)
             curX = nx
             curY = ny
