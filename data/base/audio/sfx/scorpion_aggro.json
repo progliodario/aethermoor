@@ -1,19 +1,29 @@
 {
   "$schema": "../../../../schemas/sfx_recipe.schema.json",
   "id": "base:audio/sfx/scorpion_aggro",
-  "duration_ms": 220,
-  "volume_pm": 450,
+  "duration_ms": 360,
+  "volume_pm": 430,
   "layers": [
     {
-      "wave": "square",
-      "freq_start": 900,
-      "freq_end": 800,
-      "volume_pm": 400,
-      "attack_ms": 0,
-      "decay_ms": 200,
-      "duty_pm": 300,
-      "am_dhz": 220,
-      "am_depth_pm": 900
+      "wave": "triangle",
+      "freq_start": 330,
+      "freq_end": 422,
+      "volume_pm": 500,
+      "attack_ms": 18,
+      "decay_ms": 300,
+      "am_dhz": 35,
+      "am_depth_pm": 180,
+      "lowpass_hz": 1650
+    },
+    {
+      "wave": "noise",
+      "freq_start": 3150,
+      "freq_end": 450,
+      "volume_pm": 170,
+      "attack_ms": 32,
+      "decay_ms": 270,
+      "highpass_hz": 450,
+      "lowpass_hz": 3150
     }
   ]
 }
