@@ -453,7 +453,7 @@ Ogni voce dice la regola (con la sua specifica) e da quando c'è. Tutto ciò che
   Fatto); la disposizione resta dopo un riavvio e una rotazione (è in millesimi dello schermo).
 - **I consigli seguono l'ultimo dispositivo** (dal 25 novembre, spec 16 "The last device"): tastiera, tocco o controller; nove consigli
   hanno un testo per il controller. `Start` apre lo zaino e `Back` il diario, sul desktop e su Android.
-- **HUD adattivo e tutorial Android** (31 dicembre, spec 15/16): gli screenshot portrait e landscape hanno rivelato che la scheda tutorial usava coordinate con origine invertita (`setToOrtho(true)` usa y-down), e che barra salute, clock e tracker condividevano lo stesso spazio in portrait. Ora l'HUD ha colonne e righe responsive, il tutorial viene misurato e collocato nel safe lane inferiore, si restringe davanti ai comandi touch e mette in pausa il timer se non trova spazio. Le abilità eccedenti vanno in una terza fila; la minimappa si sposta o si nasconde nei viewport bassi. Il rendering Android culla NPC/nemici fuori camera e la mappa rivela i punti d'interesse solo a zoom alto. CI e test geometrici devono ancora chiudere; resta la conferma visiva sul telefono per C4.3 (#300).
+- **HUD adattivo e tutorial Android** (31 dicembre–1 gennaio, spec 15/16): gli screenshot portrait e landscape hanno rivelato coordinate tutorial y-down invertite e conflitti tra barra HP, clock e tracker in portrait. L'HUD è stato separato in regioni responsive; la card tutorial usa un safe lane misurato e cede lo spazio quando serve. Le abilità eccedenti vanno in una terza fila; la minimappa si sposta o si nasconde nei viewport bassi; NPC/nemici fuori camera sono cullati. Dallo screenshot del proprietario è emerso un ulteriore conflitto: Opzioni in landscape era nella quinta colonna, sopra la testa del protagonista. Ora segue comandi compagno/abilità nella seconda riga (portrait invariato), con righe overflow conteggiate nel layout. Test geometrici, KtLint/Detekt, Android e desktop Linux/Windows sono verdi; resta solo la verifica visiva sul telefono in portrait e landscape (#300).
 
 **Qualità e strumenti**
 
@@ -516,7 +516,7 @@ su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è 
 
 4. **Una prova del rilascio** (E3.1, #252): la pipeline c'è e la prova a mano è verde; la bozza di un tag di prova la decide il
    proprietario.
-5. **Tutorial Android e HUD responsive** (C4.3, #300): safe lane misurato e dipendente dall'orientamento, header/nav/minimappa adattivi, test geometrici e rendering entità cullato; chiudere la verifica CI e ottenere la conferma visiva portrait/landscape dal proprietario.
+5. **Tutorial Android e HUD responsive** (C4.3, #300): safe lane, header/nav/minimappa adattivi, Opzioni landscape spostata fuori dall'area del protagonista, test geometrici e rendering entità cullato; CI verde. Resta la conferma visiva portrait/landscape del proprietario.
 
 **Decide il proprietario** (programma, sezione 8; issue #234)
 
