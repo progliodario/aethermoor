@@ -40,7 +40,6 @@
     <ID>NestedBlockDepth:Music.kt$private fun voice(patch: MusicPatch, freq: Double, length: Int, total: Int, stateSeed: Int): DoubleArray</ID>
         <ID>NestedBlockDepth:Raster.kt$private fun parsePath(d: String, scale: Float): List&lt;Subpath&gt;</ID>
     <ID>NestedBlockDepth:Synth.kt$fun synthesize(recipe: SfxRecipe): ShortArray</ID>
-    <ID>NestedBlockDepth:WorldGenTest.kt$WorldGenTest$@Test fun guildSuite()</ID>
     <ID>NestedBlockDepth:WorldGenTest.kt$WorldGenTest$@Test fun theOverworldIsStreamedFromTheContentPackAndIsPlayable()</ID>
   </CurrentIssues>
 </SmellBaseline>

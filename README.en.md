@@ -242,7 +242,7 @@ The project is developed by the owner together with Claude, an AI assistant that
 
 The next things, in order. The full program, with the batches, the files and the acceptance of each item, is in [docs/plan/07-programma-operativo.md](docs/plan/07-programma-operativo.md) (in Italian); the short list of the roadmap is in [section 8.4](docs/plan/06-roadmap-rischi-backlog.md#84-che-cosa-resta-da-fare-in-ordine).
 
-- **Soon:** reduce the Detekt baseline to zero (33 active entries in the baseline file: 21 complexity, 11 nesting and one loop-exit finding); complete performance measurements on a physical Android phone; confirm the responsive Android tutorial placement on device.
+- **Soon:** reduce the Detekt baseline to zero (32 active entries in the baseline file: 21 complexity, 10 nesting and one loop-exit finding); complete performance measurements on a physical Android phone; confirm the responsive Android tutorial placement on device.
 - **Toward 1.0:** final accessibility, interface and packaging checks; a release-tag pipeline rehearsal and publication remain owner decisions.
 - **After 1.0:** new protagonists, regions and languages; loading mods in the game (the guide and the check of a mod are there).
 - **The owner decides:** when to publish the first release (Alpha 0.1), the repository settings, the signing keys and the other decisions listed in the program.
