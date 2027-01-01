@@ -32,5 +32,14 @@ def test_every_pack_sound_renders_audible_and_unclipped():
 
 def test_noise_is_deterministic():
     recipe = {"id": "t:audio/sfx/n", "duration_ms": 30, "volume_pm": 1000,
-              "layers": [{"wave": "noise", "freq_start": 2000, "freq_end": 2000, "volume_pm": 1000, "attack_ms": 0, "decay_ms": 30}]}
+              "layers": [{"wave": "noise", "freq_start": 2000, "freq_end": 2000, "volume_pm": 1000, "attack_ms": 0, "decay_ms": 30,
+                          "highpass_hz": 250, "lowpass_hz": 2600}]}
     assert audio.render(recipe) == audio.render(recipe)
+
+
+def test_filters_reduce_out_of_band_energy():
+    source = {"id": "t:audio/sfx/filter", "duration_ms": 100, "volume_pm": 1000,
+              "layers": [{"wave": "noise", "freq_start": 4800, "freq_end": 4800, "volume_pm": 1000, "attack_ms": 0, "decay_ms": 100}]}
+    unfiltered = audio.render(source)
+    filtered = audio.render({**source, "layers": [{**source["layers"][0], "lowpass_hz": 700}]})
+    assert sum(abs(s) for s in filtered) < sum(abs(s) for s in unfiltered)

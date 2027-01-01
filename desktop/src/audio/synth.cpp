@@ -63,6 +63,8 @@ std::optional<SfxRecipe> parse_sfx(std::string_view json_text, std::string& erro
             layer.decay_ms = std::max(1, l.at("decay_ms").get<int>());
             layer.am_dhz = l.value("am_dhz", 0);
             layer.am_depth_pm = l.value("am_depth_pm", 0);
+            layer.highpass_hz = l.value("highpass_hz", 0);
+            layer.lowpass_hz = l.value("lowpass_hz", 0);
             recipe.layers.push_back(layer);
         }
         return recipe;
@@ -86,6 +88,12 @@ std::vector<std::int16_t> synthesize(const SfxRecipe& recipe) {
         const double volume = static_cast<double>(layer.volume_pm) / 1000.0;
         const double am_hz = static_cast<double>(layer.am_dhz) / 10.0;
         const double am_depth = static_cast<double>(layer.am_depth_pm) / 1000.0;
+        const double highpass_alpha =
+            layer.highpass_hz > 0 ? 1.0 - std::exp(-2.0 * kPi * static_cast<double>(layer.highpass_hz) / kSampleRate) : 0.0;
+        const double lowpass_alpha =
+            layer.lowpass_hz > 0 ? 1.0 - std::exp(-2.0 * kPi * static_cast<double>(layer.lowpass_hz) / kSampleRate) : 0.0;
+        double highpass_state = 0.0;
+        double lowpass_state = 0.0;
         double phase = 0.0;
         std::uint32_t state = 2463534242U;
         double held = 0.0;
@@ -115,6 +123,15 @@ std::vector<std::int16_t> synthesize(const SfxRecipe& recipe) {
                     w = held;
                     break;
             }
+            double filtered = w;
+            if (layer.highpass_hz > 0) {
+                highpass_state += highpass_alpha * (filtered - highpass_state);
+                filtered -= highpass_state;
+            }
+            if (layer.lowpass_hz > 0) {
+                lowpass_state += lowpass_alpha * (filtered - lowpass_state);
+                filtered = lowpass_state;
+            }
             phase += freq / static_cast<double>(kSampleRate);
             wrapped = phase >= 1.0;
             if (wrapped) {
@@ -129,7 +146,7 @@ std::vector<std::int16_t> synthesize(const SfxRecipe& recipe) {
                           am_depth * (0.5 - 0.5 * std::cos(2.0 * kPi * am_hz *
                                                            (static_cast<double>(i) / static_cast<double>(kSampleRate))))
                     : 1.0;
-            mix[static_cast<std::size_t>(i)] += w * env * volume * gain;
+            mix[static_cast<std::size_t>(i)] += filtered * env * volume * gain;
         }
     }
     std::vector<std::int16_t> out(mix.size());

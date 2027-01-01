@@ -33,6 +33,8 @@ data class SfxLayer(
     /** Amplitude modulation rate in tenths of a hertz, and its depth in permille. */
     val amDhz: Int = 0,
     val amDepthPm: Int = 0,
+    val highpassHz: Int = 0,
+    val lowpassHz: Int = 0,
 )
 
 /** [loop]: an ambience, with no envelope, meant to repeat. */
@@ -64,6 +66,8 @@ fun parseSfx(jsonText: String): Result<SfxRecipe> =
                 decayMs = max(1, l.getValue("decay_ms").jsonPrimitive.int),
                 amDhz = l["am_dhz"]?.jsonPrimitive?.int ?: 0,
                 amDepthPm = l["am_depth_pm"]?.jsonPrimitive?.int ?: 0,
+                highpassHz = l["highpass_hz"]?.jsonPrimitive?.int ?: 0,
+                lowpassHz = l["lowpass_hz"]?.jsonPrimitive?.int ?: 0,
             )
         }
         SfxRecipe(
@@ -97,6 +101,18 @@ fun synthesize(recipe: SfxRecipe): ShortArray {
         val volume = layer.volumePm / 1000.0
         val amHz = layer.amDhz / 10.0
         val amDepth = layer.amDepthPm / 1000.0
+        val highpassAlpha = if (layer.highpassHz > 0) {
+            1.0 - exp(-2.0 * Math.PI * layer.highpassHz / SAMPLE_RATE)
+        } else {
+            0.0
+        }
+        val lowpassAlpha = if (layer.lowpassHz > 0) {
+            1.0 - exp(-2.0 * Math.PI * layer.lowpassHz / SAMPLE_RATE)
+        } else {
+            0.0
+        }
+        var highpassState = 0.0
+        var lowpassState = 0.0
         var phase = 0.0
         var state = 2463534242L.toInt()
         var held = 0.0
@@ -118,6 +134,15 @@ fun synthesize(recipe: SfxRecipe): ShortArray {
                         held
                     }
                 }
+            var filtered = w
+            if (layer.highpassHz > 0) {
+                highpassState += highpassAlpha * (filtered - highpassState)
+                filtered -= highpassState
+            }
+            if (layer.lowpassHz > 0) {
+                lowpassState += lowpassAlpha * (filtered - lowpassState)
+                filtered = lowpassState
+            }
             phase += freq / SAMPLE_RATE.toDouble()
             wrapped = phase >= 1.0
             if (wrapped) phase -= 1.0
@@ -130,7 +155,7 @@ fun synthesize(recipe: SfxRecipe): ShortArray {
                 max(0.0, 1.0 - (ms - attack) / decay)
             }
             val gain = if (amDepth > 0.0) 1.0 - amDepth * (0.5 - 0.5 * cos(2.0 * Math.PI * amHz * (i.toDouble() / SAMPLE_RATE.toDouble()))) else 1.0
-            mix[i] += w * env * volume * gain
+            mix[i] += filtered * env * volume * gain
         }
     }
     return ShortArray(n) { i ->

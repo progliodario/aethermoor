@@ -25,6 +25,8 @@ struct SfxLayer {
     int decay_ms = 1;
     int am_dhz = 0;       // amplitude modulation rate in tenths of a hertz
     int am_depth_pm = 0;  // and its depth
+    int highpass_hz = 0;  // optional one-pole high-pass filter
+    int lowpass_hz = 0;   // optional one-pole low-pass filter
 };
 
 struct SfxRecipe {
