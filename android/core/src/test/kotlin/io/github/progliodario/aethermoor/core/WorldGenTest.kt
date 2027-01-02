@@ -1,10 +1,13 @@
 package io.github.progliodario.aethermoor.core
 
 import io.github.progliodario.aethermoor.core.sim.ACTIVE_RADIUS
+import io.github.progliodario.aethermoor.core.sim.CombatSetup
 import io.github.progliodario.aethermoor.core.sim.Effect
 import io.github.progliodario.aethermoor.core.sim.Prop
 import io.github.progliodario.aethermoor.core.sim.SaveMeta
 import io.github.progliodario.aethermoor.core.sim.StreamConfig
+import io.github.progliodario.aethermoor.core.sim.TileMap
+import io.github.progliodario.aethermoor.core.sim.Tileset
 import io.github.progliodario.aethermoor.core.sim.WorldSim
 import io.github.progliodario.aethermoor.core.sim.chunkOf
 import io.github.progliodario.aethermoor.core.sim.loadCombatSetup
@@ -31,6 +34,14 @@ import kotlin.math.max
 
 class WorldGenTest {
     private val repoRoot = File(System.getProperty("aether.repoRoot") ?: error("aether.repoRoot is not set"))
+
+    private data class OverworldFixture(
+        val params: WorldParams,
+        val map: TileMap,
+        val tileset: Tileset,
+        val setup: CombatSetup,
+        val sim: WorldSim,
+    )
 
     private fun hex(text: String): ULong = text.removePrefix("0x").toULong(16)
 
@@ -596,6 +607,19 @@ class WorldGenTest {
 
     @Test
     fun theOverworldIsStreamedFromTheContentPackAndIsPlayable() {
+        val fixture = createOverworldFixture()
+        assertInitialSpawnIsPlayable(fixture)
+        assertStreamingWindow(fixture)
+        moveAcrossChunkBoundary(fixture)
+        visitHomeElder(fixture)
+        buyHomeVillageWeapon(fixture)
+        verifyGuildBoard(fixture)
+        verifyThresholdStones(fixture)
+        verifyHomeVillageRoutines(fixture)
+        assertWorldSaveRoundTrip(fixture)
+    }
+
+    private fun createOverworldFixture(): OverworldFixture {
         val pack = loadBasePack(repoRoot)
         val params = loadWorldParams(pack, "base:world/overworld").getOrThrow()
         assertEquals(8, params.regions.size)
@@ -610,38 +634,60 @@ class WorldGenTest {
         val setup = loadCombatSetup(pack, map, "base:protagonist/ren", 42uL, worldEnemyIds(params)).getOrThrow()
         val tileset = parseTileset(requireNotNull(pack.readDocument("base:tileset/overworld"))).getOrThrow()
         val sim = WorldSim(map, tileset, 0f, setup, StreamConfig(params, 42uL))
-        val store = requireNotNull(sim.chunks)
-        assertTrue(store.loaded >= 25)
+        assertTrue(requireNotNull(sim.chunks).loaded >= 25)
+        return OverworldFixture(params, map, tileset, setup, sim)
+    }
 
+    private fun assertInitialSpawnIsPlayable(fixture: OverworldFixture) {
+        val sim = fixture.sim
         // The spawn clearing is walkable plains, and Mira stands next to it.
-        val gid = sim.gidAt(map.width / 2, map.height / 2)
+        val gid = sim.gidAt(fixture.map.width / 2, fixture.map.height / 2)
         assertTrue(gid == 1 || gid == 2 || gid in 15..18) // a meadow tile
         repeat(120) { sim.tick(0f, 0f, false) }
         assertTrue(sim.story.npcInRange() != null)
-        assertEquals(params.time.startTick + 120, sim.worldTicks) // the world clock runs with the ticks
-        assertEquals((sim.worldTicks * 1000 / params.time.dayTicks).toInt(), sim.time()?.todPm)
+        assertEquals(fixture.params.time.startTick + 120, sim.worldTicks) // the world clock runs with the ticks
+        assertEquals((sim.worldTicks * 1000 / fixture.params.time.dayTicks).toInt(), sim.time()?.todPm)
         assertEquals(25, sim.explored.size) // the cell of the spawn and the two rings around it
+    }
 
-        // The enemies are exactly those of the spawners in the 5 x 5 chunks around the player, whichever chunk that is.
-        fun checkWindow() {
-            val pcx = chunkOf(floor(sim.player.position.x).toInt())
-            val pcy = chunkOf(floor(sim.player.position.y).toInt())
-            val expected = HashSet<Pair<Int, Int>>()
-            for (j in pcy - ACTIVE_RADIUS..pcy + ACTIVE_RADIUS) {
-                for (i in pcx - ACTIVE_RADIUS..pcx + ACTIVE_RADIUS) expected.addAll(generateChunk(42uL, params, i, j).spawners)
+    private fun expectedSpawnersInWindow(params: WorldParams, pcx: Int, pcy: Int): Set<Pair<Int, Int>> {
+        val expected = HashSet<Pair<Int, Int>>()
+        for (j in pcy - ACTIVE_RADIUS..pcy + ACTIVE_RADIUS) {
+            for (i in pcx - ACTIVE_RADIUS..pcx + ACTIVE_RADIUS) {
+                expected.addAll(generateChunk(42uL, params, i, j).spawners)
             }
-            val found = HashSet<Pair<Int, Int>>()
-            for (e in sim.enemies) assertTrue(found.add(Pair(e.spawnerX, e.spawnerY)))
-            assertEquals(expected, found)
-            assertTrue(store.loaded <= 49)
         }
-        checkWindow()
+        return expected
+    }
 
+    private fun assertStreamingWindow(fixture: OverworldFixture) {
+        val sim = fixture.sim
+        // The enemies are exactly those of the spawners in the 5 x 5 chunks around the player.
+        val pcx = chunkOf(floor(sim.player.position.x).toInt())
+        val pcy = chunkOf(floor(sim.player.position.y).toInt())
+        val expected = expectedSpawnersInWindow(fixture.params, pcx, pcy)
+        val found = HashSet<Pair<Int, Int>>()
+        for (enemy in sim.enemies) assertTrue(found.add(Pair(enemy.spawnerX, enemy.spawnerY)))
+        assertEquals(expected, found)
+        assertTrue(requireNotNull(sim.chunks).loaded <= 49)
+    }
+
+    private fun moveAcrossChunkBoundary(fixture: OverworldFixture) {
+        val sim = fixture.sim
         // The spawn is at the left edge of its chunk: a few steps to the left enter the next chunk and the window moves.
         repeat(90) { sim.tick(-1f, 0f, false) }
-        assertEquals(map.width / 2 / 32 - 1, chunkOf(floor(sim.player.position.x).toInt()))
-        checkWindow()
+        assertEquals(fixture.map.width / 2 / 32 - 1, chunkOf(floor(sim.player.position.x).toInt()))
+        assertStreamingWindow(fixture)
+    }
 
+    private fun returnToSpawn(fixture: OverworldFixture) {
+        fixture.sim.teleport(fixture.map.width / 2 + 0.5f, fixture.map.height / 2 + 0.5f)
+        fixture.sim.tick(0f, 0f, false)
+        assertStreamingWindow(fixture)
+    }
+
+    private fun visitHomeElder(fixture: OverworldFixture) {
+        val sim = fixture.sim
         // The home village has people: walk up to its elder and talk (spec 07 and 09).
         sim.teleport(8228.5f, 8234.5f)
         sim.tick(0f, 0f, false)
@@ -658,10 +704,11 @@ class WorldGenTest {
         sim.story.advance() // the elder has a menu (errand, news, goodbye): pick goodbye (the last choice)
         sim.story.choose(sim.story.dialogueView().choices.size - 1)
         assertFalse(sim.story.dialogueActive)
-        sim.teleport(map.width / 2 + 0.5f, map.height / 2 + 0.5f) // back to the spawn
-        sim.tick(0f, 0f, false)
-        checkWindow()
+        returnToSpawn(fixture)
+    }
 
+    private fun buyHomeVillageWeapon(fixture: OverworldFixture) {
+        val sim = fixture.sim
         // The shopkeeper of the home village sells the wares of Verdalis (spec 06): open the shop from the dialogue, buy, equip.
         sim.teleport(8236.5f, 8229.5f)
         sim.tick(0f, 0f, false)
@@ -684,118 +731,130 @@ class WorldGenTest {
         assertFalse(sim.sell("base:item/iron_sword")) // the last copy of a worn item stays
         sim.closeShop()
         assertTrue(sim.shop == null)
-        sim.teleport(map.width / 2 + 0.5f, map.height / 2 + 0.5f)
-        sim.tick(0f, 0f, false)
-        checkWindow()
+        returnToSpawn(fixture)
+    }
 
+    private fun verifyGuildBoard(fixture: OverworldFixture) {
+        val sim = fixture.sim
+        val params = fixture.params
         // The guild board of a town (spec 07, "Guild"): talk to a clerk, see the offers, accept one and keep it across a save.
-        run {
-            val clerkTown = settlementsIn(42uL, params, 0, 0, 63, 63).first { s -> s.slots.values.any { it.second == "guild_clerk" } }
-            val clerkTile = clerkTown.slots.entries.first { it.value.second == "guild_clerk" }.key
-            sim.teleport(clerkTile.first + 0.5f, clerkTile.second + 1.4f)
-            sim.tick(0f, 0f, false)
-            assertTrue(requireNotNull(sim.story.npcInRange()).dialogue.contains("guild_clerk"))
-            sim.story.interact()
-            sim.story.advance()
-            sim.story.choose(0) // "show me the board"
-            assertFalse(sim.story.dialogueActive)
-            val board = requireNotNull(sim.board)
-            assertEquals(params.guild.offersPerDay, board.offers.size)
-            assertEquals(0, sim.guildRank())
-            assertTrue(sim.acceptOffer(0))
-            assertFalse(sim.acceptOffer(0)) // already taken
-            assertFalse(sim.acceptOffer(3)) // needs a higher rank
-            val questId = board.offers[0].id
-            assertTrue(questId in sim.story.quests)
-            val reloaded = WorldSim(map, tileset, 0f, setup, StreamConfig(params, 42uL))
-            reloaded.restore(saveFromJson(saveToJson(sim.capture(), SaveMeta("test", 1, "base:protagonist/ren", 42uL, "world"))).getOrThrow()).getOrThrow()
-            assertTrue(questId in reloaded.story.quests)
-            sim.closeBoard()
-            sim.teleport(map.width / 2 + 0.5f, map.height / 2 + 0.5f)
-            sim.tick(0f, 0f, false)
-            checkWindow()
+        val clerkTown = settlementsIn(42uL, params, 0, 0, 63, 63).first { settlement ->
+            settlement.slots.values.any { it.second == "guild_clerk" }
         }
+        val clerkTile = clerkTown.slots.entries.first { it.value.second == "guild_clerk" }.key
+        sim.teleport(clerkTile.first + 0.5f, clerkTile.second + 1.4f)
+        sim.tick(0f, 0f, false)
+        assertTrue(requireNotNull(sim.story.npcInRange()).dialogue.contains("guild_clerk"))
+        sim.story.interact()
+        sim.story.advance()
+        sim.story.choose(0) // "show me the board"
+        assertFalse(sim.story.dialogueActive)
+        val board = requireNotNull(sim.board)
+        assertEquals(params.guild.offersPerDay, board.offers.size)
+        assertEquals(0, sim.guildRank())
+        assertTrue(sim.acceptOffer(0))
+        assertFalse(sim.acceptOffer(0)) // already taken
+        assertFalse(sim.acceptOffer(3)) // needs a higher rank
+        val questId = board.offers[0].id
+        assertTrue(questId in sim.story.quests)
+        val reloaded = WorldSim(fixture.map, fixture.tileset, 0f, fixture.setup, StreamConfig(params, 42uL))
+        reloaded.restore(
+            saveFromJson(
+                saveToJson(sim.capture(), SaveMeta("test", 1, "base:protagonist/ren", 42uL, "world")),
+            ).getOrThrow(),
+        ).getOrThrow()
+        assertTrue(questId in reloaded.story.quests)
+        sim.closeBoard()
+        returnToSpawn(fixture)
+    }
 
-        // Threshold Stones (spec 09): wake the stone of the home village and the one of a town, then travel between them.
-        run {
-            fun stoneOf(s: Settlement): Pair<Float, Float> {
-                for (cy in s.y / 32..(s.y + s.h - 1) / 32) {
-                    for (cx in s.x / 32..(s.x + s.w - 1) / 32) {
-                        for (prop in generateChunk(42uL, params, cx, cy).props) {
-                            val tx = prop.x256 / 256
-                            val ty = prop.y256 / 256
-                            if (prop.art == params.stoneArt && tx >= s.x && tx < s.x + s.w && ty >= s.y && ty < s.y + s.h) {
-                                return Pair(prop.x256 / 256f, prop.y256 / 256f)
-                            }
-                        }
+    private fun findSettlementStone(params: WorldParams, settlement: Settlement): Pair<Float, Float> {
+        for (cy in settlement.y / 32..(settlement.y + settlement.h - 1) / 32) {
+            for (cx in settlement.x / 32..(settlement.x + settlement.w - 1) / 32) {
+                for (prop in generateChunk(42uL, params, cx, cy).props) {
+                    val tx = prop.x256 / 256
+                    val ty = prop.y256 / 256
+                    if (prop.art == params.stoneArt && tx >= settlement.x && tx < settlement.x + settlement.w &&
+                        ty >= settlement.y && ty < settlement.y + settlement.h
+                    ) {
+                        return Pair(prop.x256 / 256f, prop.y256 / 256f)
                     }
                 }
-                return Pair(-1f, -1f)
             }
-            sim.teleport(8230.5f, 8232.7f)
-            sim.tick(0f, 0f, false)
-            assertTrue(sim.stoneNear() != null)
-            assertTrue(sim.useStone())
-            val first = requireNotNull(sim.travel)
-            assertTrue(first.fresh)
-            assertEquals(1, first.stops.size)
-            assertEquals(0, first.here)
-            assertTrue(first.stops[0].place.isNotEmpty())
-            assertFalse(sim.travelTo(0)) // never to the stone in use
-            sim.closeTravel()
-            assertTrue(sim.useStone()) // the second time the stone is not new
-            assertFalse(requireNotNull(sim.travel).fresh)
-            sim.closeTravel()
-
-            val town = settlementsIn(42uL, params, 0, 0, 63, 63).first { it.kind == "town" }
-            val stone = stoneOf(town)
-            assertTrue(stone.first > 0f)
-            sim.teleport(stone.first, stone.second + 0.9f)
-            sim.tick(0f, 0f, false)
-            assertTrue(sim.useStone())
-            val second = requireNotNull(sim.travel)
-            assertTrue(second.fresh)
-            assertEquals(2, second.stops.size)
-            assertEquals(1, second.here)
-            assertEquals(town.name, second.stops[1].place)
-            assertTrue(sim.travelTo(0))
-            assertTrue(sim.travel == null)
-            assertTrue(abs(sim.player.position.x - 8230.5f) < 1f)
-            assertTrue(abs(sim.player.position.y - 8232.75f) < 1f)
-            assertEquals(2, sim.stones.size)
-            val saved = saveFromJson(saveToJson(sim.capture(), SaveMeta("test", 1, "base:protagonist/ren", 42uL, "world"))).getOrThrow()
-            assertEquals(sim.stones.toList(), saved.stones)
-            sim.teleport(map.width / 2 + 0.5f, map.height / 2 + 0.5f)
-            sim.tick(0f, 0f, false)
-            checkWindow()
         }
+        return Pair(-1f, -1f)
+    }
 
+    private fun verifyThresholdStones(fixture: OverworldFixture) {
+        val sim = fixture.sim
+        val params = fixture.params
+        // Threshold Stones (spec 09): wake the stone of the home village and the one of a town, then travel between them.
+        sim.teleport(8230.5f, 8232.7f)
+        sim.tick(0f, 0f, false)
+        assertTrue(sim.stoneNear() != null)
+        assertTrue(sim.useStone())
+        val first = requireNotNull(sim.travel)
+        assertTrue(first.fresh)
+        assertEquals(1, first.stops.size)
+        assertEquals(0, first.here)
+        assertTrue(first.stops[0].place.isNotEmpty())
+        assertFalse(sim.travelTo(0)) // never to the stone in use
+        sim.closeTravel()
+        assertTrue(sim.useStone()) // the second time the stone is not new
+        assertFalse(requireNotNull(sim.travel).fresh)
+        sim.closeTravel()
+
+        val town = settlementsIn(42uL, params, 0, 0, 63, 63).first { it.kind == "town" }
+        val stone = findSettlementStone(params, town)
+        assertTrue(stone.first > 0f)
+        sim.teleport(stone.first, stone.second + 0.9f)
+        sim.tick(0f, 0f, false)
+        assertTrue(sim.useStone())
+        val second = requireNotNull(sim.travel)
+        assertTrue(second.fresh)
+        assertEquals(2, second.stops.size)
+        assertEquals(1, second.here)
+        assertEquals(town.name, second.stops[1].place)
+        assertTrue(sim.travelTo(0))
+        assertTrue(sim.travel == null)
+        assertTrue(abs(sim.player.position.x - 8230.5f) < 1f)
+        assertTrue(abs(sim.player.position.y - 8232.75f) < 1f)
+        assertEquals(2, sim.stones.size)
+        val saved = saveFromJson(
+            saveToJson(sim.capture(), SaveMeta("test", 1, "base:protagonist/ren", 42uL, "world")),
+        ).getOrThrow()
+        assertEquals(sim.stones.toList(), saved.stones)
+        returnToSpawn(fixture)
+    }
+
+    private fun setWorldTimeOfDay(sim: WorldSim, dayTicks: Long, todPm: Int) {
+        val state = sim.capture()
+        sim.restore(state.copy(worldTicks = (state.worldTicks / dayTicks) * dayTicks + dayTicks * todPm / 1000)).getOrThrow()
+    }
+
+    private fun verifyHomeVillageRoutines(fixture: OverworldFixture) {
+        val sim = fixture.sim
         // Routines (spec 08): the shopkeeper of the home village is at the counter by day and indoors at night.
-        run {
-            sim.teleport(8236.5f, 8229.5f)
-            sim.tick(0f, 0f, false)
-            val dayTicks = params.time.dayTicks.toLong()
-            fun atTimeOfDay(todPm: Int) {
-                val state = sim.capture()
-                sim.restore(state.copy(worldTicks = (state.worldTicks / dayTicks) * dayTicks + dayTicks * todPm / 1000)).getOrThrow()
-            }
-            atTimeOfDay(500)
-            assertTrue(sim.story.npcInRange() != null)
-            atTimeOfDay(100)
-            assertTrue(sim.story.npcInRange() == null)
-            atTimeOfDay(500)
-            assertTrue(sim.story.npcInRange() != null)
-            sim.teleport(map.width / 2 + 0.5f, map.height / 2 + 0.5f)
-            sim.tick(0f, 0f, false)
-            checkWindow()
-        }
+        sim.teleport(8236.5f, 8229.5f)
+        sim.tick(0f, 0f, false)
+        val dayTicks = fixture.params.time.dayTicks.toLong()
+        setWorldTimeOfDay(sim, dayTicks, 500)
+        assertTrue(sim.story.npcInRange() != null)
+        setWorldTimeOfDay(sim, dayTicks, 100)
+        assertTrue(sim.story.npcInRange() == null)
+        setWorldTimeOfDay(sim, dayTicks, 500)
+        assertTrue(sim.story.npcInRange() != null)
+        returnToSpawn(fixture)
+    }
 
+    private fun assertWorldSaveRoundTrip(fixture: OverworldFixture) {
+        val sim = fixture.sim
         // Saving and loading into a fresh world of the same seed gives the same enemies.
         val state = sim.capture()
         assertEquals(sim.enemies.size, state.enemies.size)
         val json = saveToJson(state, SaveMeta("test", 1, "base:protagonist/ren", 42uL, "world"))
         val reread = saveFromJson(json).getOrThrow()
-        val fresh = WorldSim(map, tileset, 0f, setup, StreamConfig(params, 42uL))
+        val fresh = WorldSim(fixture.map, fixture.tileset, 0f, fixture.setup, StreamConfig(fixture.params, 42uL))
         fresh.restore(reread).getOrThrow()
         assertEquals(sim.enemies.size, fresh.enemies.size)
         assertEquals(sim.player.position.x, fresh.player.position.x)
@@ -804,4 +863,5 @@ class WorldGenTest {
         assertEquals(sim.derived.atk, fresh.derived.atk)
         assertEquals(sim.explored.toList(), fresh.explored.toList())
     }
+
 }
