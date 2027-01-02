@@ -287,22 +287,29 @@ class MusicDirector(private val rules: MusicRules) {
     private var lastBoss = -1_000_000_000L
 
     fun update(ctx: MusicContext): MusicChoice {
-        for (cue in ctx.cues) {
-            if (cue.kind == "gather" || cue.kind == "craft") continue
-            val near = hypot(cue.x - ctx.x, cue.y - ctx.y) <= FIGHT_RANGE_TILES
-            if (cue.kind == "hit" || cue.kind == "hurt" || near) {
-                lastFight = ctx.frame
-                val big = cue.family == "king" || cue.family == "matron" || cue.family == "alpha" || cue.family == "knight"
-                if (big && cue.kind != "die") lastBoss = ctx.frame
-            }
+        for (cue in ctx.cues) rememberCue(cue, ctx)
+        val layers = layersFor(ctx)
+        return MusicChoice(pieceFor(ctx), layers)
+    }
+
+    private fun rememberCue(cue: SoundCue, ctx: MusicContext) {
+        if (cue.kind == "gather" || cue.kind == "craft") return
+        val near = hypot(cue.x - ctx.x, cue.y - ctx.y) <= FIGHT_RANGE_TILES
+        if (cue.kind == "hit" || cue.kind == "hurt" || near) {
+            lastFight = ctx.frame
+            val big = cue.family == "king" || cue.family == "matron" || cue.family == "alpha" || cue.family == "knight"
+            if (big && cue.kind != "die") lastBoss = ctx.frame
         }
+    }
+
+    private fun layersFor(ctx: MusicContext): List<String> {
         val fight = ctx.frame - lastFight < FIGHT_FRAMES
         val boss = ctx.frame - lastBoss < BOSS_FRAMES
         val layers = arrayListOf("base")
         if (ctx.lowHp) layers.add("tension")
         if (fight || boss) layers.add("combat")
         if (boss) layers.add("boss")
-        return MusicChoice(pieceFor(ctx), layers)
+        return layers
     }
 
     private fun pieceFor(ctx: MusicContext): String {
