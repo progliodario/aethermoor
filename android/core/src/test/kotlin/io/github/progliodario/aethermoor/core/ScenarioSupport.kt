@@ -302,11 +302,11 @@ private fun scenarioArmor(source: JsonObject?): ArmorStats? = source?.let {
     ArmorStats(it.long("def"), it.long("mdef"))
 }
 
-private fun scenarioAccessory(source: JsonObject?): Any? = source?.let { accessoryOf(it) }
+private fun scenarioAccessory(source: JsonObject?) = source?.let { accessoryOf(it) }
 
-private fun scenarioRune(source: JsonObject?): Any? = source?.let { runeOf(it) }
+private fun scenarioRune(source: JsonObject?) = source?.let { runeOf(it) }
 
-private fun scenarioFurniture(source: JsonObject?): Any? = source?.let { furnitureOf(it) }
+private fun scenarioFurniture(source: JsonObject?) = source?.let { furnitureOf(it) }
 
 private fun scenarioAffixRoll(source: JsonObject?): Pair<Int, Int>? = source?.let {
     Pair(it.getValue("min_pct").jsonPrimitive.int, it.getValue("max_pct").jsonPrimitive.int)
