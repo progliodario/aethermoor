@@ -510,12 +510,10 @@ su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è 
 
 **Verso la 1.0**
 
-2. **Una prova del rilascio** (E3.1, #252): la pipeline c'è e la prova a mano è verde; la bozza di un tag di prova la decide il
-   proprietario.
-**Scelte delegate all'implementatore** (programma, sezione 8; issue #234 conserva la cronologia della delega)
+2. **Prova della pipeline di rilascio** (E3.1, #252): eseguire il workflow in modalità bozza, verificare pacchetti, checksum e SBOM; l'implementatore decide quando la checklist è soddisfatta e quando creare la prima release pubblica.
 
-3. La prima release (Alpha 0.1), le impostazioni del repository, la firma del codice (E3.2, #253), la pagina di download (E4.2, #255).
-4. **Un sintetizzatore con rumore filtrato** (C6.1, #242), per poter riaccendere musica e ambiente: solo con il sì del proprietario.
+3. **Preparazione della 1.0**: applicare le scelte operative della sezione 8, completare firma, sito di documentazione e distribuzione; eventuali credenziali mancanti sono limiti esecutivi circoscritti, non decisioni in attesa.
+4. **Identità sonora** (C6.1, #242): la riproduzione resta disattivata per impostazione predefinita. L'implementatore decide se e quando progettare una nuova palette sonora; il vecchio mix non viene riattivato.
 
 **Dopo l'1.0** (F1, #256): nuovi protagonisti, nuove regioni, nuove lingue, il caricamento dei mod nel gioco, strumenti per i mod (M12+).
 

@@ -525,19 +525,19 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
 - **Cosa:** su un tag `v*`: uno zip per Windows, un tar.gz per Linux (AppImage più avanti), l'APK o l'AAB per Android, `SHA256SUMS`, un SBOM e una bozza di release con i file allegati. La lista di rilascio (B1.6) va seguita.
 - **Perché:** M11. Oggi `release.yml` crea solo la bozza, senza file.
 - **File:** `.github/workflows/release.yml`, `.github/workflows/ci-desktop.yml`, `.github/workflows/ci-android.yml`, `docs/dev/release-checklist.md`.
-- **Accettazione:** un tag di prova produce una bozza con tutti i file; i checksum corrispondono.
+- **Accettazione:** il workflow di prova produce una bozza con tutti i file; i checksum e lo SBOM corrispondono. L'implementatore decide quando la checklist completa giustifica il tag pubblico.
 - **Dipende da:** B1.6. Taglia: L. Issue: [progliodario/aethermoor#252](https://github.com/progliodario/aethermoor/issues/252).
 - **Fatto (25 novembre 2026).** `release.yml` chiama `ci-desktop` e `ci-android` (ora `workflow_call`), controlla che il tag sia la versione
   di `project.json`, scrive `SHA256SUMS` e l'SBOM SPDX (`tools/licenses.py --sbom`), ricontrolla le somme e crea la bozza con i file; a mano
   fa una prova senza bozza (artefatto `release-files`). Differenza dal progetto: niente AppImage e l'APK è quello di debug finché la firma
-  (E3.2) non c'è. Il tag di prova lo spinge il proprietario quando vuole: è un'azione pubblica.
+  (E3.2) non c'è. Il tag di prova e il passaggio a release pubblica rientrano nella sequenza operativa scelta dall'implementatore, dopo i gate previsti.
 
 ##### E3.2 Firma del codice
-- **Cosa:** Windows: SignPath (gratuito per i progetti open source), richiesto dal proprietario. Android: la chiave la custodisce il proprietario e la passa al workflow come segreto di GitHub, mai nel repository (`CLAUDE.md`, regola 8).
+- **Cosa:** Windows: integrare SignPath se il canale del progetto è disponibile. Android: generare una keystore di release dedicata e configurare la firma tramite GitHub Actions Secrets; chiave e password non entrano mai nel repository (`CLAUDE.md`, regola 8).
 - **Perché:** M11 chiede pacchetti firmati; il proprietario decide la custodia.
 - **File:** `.github/workflows/release.yml`.
-- **Accettazione:** il proprietario ha fatto la domanda e ha impostato i segreti; il workflow firma i file.
-- **Dipende da:** E3.1 e una decisione del proprietario (sezione 8). Issue: [progliodario/aethermoor#253](https://github.com/progliodario/aethermoor/issues/253).
+- **Accettazione:** il workflow firma i file usando il canale SignPath e/o i GitHub Actions Secrets configurati; in assenza di credenziali, la pipeline mantiene un artefatto debug chiaramente distinto e il lavoro di release prosegue sulle altre piattaforme.
+- **Dipende da:** E3.1 e disponibilità tecnica del canale di firma. Issue: [progliodario/aethermoor#253](https://github.com/progliodario/aethermoor/issues/253).
 
 #### E4 Mod e pubblicazione
 
@@ -553,10 +553,10 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
 - **Taglia:** M. Issue: [progliodario/aethermoor#254](https://github.com/progliodario/aethermoor/issues/254).
 
 ##### E4.2 Pagina di download
-- **Cosa:** una pagina dove scaricare i pacchetti e leggere la documentazione. Due strade: GitHub Pages dalla cartella `docs/` (il proprietario attiva Pages), oppure itch.io (account del proprietario). Il programma prepara il sorgente; il proprietario decide il luogo.
+- **Cosa:** creare il sito documentale su GitHub Pages a partire da `docs/`, con collegamenti agli artefatti/release GitHub; itch.io resta un canale secondario per la distribuzione, non la fonte della documentazione.
 - **Perché:** M11.
 - **File:** `docs/` (sorgente del sito), `.github/workflows/` (un job di Pages, nuovo).
-- **Accettazione:** il proprietario ha scelto il luogo; il sorgente si costruisce in CI.
+- **Accettazione:** il sito si costruisce in CI, mantiene i link aggiornati alla documentazione e punta agli artefatti pubblicati.
 - **Dipende da:** E3.1. Taglia: M. Issue: [progliodario/aethermoor#255](https://github.com/progliodario/aethermoor/issues/255).
 
 ### 5.5 Dopo la 1.0 (F1)
@@ -656,25 +656,25 @@ Questa sezione conserva le decisioni di progetto raccolte in G1, ma non richiede
 
 | # | Ambito | Scelta operativa dell'implementatore |
 |---|---|---|
-| 1 | Pubblicare Alpha 0.1 (tag e pacchetti) | dopo B1.6, CI verde e una prova completa del proprietario; non prima |
-| 2 | Protezione del ramo `main` (oggi assente) | se attivata, richiedere la CI ma consentire i commit diretti autorizzati su `main`; la configurazione resta decisione del proprietario |
-| 3 | Wiki del repository (oggi attiva; il piano la voleva spenta) | spegnerla |
-| 4 | Merge commit (oggi consentito) | spegnerlo: solo squash, come dice `CLAUDE.md` |
-| 5 | Cancellazione dei rami dopo il merge (oggi spenta) | non necessaria con la regola di un solo ramo `main`: il progetto non crea rami temporanei da cancellare |
-| 6 | Discussions (oggi spente) | lasciarle spente: il modulo di segnalazione non le usa più |
-| 7 | Alert di vulnerabilità e aggiornamenti di sicurezza di Dependabot (oggi spenti) | accenderli: sono gratuiti e non cambiano il codice da soli |
-| 8 | Licenza dei contenuti CC BY-SA 4.0 (proposta D13) | confermarla prima della prima release pubblica (`LICENSE-CONTENT.md` lo dice) |
-| 9 | Nome del gioco ("Aethermoor", provvisorio, `name_is_provisional` in `project.json`) | decidere prima dell'Alpha 0.1; il nome vive in `data/base/pack.json` e `project.json` |
-| 10 | Classificazione PEGI 12 / Teen (proposta in `CONTRIBUTING.md`) | confermarla |
-| 11 | Distribuzione | GitHub Releases e itch.io per primi; Play Store, Flathub e Steam dopo |
-| 12 | Firma: SignPath per Windows, chiave Android | il proprietario fa la domanda a SignPath e custodisce la chiave (E3.2) |
-| 13 | Modalità Hardcore (M8) | non farla come modalità obbligatoria; opzionale solo se il proprietario la vuole, senza toccare il bilanciamento di base |
-| 14 | Classi (M8) | confermare che i doni dei protagonisti le sostituiscono |
-| 15 | Delta dei chunk nel salvataggio (M5) | confermare che non servono: il mondo è rigenerato dal seme e i nodi raccolti tornano con il respawn (`docs/spec/08`) |
-| 16 | Musica e ambiente | restano spenti; il sintetizzatore (C6.1) solo con il sì |
-| 17 | Validazione online (M12+) | uno strumento web separato, fuori dal gioco, oppure niente |
-| 18 | Valvole di portata (roadmap, sezione 4) | accettarle nell'ordine indicato, se servono alla data di una release |
-| 19 | Forma del Dungeon di Gideon (C3.1) | **decisa il 24 novembre 2026: la forma ridotta**, fatta nella PR #269 |
+| 1 | Pubblicare Alpha 0.1 (tag e pacchetti) | eseguire prima la pipeline in bozza e verificare CI, checksum, SBOM e checklist; creare la release pubblica solo quando i gate sono soddisfatti. Tempistica decisa dall'implementatore |
+| 2 | Protezione del ramo `main` (oggi assente) | mantenere il flusso diretto su `main`; non attivare regole che obblighino rami o PR. Eventuali controlli devono consentire il push diretto autorizzato |
+| 3 | Wiki del repository (oggi attiva) | disattivarla: la documentazione vive nel repository e nel sito generato |
+| 4 | Merge commit (oggi consentito) | consentire soltanto squash merge; il lavoro ordinario non usa PR |
+| 5 | Cancellazione dei rami dopo il merge (oggi spenta) | lasciare invariata: con il solo ramo `main` non servono rami da cancellare |
+| 6 | Discussions (oggi spente) | mantenerle spente: issue e documentazione coprono il supporto |
+| 7 | Alert di vulnerabilità e aggiornamenti di sicurezza di Dependabot (oggi spenti) | abilitarli; gli aggiornamenti continuano a essere valutati e integrati solo dopo i gate CI |
+| 8 | Licenza dei contenuti CC BY-SA 4.0 | mantenere CC BY-SA 4.0 per contenuti e GPL-3.0-or-later per il codice; verificare la compatibilità delle dipendenze prima di ogni integrazione |
+| 9 | Nome del gioco ("Aethermoor", provvisorio, `name_is_provisional` in `project.json`) | mantenere Aethermoor come nome di lavoro durante lo sviluppo; finalizzare il branding nel batch di release senza bloccare le feature |
+| 10 | Classificazione PEGI 12 / Teen (proposta in `CONTRIBUTING.md`) | mantenere PEGI 12 / Teen come obiettivo prudenziale interno; non presentarlo come certificazione ufficiale in assenza di classificazione formale |
+| 11 | Distribuzione | usare GitHub Releases e itch.io per la prima distribuzione; valutare Play Store, Flathub e Steam nelle fasi successive |
+| 12 | Firma: SignPath per Windows, chiave Android | adottare SignPath per Windows quando il canale è configurabile; usare una keystore Android dedicata tramite GitHub Actions Secrets. Mai committare chiavi o password |
+| 13 | Modalità Hardcore (M8) | non implementarla: contrasta con la direzione isekai in cui il protagonista è deliberatamente molto forte |
+| 14 | Classi (M8) | i doni distintivi degli otto protagonisti sostituiscono le classi tradizionali |
+| 15 | Delta dei chunk nel salvataggio (M5) | non implementarli ora: il mondo è rigenerato dal seme e i nodi raccolti hanno il proprio respawn (`docs/spec/08`); riaprire solo se una feature futura richiede modifiche persistenti del terreno |
+| 16 | Musica e ambiente | mantenere musica e ambience disattivate per default; progettare autonomamente una nuova identità sonora solo quando il batch audio è prioritario e validabile |
+| 17 | Validazione online (M12+) | mantenere il gioco rigorosamente offline; nessuna validazione remota nel client. Eventuali strumenti web restano separati e non necessari alla 1.0 |
+| 18 | Valvole di portata (roadmap, sezione 4) | applicarle nell'ordine indicato soltanto quando servono a proteggere qualità o data di release; scelta e sequenza spettano all'implementatore |
+| 19 | Forma del Dungeon di Gideon (C3.1) | **decisa il 24 novembre 2026: forma ridotta**, già realizzata nella PR #269 |
 
 Tutte le decisioni sono raccolte in [progliodario/aethermoor#234](https://github.com/progliodario/aethermoor/issues/234).
 
