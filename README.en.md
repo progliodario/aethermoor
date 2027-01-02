@@ -243,9 +243,9 @@ The project is developed by the owner together with Claude, an AI assistant that
 The next things, in order. The full program, with the batches, the files and the acceptance of each item, is in [docs/plan/07-programma-operativo.md](docs/plan/07-programma-operativo.md) (in Italian); the short list of the roadmap is in [section 8.4](docs/plan/06-roadmap-rischi-backlog.md#84-che-cosa-resta-da-fare-in-ordine).
 
 - **Soon:** reduce the Detekt baseline to zero (31 active entries in the baseline file: 21 complexity, 9 nesting and one loop-exit finding). Before a release, record separate FPS readings in Fenwick, a village and a large fight; the two aggregate Android traces from 2 January are already documented in `docs/design/performance.md`.
-- **Toward 1.0:** final accessibility, interface and packaging checks; a release-tag pipeline rehearsal and publication remain owner decisions.
+- **Toward 1.0:** final accessibility, interface and packaging checks; release-pipeline rehearsal, package preparation and publication follow the project's quality gates and autonomous delivery plan.
 - **After 1.0:** new protagonists, regions and languages; loading mods in the game (the guide and the check of a mod are there).
-- **The owner decides:** when to publish the first release (Alpha 0.1), the repository settings, the signing keys and the other decisions listed in the program.
+- **Operating direction:** all project decisions, including roadmap, technical settings, distribution and release, are delegated to the implementer; genuine account or secret constraints are handled without blocking independent work.
 
 ## Contributing and license
 

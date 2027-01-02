@@ -5,6 +5,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ## [Unreleased]
 
 ### Changed
+- **Autonomy contract clarified:** the owner delegates every project decision, including technical and creative direction, priorities, roadmap, repository governance, release strategy and distribution. Repository guidance no longer treats owner approval or manual play-testing as a routine gate; real credential/permission limitations remain explicit execution constraints.
+
+### Changed
 - **Android field-performance evidence (2 January 2027):** record portrait/high and landscape/normal device traces, including frame-window statistics, heap and texture memory, raster-job latency, queue backpressure and failed-job counts. High-quality background raster jobs reach 8.76 s; this is not a frame-time or GL-upload measurement. The traces show steady aggregate frame pacing but do not identify Fenwick, village or combat scenes.
 - **Android tutorial acceptance:** the owner confirms on 2 January 2027 that no interface overlap remains on device; issue #300 is closed.
 

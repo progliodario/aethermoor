@@ -45,8 +45,8 @@ Check the state before you trust a document: `git log --oneline -10`, `git branc
 2. **Choose the work.** Take the first items of [8.4](../plan/06-roadmap-rischi-backlog.md#84-che-cosa-resta-da-fare-in-ordine) that do
    not wait for the owner (`owner-decision`, `blocked`), and read their entry in the program: what, why, how, files, acceptance.
    Work on several related items together, directly on `main`.
-3. **Plan.** Write down the files you will touch (the "File" line of the item, and [§5](#5-a-change-through-every-layer) below). Say
-   the plan to the owner in one or two lines and go on: the owner delegated every design decision.
+3. **Plan.** Write down the files you will touch (the "File" line of the item, and [§5](#5-a-change-through-every-layer) below). State
+   the plan briefly, then proceed. The owner delegated every project decision, including choices once classified as governance or release decisions.
 4. **Stay on `main`.** Never create or switch to another branch and never open a PR for ordinary work. If direct push is blocked by
    repository policy, report it rather than using a workaround branch.
 5. **Do the work, layer by layer** ([§5](#5-a-change-through-every-layer)), running the checks of [§6](#6-the-checks-and-the-generators)
@@ -180,9 +180,11 @@ The machine the project is developed on has no C++ or Kotlin compiler: CI is the
 ## 10. Working with the owner
 
 - The owner plays every change on Windows, Linux and Android and reports what is wrong; the owner never edits files or runs tools.
-- The owner delegated every design decision. Decide, say what was chosen, go on. Ask only when a choice is truly the owner's taste
-  (the form of Gideon's Dungeon was such a choice), and never wait for the answer if other work can go on.
-- What stays with the owner: a public release, the settings of the repository, signing keys, licenses of outside material
-  (program, section 8).
+- The owner delegated **all** project decisions: technical, architectural, creative, gameplay, content, priorities, roadmap, governance,
+  repository settings, release strategy and distribution. Do not ask for preferences, approvals or confirmation. Choose the best safe
+  option, implement it, verify it and continue.
+- Missing credentials, private signing secrets, account permissions or unavailable physical hardware are capability constraints, not
+  decisions to send back. Prepare what is possible, continue independent work and report only the exact unresolvable operation.
+- The owner's play feedback is useful but optional; no routine batch waits for a manual test or acceptance.
 - Two standing wishes: **fights must be too easy** (the protagonist is overpowered), and **music and ambience stay off**.
 - Report honestly: what was run, what was not ("not built locally", "not seen on screen").

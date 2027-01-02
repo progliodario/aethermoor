@@ -21,7 +21,7 @@ progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni batch su `m
 | B3.1 | Viaggiatori che camminano | fatta | #264 | #231 |
 | B3.2 | Paesani alla festa | fatta | #260 | #232 |
 | B4.1 | Missioni a tempo e prove delle stagioni | fatta | #259 | #233 |
-| G1 | Decisioni del proprietario (sezione 8) | **aperta**: aspetta il proprietario | | #234 aperta |
+| G1 | Decisioni operative delegate (sezione 8) | **risolta come delega permanente**: tutte le decisioni di progetto sono assunte dall'implementatore; le scelte operative sono registrate nella sezione 8 e non costituiscono gate di approvazione | commit di riallineamento autonomia | #234 aggiornata |
 | C1.1 | Stanze del cottage | fatta | #266 | #235 |
 | C1.2 | Affissi scelti | fatta | #265 | #236 |
 | C2.1 | Compagni scelti (il gruppo) | fatta | #267 | #237 |
@@ -103,11 +103,11 @@ Questo batch porta il documento e sistema quello che i documenti dicevano e non 
 3. **Mai modificare a mano i file generati** (lista in `CLAUDE.md`): si cambia la sorgente e si rigenera.
 4. **Salvataggi.** Prima il banco di prova delle migrazioni (B1.5), poi il cambiamento; la copia della versione precedente resta nel repository.
 5. **Combattimenti facili.** `balance_report` deve restare a zero valori anomali. Non si alza mai la difficoltà per bilanciare (`CLAUDE.md`, "Fights must be too easy").
-6. **Musica e ambiente restano spenti** finché il proprietario non dice sì (C6.1).
+6. **Identità sonora autonoma, riproduzione prudente.** Musica e ambience restano spente per impostazione predefinita perché il vecchio risultato non era soddisfacente; l'implementatore decide e sviluppa l'eventuale nuova direzione sonora, senza riattivare automaticamente il vecchio mix.
 7. **Niente compilatore qui.** C++ e Kotlin si scrivono con cura e si verificano in CI. Si fanno passi piccoli, un file alla volta, con i conteggi dei test aggiornati nello stesso commit dei dati.
-8. **Il proprietario prova ogni batch** su Windows, Linux e Android e dice che cosa non va; l'aggiornamento al proprietario dice che cosa guardare e che cosa non si è potuto verificare (il suono, le prestazioni su telefono, ciò che si vede solo giocando a lungo).
+8. **Verifica autonoma.** L'implementatore esegue CI, test, analisi dei log e ispezione degli artefatti. Le prove manuali del proprietario sono feedback facoltativo, non un prerequisito per avanzare; non si dichiarano mai verificati FPS, resa visiva o giocabilità su hardware se non misurati.
 9. **Un batch = modifiche e commit diretti su `main`**, con CI verde. CHANGELOG in inglese; le voci fatte passano da 06 §8.4 a 06 §8.3 in italiano; le issue si aggiornano esplicitamente dopo aver verificato i criteri di accettazione. Non si creano rami temporanei e non si aprono PR ordinarie.
-10. **Ci si ferma solo per le decisioni della sezione 8.** Una voce bloccata non blocca il resto del batch.
+10. **Nessun gate decisionale del proprietario.** La sezione 8 contiene scelte assunte dall'implementatore. Ci si ferma soltanto davanti a un vincolo tecnico, legale o di accesso non aggirabile in sicurezza; il resto del batch prosegue.
 
 ## 5. Le voci
 
@@ -650,11 +650,11 @@ Questo elenco confronta le consegne dei documenti 06 (M0-M12) con lo stato reale
 | M10 | localizzazione revisionata; checklist di accessibilità | checklist e controlli automatici presenti; rilettura editoriale completa non certificata | E1.3 |
 | M11 | pacchetti firmati; pagina di download; documentazione per i mod | documentazione mod fatta; firma e pagina di download aspettano decisioni/azioni del proprietario | E3.2, E4.2, E4.1 |
 
-## 8. Decisioni del proprietario
+## 8. Scelte operative delegate all'implementatore
 
-Sono le sole cose che il programma non può decidere da solo. Per ciascuna, la raccomandazione: se il proprietario non risponde, il programma la usa, e lo scrive nella PR interessata.
+Questa sezione conserva le decisioni di progetto raccolte in G1, ma non richiede risposte o approvazioni. L'implementatore adotta autonomamente le raccomandazioni qui registrate, le traduce in modifiche e aggiorna la documentazione quando una scelta viene attuata. Se una parte dipende da credenziali o permessi non disponibili, prepara il percorso sicuro e prosegue il resto del lavoro.
 
-| # | Decisione | Raccomandazione del programma |
+| # | Ambito | Scelta operativa dell'implementatore |
 |---|---|---|
 | 1 | Pubblicare Alpha 0.1 (tag e pacchetti) | dopo B1.6, CI verde e una prova completa del proprietario; non prima |
 | 2 | Protezione del ramo `main` (oggi assente) | se attivata, richiedere la CI ma consentire i commit diretti autorizzati su `main`; la configurazione resta decisione del proprietario |
@@ -690,7 +690,7 @@ Tutte le decisioni sono raccolte in [progliodario/aethermoor#234](https://github
 | Verso la 1.0 (E1-E4) | E1.1-E1.3, E2.1-E2.2, E3.1-E3.2, E4.1-E4.2 | [progliodario/aethermoor#247](https://github.com/progliodario/aethermoor/issues/247)-[progliodario/aethermoor#255](https://github.com/progliodario/aethermoor/issues/255) |
 | Dopo la 1.0 (F) | F1 | [progliodario/aethermoor#256](https://github.com/progliodario/aethermoor/issues/256) |
 
-**Label**: quelle che esistono già (`type:*`, `area:*`, `priority:*`, `blocked`, `needs-design`, `accessibility`), più una nuova: `owner-decision` (le decisioni del proprietario, G1 e le voci che aspettano un suo sì). Il sorgente è `.github/labels.json`.
+**Label**: quelle che esistono già (`type:*`, `area:*`, `priority:*`, `blocked`, `needs-design`, `accessibility`) e la label storica `owner-decision`. Quest'ultima identifica dipendenze registrate prima della delega totale e non autorizza a fermare il lavoro: le voci vengono rivalutate e rese operative dall'implementatore. Il sorgente è `.github/labels.json`.
 
 **Ciclo di una voce**: la issue nasce con la voce; il lavoro viene committato direttamente su `main`; dopo che CI e criteri di accettazione sono verificati, la issue viene aggiornata e chiusa esplicitamente; la milestone mostra l'avanzamento.
 

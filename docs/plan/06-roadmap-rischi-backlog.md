@@ -268,7 +268,7 @@ Questa sezione è la fotografia di **dove si è arrivati** e di **che cosa resta
 
 ### 8.1 In breve
 
-Versione `0.0.1`, **nessuna release pubblica** (la decisione di pubblicare è del proprietario, vedi 8.6). Il gioco si gioca dall'inizio alla fine della storia di ognuno degli **otto protagonisti** su Windows, Linux e Android, con le versioni di prova prodotte dalla CI.
+Versione `0.0.1`, **nessuna release pubblica ancora creata**. La pubblicazione e la sua tempistica sono decisioni delegate all'implementatore, da eseguire quando i gate di qualità e distribuzione sono soddisfatti. Il gioco si gioca dall'inizio alla fine della storia di ognuno degli **otto protagonisti** su Windows, Linux e Android, con le versioni di prova prodotte dalla CI.
 
 I numeri, contati dai dati da `tools/make_facts.py` (dove si guarda: il [catalogo](../design/catalog.md), le [specifiche](../spec/README.md), `tests/conformance/`):
 
@@ -512,7 +512,7 @@ su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è 
 
 2. **Una prova del rilascio** (E3.1, #252): la pipeline c'è e la prova a mano è verde; la bozza di un tag di prova la decide il
    proprietario.
-**Decide il proprietario** (programma, sezione 8; issue #234)
+**Scelte delegate all'implementatore** (programma, sezione 8; issue #234 conserva la cronologia della delega)
 
 3. La prima release (Alpha 0.1), le impostazioni del repository, la firma del codice (E3.2, #253), la pagina di download (E4.2, #255).
 4. **Un sintetizzatore con rumore filtrato** (C6.1, #242), per poter riaccendere musica e ambiente: solo con il sì del proprietario.
@@ -528,10 +528,11 @@ su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è 
 3. I workflow si attivano in base ai percorsi modificati; `ci-desktop` include sia `desktop/**` sia `android/**`, quindi ogni modifica Android avvia anche compilazione, test e smoke test desktop su Windows e Linux. `ci-android` verifica stile, test JVM e APK per le modifiche Android; gli artefatti restano disponibili. Non si forza mai il push.
 4. I passi di una sessione di lavoro, dall'inizio alla fine, e gli errori già incontrati sono in [`CLAUDE.md`](../../CLAUDE.md) ("A session, from start to end", "Pitfalls already met").
 
-### 8.6 Chi decide che cosa
+### 8.6 Delega decisionale e responsabilità
 
-- **Claude** decide e fa tutto il resto: design (storia, tono, bilanciamento, contenuti), codice, dati, documenti, commit e push diretti su `main`, verificando la CI. Il proprietario ha affidato a Claude la **piena autonomia**.
-- **Il proprietario** prova ogni modifica a fondo su Windows, Linux e Android e dice che cosa non va; non modifica file né usa strumenti. Decide su governance e pubblicazione: la release pubblica (Alpha 0.1), la protezione del ramo `main`, le impostazioni del repository, le licenze di materiale esterno, la firma del codice.
+- **L'implementatore decide tutto.** La delega comprende design, architettura, gameplay, storia, tono, bilanciamento, contenuti, UX, priorità, roadmap, manutenzione, dipendenze, governance GitHub, protezione del ramo, licenze compatibili, firma, distribuzione, preparazione e tempistica delle release. Non esistono più decisioni ordinarie riservate al proprietario né gate di approvazione.
+- **Il proprietario non è un gate operativo.** Può fornire feedback di gioco o indicare nuovi obiettivi, ma non deve scegliere fra alternative, approvare refactor o provare ogni batch affinché il lavoro continui. L'implementatore verifica CI, artefatti, log e test disponibili, distinguendo sempre ciò che è automatizzato da ciò che richiede hardware reale.
+- **Limiti di esecuzione, non di delega.** Credenziali, segreti di firma e permessi account non disponibili non si inventano e non si espongono nel repository. L'implementatore sceglie la strategia, prepara tutto ciò che è possibile, continua le attività indipendenti e segnala soltanto il preciso limite tecnico quando un'azione esterna non è materialmente eseguibile.
 
 ### 8.7 Che cosa è verificato e che cosa no
 
