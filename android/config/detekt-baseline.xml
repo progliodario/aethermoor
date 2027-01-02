@@ -26,8 +26,6 @@
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun behaveEnemy(enemy: Enemy)</ID>
     
     
-    <ID>CyclomaticComplexMethod:WorldGen.kt$Sites$private fun compute(sx: Int, sy: Int): Settlement?</ID>
-    <ID>CyclomaticComplexMethod:WorldGen.kt$private fun naturalBiomeAt(seed: ULong, p: WorldParams, x: Int, y: Int): Biome</ID>
     <ID>CyclomaticComplexMethod:WorldGenTest.kt$WorldGenTest$@Test fun theOverworldIsStreamedFromTheContentPackAndIsPlayable()</ID>
     <ID>LoopWithTooManyJumpStatements:AethermoorGame.kt$AethermoorGame$for</ID>
     <ID>NestedBlockDepth:AethermoorGame.kt$AethermoorGame$private fun draw(world: WorldSim, data: Assets, tilePx: Int)</ID>
