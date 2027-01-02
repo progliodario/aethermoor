@@ -878,3 +878,4 @@ class WorldGenTest {
         assertEquals(sim.derived.atk, fresh.derived.atk)
         assertEquals(sim.explored.toList(), fresh.explored.toList())
     }
+}
