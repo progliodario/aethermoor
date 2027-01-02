@@ -171,7 +171,15 @@ class ChunkStore(val params: WorldParams, val seed: ULong, private val tileset: 
         }
     }
 
-    /** Calls [fn] for every prop of the loaded chunks inside the rectangle (in tiles). */
+    /** Visits only the props inside the rectangle in one loaded chunk. Kept inline on the streamed render/query path. */
+    private inline fun forEachPropInChunk(cx: Int, cy: Int, x0: Float, y0: Float, x1: Float, y1: Float, fn: (Prop) -> Unit) {
+        val props = find(cx, cy)?.props ?: return
+        for (prop in props) {
+            if (prop.x >= x0 && prop.x <= x1 && prop.y >= y0 && prop.y <= y1) fn(prop)
+        }
+    }
+
+    /** Calls [fn] for every prop of the loaded chunks inside the rectangle (in tiles), in chunk and prop order. */
     fun forEachPropIn(x0: Float, y0: Float, x1: Float, y1: Float, fn: (Prop) -> Unit) {
         val cx0 = chunkOf(floor(x0).toInt())
         val cx1 = chunkOf(floor(x1).toInt())
@@ -179,7 +187,7 @@ class ChunkStore(val params: WorldParams, val seed: ULong, private val tileset: 
         val cy1 = chunkOf(floor(y1).toInt())
         for (j in cy0..cy1) {
             for (i in cx0..cx1) {
-                find(i, j)?.props?.forEach { if (it.x >= x0 && it.x <= x1 && it.y >= y0 && it.y <= y1) fn(it) }
+                forEachPropInChunk(i, j, x0, y0, x1, y1, fn)
             }
         }
     }

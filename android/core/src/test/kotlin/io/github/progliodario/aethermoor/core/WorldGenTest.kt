@@ -1,7 +1,9 @@
 package io.github.progliodario.aethermoor.core
 
 import io.github.progliodario.aethermoor.core.sim.ACTIVE_RADIUS
+import io.github.progliodario.aethermoor.core.sim.ChunkStore
 import io.github.progliodario.aethermoor.core.sim.Effect
+import io.github.progliodario.aethermoor.core.sim.Prop
 import io.github.progliodario.aethermoor.core.sim.SaveMeta
 import io.github.progliodario.aethermoor.core.sim.StreamConfig
 import io.github.progliodario.aethermoor.core.sim.WorldSim
@@ -554,6 +556,47 @@ class WorldGenTest {
                 assertEquals(want.getValue("season").jsonPrimitive.content, if (got.seasonIndex >= 0) params.seasons[got.seasonIndex].id else "", "$name season")
             }
         }
+    }
+
+    @Test
+    fun streamedPropRectangleKeepsChunkAndPropOrder() {
+        val pack = loadBasePack(repoRoot)
+        val params = loadWorldParams(pack, "base:world/overworld").getOrThrow()
+        val map = makeStreamMap(params)
+        val setup = loadCombatSetup(pack, map, "base:protagonist/ren", 42uL, worldEnemyIds(params)).getOrThrow()
+        val tileset = parseTileset(requireNotNull(pack.readDocument("base:tileset/overworld"))).getOrThrow()
+        val sim = WorldSim(map, tileset, 0f, setup, StreamConfig(params, 42uL))
+        sim.teleport(8230.5f, 8232.7f)
+        sim.tick(0f, 0f, false)
+        val store = requireNotNull(sim.chunks)
+        val x0 = 8220f
+        val y0 = 8210f
+        val x1 = 8250f
+        val y1 = 8245f
+
+        val actual = mutableListOf<Prop>()
+        sim.forEachProp(x0, y0, x1, y1) { actual.add(it) }
+        val expected = expectedLoadedProps(store, x0, y0, x1, y1)
+
+        assertTrue(expected.isNotEmpty())
+        assertEquals(expected, actual)
+    }
+
+    private fun expectedLoadedProps(store: ChunkStore, x0: Float, y0: Float, x1: Float, y1: Float): List<Prop> {
+        val result = mutableListOf<Prop>()
+        val cx0 = chunkOf(floor(x0).toInt())
+        val cx1 = chunkOf(floor(x1).toInt())
+        val cy0 = chunkOf(floor(y0).toInt())
+        val cy1 = chunkOf(floor(y1).toInt())
+        for (j in cy0..cy1) {
+            for (i in cx0..cx1) {
+                val props = store.find(i, j)?.props ?: continue
+                for (prop in props) {
+                    if (prop.x >= x0 && prop.x <= x1 && prop.y >= y0 && prop.y <= y1) result.add(prop)
+                }
+            }
+        }
+        return result
     }
 
     @Test

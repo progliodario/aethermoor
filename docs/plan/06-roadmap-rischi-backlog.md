@@ -474,10 +474,13 @@ Ogni voce dice la regola (con la sua specifica) e da quando c'è. Tutto ciò che
 - **Una settimana di gioco** (dal 24 novembre, C5.1): lo scenario `week_of_play` dei vettori (sette giorni con campi, cucina, due mercati
   sotto la pioggia, caccia, la festa, un viaggiatore e una missione a tempo), eseguito dal riferimento e dai due client, con le sue
   invarianti in un test; `docs/design/suites.md` (`tools/make_suites_map.py`, in `ci-data`) dice dove sono le suite che il piano nomina.
-- **Misure e pipeline delle prestazioni** (dal 25 novembre, C4.2, `docs/design/performance.md`): test di prestazione nei due
-  client con budget ampi per un chunk del mondo (25 ms) e un tick (4 ms); workflow notturno Android API 30/34; caricamento asincrono,
-  rasterizzazione e salvataggi fuori dal frame loop su Android e desktop; ricerca e batch delle luci; diagnostica per fase di rendering.
-  La CI verifica compilazione, test e confronti, ma non misura un telefono reale. Mancano ancora i numeri FPS del telefono del proprietario.
+- **Misure e pipeline delle prestazioni** (dal 25 novembre, C4.2, `docs/design/performance.md`): test JVM con budget per chunk e tick,
+  workflow notturno Android API 30/34, rasterizzazione/upload/salvataggi fuori dal frame loop, ricerca e batch delle luci, diagnostica
+  per fase e texture gestite dopo la perdita del contesto. Il 2 gennaio 2027 sono stati registrati due trace Android reali: mediana
+  121 FPS in portrait/high e 120.5 FPS in landscape/normal, senza rallentamenti persistenti nelle finestre; nessun job texture fallito.
+  La qualità alta ha mostrato job raster CPU fino a 8.76 s in background e pressione sul limite della coda a otto. I log non identificano
+  la scena: le tre letture separate (Fenwick, villaggio, combattimento) restano un gate pre-release nella checklist, non un blocco
+  tecnico della pipeline C4.2.
 - **Avvio del pack** (dal 28 dicembre, spec 00): un indice generato associa ogni ID reale del pack al suo percorso. Desktop e Android
   saltano l'analisi dei documenti all'avvio, mentre i pack vecchi o senza indice conservano il caricamento via scan. Il test prestazionale
   confronta i due percorsi sugli stessi contenuti e stampa le mediane; la prima misura CI ha ridotto il tempo del caricamento pack di
@@ -504,14 +507,15 @@ su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è 
 
 1. **Ridurre la baseline di detekt** (B1.1, issue #224; ktlint e detekt in CI ci sono): le segnalazioni del codice vecchio restano in
    `android/config/detekt-baseline.xml`, 32 (21 di complessità, 10 di annidamento, una di uscite dai cicli): 11 in `AethermoorGame.kt`, 2 in `WorldGenTest.kt`, 4 in ciascuno di `Music.kt` e `Raster.kt`, 2 in ciascuno di `Movement.kt`, `ScenarioSupport.kt`, `World.kt` e `WorldGen.kt`, e una in ciascuno di `ChunkStore.kt`, `SoundBoard.kt` e `Synth.kt`. Le fingerprint di `profileSuite`, `chunkWindowSuite` e `guildSuite` sono state rimosse dopo le regressioni e i report non filtrati #700/#703/#705. Si spezzano a poco a poco le funzioni più complesse, qualche voce in ogni batch.
+
 **Verso la 1.0**
 
 4. **Una prova del rilascio** (E3.1, #252): la pipeline c'è e la prova a mano è verde; la bozza di un tag di prova la decide il
    proprietario.
 **Decide il proprietario** (programma, sezione 8; issue #234)
 
-6. La prima release (Alpha 0.1), le impostazioni del repository, la firma del codice (E3.2, #253), la pagina di download (E4.2, #255).
-7. **Un sintetizzatore con rumore filtrato** (C6.1, #242), per poter riaccendere musica e ambiente: solo con il sì del proprietario.
+5. La prima release (Alpha 0.1), le impostazioni del repository, la firma del codice (E3.2, #253), la pagina di download (E4.2, #255).
+6. **Un sintetizzatore con rumore filtrato** (C6.1, #242), per poter riaccendere musica e ambiente: solo con il sì del proprietario.
 
 **Dopo l'1.0** (F1, #256): nuovi protagonisti, nuove regioni, nuove lingue, il caricamento dei mod nel gioco, strumenti per i mod (M12+).
 
