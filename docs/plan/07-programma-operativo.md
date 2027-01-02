@@ -21,7 +21,7 @@ progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni batch su `m
 | B3.1 | Viaggiatori che camminano | fatta | #264 | #231 |
 | B3.2 | Paesani alla festa | fatta | #260 | #232 |
 | B4.1 | Missioni a tempo e prove delle stagioni | fatta | #259 | #233 |
-| G1 | Decisioni operative delegate (sezione 8) | **risolta come delega permanente**: tutte le decisioni di progetto sono assunte dall'implementatore; le scelte operative sono registrate nella sezione 8 e non costituiscono gate di approvazione | commit di riallineamento autonomia | #234 aggiornata |
+| G1 | Decisioni operative delegate (sezione 8) | **risolta come delega permanente**: tutte le decisioni di progetto sono assunte dall'implementatore; le scelte operative sono registrate nella sezione 8 e non costituiscono gate di approvazione | commit di riallineamento autonomia | #234 chiusa |
 | C1.1 | Stanze del cottage | fatta | #266 | #235 |
 | C1.2 | Affissi scelti | fatta | #265 | #236 |
 | C2.1 | Compagni scelti (il gruppo) | fatta | #267 | #237 |
