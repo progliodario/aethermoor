@@ -770,19 +770,34 @@ class WorldGenTest {
 
     private fun findSettlementStone(params: WorldParams, settlement: Settlement): Pair<Float, Float> {
         for (cy in settlement.y / 32..(settlement.y + settlement.h - 1) / 32) {
-            for (cx in settlement.x / 32..(settlement.x + settlement.w - 1) / 32) {
-                for (prop in generateChunk(42uL, params, cx, cy).props) {
-                    val tx = prop.x256 / 256
-                    val ty = prop.y256 / 256
-                    if (prop.art == params.stoneArt && tx >= settlement.x && tx < settlement.x + settlement.w &&
-                        ty >= settlement.y && ty < settlement.y + settlement.h
-                    ) {
-                        return Pair(prop.x256 / 256f, prop.y256 / 256f)
-                    }
-                }
-            }
+            findSettlementStoneInRow(params, settlement, cy)?.let { return it }
         }
         return Pair(-1f, -1f)
+    }
+
+    private fun findSettlementStoneInRow(params: WorldParams, settlement: Settlement, cy: Int): Pair<Float, Float>? {
+        for (cx in settlement.x / 32..(settlement.x + settlement.w - 1) / 32) {
+            findSettlementStoneInChunk(params, settlement, cx, cy)?.let { return it }
+        }
+        return null
+    }
+
+    private fun findSettlementStoneInChunk(
+        params: WorldParams,
+        settlement: Settlement,
+        cx: Int,
+        cy: Int,
+    ): Pair<Float, Float>? {
+        for (prop in generateChunk(42uL, params, cx, cy).props) {
+            val tx = prop.x256 / 256
+            val ty = prop.y256 / 256
+            if (prop.art == params.stoneArt && tx >= settlement.x && tx < settlement.x + settlement.w &&
+                ty >= settlement.y && ty < settlement.y + settlement.h
+            ) {
+                return Pair(prop.x256 / 256f, prop.y256 / 256f)
+            }
+        }
+        return null
     }
 
     private fun verifyThresholdStones(fixture: OverworldFixture) {
@@ -863,5 +878,3 @@ class WorldGenTest {
         assertEquals(sim.derived.atk, fresh.derived.atk)
         assertEquals(sim.explored.toList(), fresh.explored.toList())
     }
-
-}
