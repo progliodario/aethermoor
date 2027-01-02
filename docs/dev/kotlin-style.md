@@ -22,3 +22,5 @@ The job also attaches `detekt-unfiltered.txt`, a Detekt report produced without 
 live findings and their signatures before removing baseline entries; the regular gate still checks only findings not covered by the
 baseline. When `android/config/detekt-baseline.xml` is missing the job writes it (to the same artifact) and fails; commit it. Write the
 baseline again only for code that is old; new code should pass detekt as it is.
+
+The pure-JVM core test step also uploads `aethermoor-jvm-test-reports` on every outcome. The artifact contains JUnit XML and the Gradle HTML report, retained for seven days, so a failed conformance assertion can be traced to its case and expected/actual values.
