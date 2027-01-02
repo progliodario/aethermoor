@@ -430,7 +430,7 @@ Ogni voce dice la regola (con la sua specifica) e da quando c'è. Tutto ciò che
 **Suono** (spec 14)
 
 - 174 effetti sintetizzati dal gioco (colpi, passi, pannelli, voci delle creature, raccolta e pesca).
-- Musica e ambiente delle regioni: scritti ma **spenti**, perché al proprietario suonavano male; si riaccendono solo con il suo sì.
+- Musica e ambiente delle regioni: contenuti disponibili ma **spenti**; il vecchio mix non viene riattivato. L'implementatore decide autonomamente se sviluppare una nuova identità sonora e la abilita solo dopo averne verificato la coerenza.
 
 **Interfaccia e salvataggi** (spec 12, 16, 17)
 

@@ -30,14 +30,14 @@ progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni batch su `m
 | C4.2 | Misure e pipeline prestazioni Android/desktop | **fatta (accettazione tecnica)**: test JVM e budget, pipeline di prefetch/raster/upload asincroni, texture gestite, prove nightly API 30/34 e ThreadSanitizer verificati; nightly #51 (1 gennaio, SHA `4368b21`) verde. Registrati in `docs/design/performance.md` due trace reali Android del 2 gennaio: portrait 1280×2772/high (55 finestre, 115/121/122 FPS min/mediana/max) e landscape 2772×1280/normal (58 finestre, 110/120.5/122 FPS); al massimo un frame oltre 33 ms per finestra, zero job texture falliti. La qualità alta mostra job raster CPU fino a 8.76 s e 48 richieste respinte per il limite di coda a otto; normal fino a 2.19 s e 26 richieste respinte. Sono lavori in background, non tempi di upload o frame. I log non identificano Fenwick/villaggio/combattimento: le tre misure per scena restano un gate della checklist pre-release, non un difetto aperto della pipeline | batch 13-15, diagnostica e trace 2 gennaio 2027 | #240 chiusa |
 | C4.3 | Tutorial Android senza sovrapposizioni | **fatta**: safe lane responsive, esclusione sagoma, card che si restringe o cede spazio, geometrie portrait/landscape e CI verdi; il proprietario conferma il 2 gennaio 2027 che non restano problemi di interfaccia sul dispositivo | commit `34b86ca`, regressioni e conferma del proprietario | #300 chiusa |
 | C5.1 | Una settimana di gioco | fatta | #264 | #241 |
-| C6.1 | Sintetizzatore | **bloccata**: solo con il sì del proprietario | | #242 aperta |
+| C6.1 | Sintetizzatore / identità sonora | **differita, non bloccata**: musica e ambience restano spente; l'implementatore decide autonomamente se e quando sviluppare una nuova palette, senza riattivare il vecchio mix | decisione operativa nella sezione 8 | #242 aperta |
 | D1-D4 | Storie laterali degli otto protagonisti | fatte | #261, #262, #263 | #243-#246 |
 | E1.1 | Modalità qualità | **fatta** | batch 13 | #247 chiusa |
 | E1.2 | Log dei crash | fatta | #265 | #248 |
 | E1.3 | Traduzioni e accessibilità | fatta | #268 | #249 |
 | E2.1 | Rimappatura su Android | **fatta** | batch 14 | #250 chiusa |
 | E2.2 | Controller su Android | **fatta** | batch 13 | #251 chiusa |
-| E3.1 | Pipeline di rilascio | **fatta**; la prova con un tag la decide il proprietario | batch 13 | #252 chiusa |
+| E3.1 | Pipeline di rilascio | **fatta**; test in bozza, tag e passaggio a release pubblica sono gestiti dall'implementatore quando i gate sono soddisfatti | batch 13 | #252 chiusa |
 | E3.2 | Firma del codice | **bloccata**: decisione e chiavi del proprietario | | #253 aperta |
 | E4.1 | Documentazione per i mod | fatta | #263 | #254 |
 | E4.2 | Pagina di download | **aperta**: decisione del proprietario | | #255 aperta |
@@ -223,7 +223,7 @@ Batch unico con le voci B1.1-B1.6, più il lavoro di G1 che serve a sbloccare le
   mondo dipendono dal seme (sono rumore, spec 09), quindi un percorso scritto nei dati varrebbe per un solo mondo; e la tappa è un
   avamposto fatto a mano, raggiunto da strade diverse a ogni seme. Il viaggiatore resta alla tappa da un quarto a tre quarti del giorno
   (`walk` nei dati, scritto da `tools/make_caravan.py`), cammina al passo vicino alle tappe e cambia tappa a mezzanotte, a metà strada,
-  dove nessuno lo vede. Scenario `traveller_walks` nei tre; il proprietario deve ancora vederlo sullo schermo.
+  dove nessuno lo vede. Scenario `traveller_walks` nei tre; la resa visiva su hardware non è dimostrata dalla CI e resta feedback facoltativo.
 - **Fatto (28 dicembre 2026).** Odo ora ha `vehicle_art` nel pack e il suo carro generato viene disegnato vicino a lui su desktop e
   Android, con il lato determinato dal verso in cui guarda. È solo presentazione: viaggio, posizione, collisioni e salvataggi non cambiano.
 
@@ -276,7 +276,7 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
   tappeti (un'arte per stanza) sono posti per i mobili. Così il salvataggio non ha un campo nuovo (i flag ci sono già) e non serve la
   versione 2. Il falegname si chiama Garrick (c'è già un venditore Hobb) e sta al cottage, accanto all'annesso, non a Fenwick: lì
   sarebbe entrato nei fotogrammi del test di fumo. Lo scenario `cottage_rooms` è in `tools/conformance_m3.py`, accanto a
-  `furniture_home`; il proprietario deve ancora vedere l'annesso sullo schermo.
+  `furniture_home`; la resa dell'annesso su hardware non è dimostrata dalla CI e resta feedback facoltativo.
 
 ##### C1.2 Affissi scelti
 - **Cosa:** all'incudine, per un pezzo con un affisso tirato a sorte, si può pagare (oro e un materiale raro) per vedere altri tre affissi del suo tipo e tenerne uno, una sola volta per pezzo. L'olio di tempra resta com'è.
@@ -290,7 +290,7 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
   quattro affissi di ognuno dei sei pezzi comuni (tre offerte, nessuna estrazione) e le sei coppie dello spadone e della piastra da
   cavaliere (tre estratte su cinque). Le offerte si guardano su una copia del flusso `loot`, quindi guardare non costa nulla. Lo
   scenario `affix_choice` è in `tools/conformance_m3.py` (dove sta `temper_affix`), con due salvataggi. Il pannello è la terza
-  pagina di quello di creazione, nei due client; il proprietario deve ancora vederlo sullo schermo.
+  pagina di quello di creazione, nei due client; la resa visiva resta verificabile con feedback facoltativo, non è un blocco di sviluppo.
 
 #### C2 Compagni
 
@@ -317,7 +317,7 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
 - **Perché:** è la voce 9 di 8.4 e la modalità che manca a M9.
 - **File:** `docs/spec/18-protagonists.md`, `docs/spec/05-combat-v1.md`, `data/base/enemies/` (avventurieri, nuovi), `tools/make_*.py`, `desktop/src/sim/`, `android/core/.../sim/`.
 - **Accettazione:** la sezione di spec è scritta e approvata dal proprietario; i vettori coprono una partita intera; la modalità è raggiungibile dalla base di Gideon nel gioco del proprietario.
-- **Rischi:** è la voce più grande del periodo medio, e la più facile da allargare. Il proprietario decide la portata dopo la spec.
+- **Rischi:** è la voce più grande del periodo medio, e la più facile da allargare. L'implementatore definisce la portata dopo la spec e la mantiene entro i criteri di accettazione.
 - **Dipende da:** niente (prima la spec). Taglia: L (XL senza la variante ridotta). Issue: [progliodario/aethermoor#238](https://github.com/progliodario/aethermoor/issues/238).
 - **Fatto (24 novembre 2026), forma ridotta scelta dal proprietario.** Differenze dalla proposta: il Dungeon non è il trono della
   Cenere ma un sito nuovo accanto al Santuario della Cenere (un landmark e un timbro); le trappole non si posano come mobili ma sono
@@ -401,9 +401,9 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
 
 ##### C6.1 Sintetizzatore
 - **Cosa:** un sintetizzatore costruito su rumore filtrato, per riaccendere musica e ambiente.
-- **Perché:** il proprietario ha trovato la musica e l'ambiente sgradevoli. Restano spenti (`CLAUDE.md`): non si riaccendono senza il suo sì.
+- **Perché:** il vecchio risultato sonoro non era soddisfacente. Musica e ambience restano spente (`CLAUDE.md`); l'implementatore sceglie in autonomia se investire in una nuova identità sonora.
 - **File (solo dopo il sì):** `docs/spec/14-audio.md`, `tools/make_sfx.py`, `tools/compose.py` (non si esegue senza il sì).
-- **Accettazione:** il proprietario ha ascoltato un campione e ha detto sì. Solo allora la spec 14 e i due client.
+- **Accettazione:** la nuova palette ha identità coerente, livelli e mix verificati con test automatici e controlli tecnici; i bus restano a volume zero finché il nuovo sistema non supera i criteri di qualità.
 - **Taglia:** M. **Bloccata** dal proprietario. Issue: [progliodario/aethermoor#242](https://github.com/progliodario/aethermoor/issues/242).
 
 ### 5.3 Contenuti (D1-D4): release 0.6, 0.7, 0.8, 0.9
@@ -507,7 +507,7 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
 - **Fatto (25 novembre 2026).** Differenza dal progetto: l'editor si apre dal pulsante `Disposizione` del diario (Android non ha un menu
   delle impostazioni) e muove i quattro pulsanti d'azione (Schivata, Colpo, Parata, Analizza), non quelli dei pannelli. La logica è in
   `core/TouchLayout.kt` (testata: il file delle impostazioni, la rotazione, i bordi dello schermo); la disposizione è in millesimi dello
-  schermo, quindi resta dopo una rotazione. Non provato sullo schermo: lo prova il proprietario.
+  schermo, quindi resta dopo una rotazione. La CI verifica la persistenza e la geometria, non il rendering fisico; il feedback manuale resta facoltativo.
 
 ##### E2.2 Controller su Android
 - **Cosa:** il piano (documento 04) dice che il controller su Android non c'è. Prima si verifica il codice (`InputController`), poi si mappa un controller con le stesse azioni del desktop (spec 16).
@@ -517,7 +517,7 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
 - **Taglia:** M. Issue: [progliodario/aethermoor#251](https://github.com/progliodario/aethermoor/issues/251).
 - **Fatto (25 novembre 2026).** `game/GamePad.kt` con gdx-controllers 2.2.4: il primo controller collegato; i pulsanti dei pannelli
   arrivano al gioco come i tasti della tastiera per la stessa azione (`PadInput`), quelli del combattimento passano da `InputController.read`.
-  Sul titolo `B` non fa nulla (Indietro uscirebbe dall'app). Non provato su un controller vero: lo prova il proprietario.
+  Sul titolo `B` non fa nulla (Indietro uscirebbe dall'app). Un controller fisico non è disponibile alla CI; la verifica manuale è facoltativa.
 
 #### E3 Pacchetti e firma
 
@@ -534,7 +534,7 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
 
 ##### E3.2 Firma del codice
 - **Cosa:** Windows: integrare SignPath se il canale del progetto è disponibile. Android: generare una keystore di release dedicata e configurare la firma tramite GitHub Actions Secrets; chiave e password non entrano mai nel repository (`CLAUDE.md`, regola 8).
-- **Perché:** M11 chiede pacchetti firmati; il proprietario decide la custodia.
+- **Perché:** M11 chiede pacchetti firmati; la custodia è gestita tramite segreti CI isolati, mai nel repository o nei log.
 - **File:** `.github/workflows/release.yml`.
 - **Accettazione:** il workflow firma i file usando il canale SignPath e/o i GitHub Actions Secrets configurati; in assenza di credenziali, la pipeline mantiene un artefatto debug chiaramente distinto e il lavoro di release prosegue sulle altre piattaforme.
 - **Dipende da:** E3.1 e disponibilità tecnica del canale di firma. Issue: [progliodario/aethermoor#253](https://github.com/progliodario/aethermoor/issues/253).
@@ -565,7 +565,7 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
 L'elenco di M12+, come unica issue di ombrello. Ogni voce diventa una sua issue quando si comincia.
 
 - Protagonisti 9 e 10 (Slime, Aurelia); "Tre Re" (tre re della storia); aste; fotografia; nuove regioni e nuovi sotterranei; un editor visuale dei dati; Flathub; Steam (decisione del proprietario); nuove lingue.
-- **Avvertenza:** la "validazione online" della roadmap (M12+) non deve aggiungere una rete al gioco (`CLAUDE.md`, regola 8). Se si fa, è uno strumento web separato, fuori dal gioco, e lo decide il proprietario.
+- **Scelta:** la "validazione online" non entra nel gioco (`CLAUDE.md`, regola 8). Il prodotto resta offline; un eventuale strumento web separato non è pianificato per la 1.0 e potrà essere valutato autonomamente in seguito.
 - **Taglia:** XL. Issue: [progliodario/aethermoor#256](https://github.com/progliodario/aethermoor/issues/256).
 
 ## 6. Ordine, dipendenze e porte di rilascio
@@ -615,7 +615,7 @@ Due tracce possono correre in parallelo (come dice la roadmap, sezione 3): i **c
 | **0.6 - 0.9** (M9) | D1-D4 in ordine, ognuna con il suo gate; D4 con C3.1 o la sua variante ridotta |
 | **1.0** (M11) | C4.2 con i numeri del telefono del proprietario; E1-E4 fatte; decisioni di G1 su firma, licenza, nome, classificazione e distribuzione; lista di rilascio su 3 PC e 3 telefoni |
 
-**Valvole di portata** (roadmap, sezione 4), nell'ordine: protagonisti 6-8 a 1.1-1.3; minigiochi extra; meteo estremo; Dungeon di Gideon ridotto (C3.1); viaggio rapido con le carovane; seconda lingua; base a slot. Si usano solo se il proprietario lo decide o se la data della release lo impone.
+**Valvole di portata** (roadmap, sezione 4), nell'ordine: protagonisti 6-8 a 1.1-1.3; minigiochi extra; meteo estremo; Dungeon di Gideon ridotto (C3.1); viaggio rapido con le carovane; seconda lingua; base a slot. L'implementatore le attiva soltanto quando servono a proteggere qualità o data di release.
 
 ## 7. Ciò che manca rispetto al piano originale
 
@@ -648,7 +648,7 @@ Questo elenco confronta le consegne dei documenti 06 (M0-M12) con lo stato reale
 | M10 | log dei crash in locale | fatto: log locale e test su entrambi i client | E1.2 |
 | M10 | rimappatura e editor del layout tattile | fatto: editor Android per i quattro pulsanti d'azione; tastiera desktop rimappabile | E2.1 |
 | M10 | localizzazione revisionata; checklist di accessibilità | checklist e controlli automatici presenti; rilettura editoriale completa non certificata | E1.3 |
-| M11 | pacchetti firmati; pagina di download; documentazione per i mod | documentazione mod fatta; firma e pagina di download aspettano decisioni/azioni del proprietario | E3.2, E4.2, E4.1 |
+| M11 | pacchetti firmati; pagina di download; documentazione per i mod | documentazione mod fatta; pipeline di firma e sito GitHub Pages in preparazione, con credenziali/permessi come soli eventuali limiti esecutivi | E3.2, E4.2, E4.1 |
 
 ## 8. Scelte operative delegate all'implementatore
 

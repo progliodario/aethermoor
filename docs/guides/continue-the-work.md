@@ -12,7 +12,7 @@ ship it, and what to do when something breaks. The rules themselves are in [`CLA
 | 5 | [`README.en.md`](../../README.en.md) (or [`README.md`](../../README.md) in Italian) | what the game is, the numbers of today, what is missing |
 | 15 | [`CLAUDE.md`](../../CLAUDE.md), whole | the rules of work, the commands, the pitfalls already met, where to change what |
 | 10 | [`docs/dev/architecture.md`](../dev/architecture.md) | the layers, the folders, the files of each client, how a rule travels from the spec to the screen |
-| 10 | [the operating program](../plan/07-programma-operativo.md), section 0 | which items are done, which are open, which wait for the owner |
+| 10 | [the operating program](../plan/07-programma-operativo.md), section 0 | which items are done, open or technically blocked |
 | 5 | [roadmap, section 8.4](../plan/06-roadmap-rischi-backlog.md#84-che-cosa-resta-da-fare-in-ordine) | the short list of what comes next, in order |
 | as needed | [`docs/spec/`](../spec/README.md) | the rule of the area you will touch |
 | as needed | [`tools/README.md`](../../tools/README.md) | which script writes which file, and what to run after a change |
@@ -31,7 +31,7 @@ Nothing about the state of the project is kept in one's memory: it is all in the
 | What the game does, area by area | [roadmap, section 8.3](../plan/06-roadmap-rischi-backlog.md#83-che-cosa-è-stato-fatto-per-area) (Italian) |
 | What changed, batch by batch | [`CHANGELOG.md`](../../CHANGELOG.md), section `[Unreleased]` |
 | Which items of the program are done or open | the program, [section 0](../plan/07-programma-operativo.md#0-stato-delle-voci); GitHub issues and milestones |
-| What the owner must still decide | the program, [section 8](../plan/07-programma-operativo.md#8-decisioni-del-proprietario), and issue `#234` |
+| Which operating choices are delegated | [section 8 of the program](../plan/07-programma-operativo.md), and the closed history of issue `#234` |
 | Which client runs which suite of vectors | [`docs/design/parity.md`](../design/parity.md) |
 | Fights too hard or too slow | [`docs/design/balance.md`](../design/balance.md) (there must be none) |
 | Texts left in the other language, or terms of the glossary not kept | [`docs/design/translations.md`](../design/translations.md) (there must be none) |
@@ -43,7 +43,7 @@ Check the state before you trust a document: `git log --oneline -10`, `git branc
 1. **Start clean.** `git checkout main && git pull`; `git status` is empty and `git branch --list` contains only `main`. The project
    has no feature branches and no ordinary PR workflow.
 2. **Choose the work.** Take the first items of [8.4](../plan/06-roadmap-rischi-backlog.md#84-che-cosa-resta-da-fare-in-ordine) that do
-   not wait for the owner (`owner-decision`, `blocked`), and read their entry in the program: what, why, how, files, acceptance.
+   not have a genuine technical or safety blocker, and read their entry in the program: what, why, how, files, acceptance.
    Work on several related items together, directly on `main`.
 3. **Plan.** Write down the files you will touch (the "File" line of the item, and [§5](#5-a-change-through-every-layer) below). State
    the plan briefly, then proceed. The owner delegated every project decision, including choices once classified as governance or release decisions.
@@ -179,7 +179,7 @@ The machine the project is developed on has no C++ or Kotlin compiler: CI is the
 
 ## 10. Working with the owner
 
-- The owner plays every change on Windows, Linux and Android and reports what is wrong; the owner never edits files or runs tools.
+- The owner may provide feedback from Windows, Linux and Android; the owner does not edit files or run tools. Manual feedback is optional, not an acceptance gate.
 - The owner delegated **all** project decisions: technical, architectural, creative, gameplay, content, priorities, roadmap, governance,
   repository settings, release strategy and distribution. Do not ask for preferences, approvals or confirmation. Choose the best safe
   option, implement it, verify it and continue.

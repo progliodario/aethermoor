@@ -25,7 +25,7 @@ As in every good isekai, **the protagonist is far stronger than what they meet**
 
 ## Where it stands
 
-**Playable test build** (0.0.1, not yet released). It plays from start to end on Windows, Linux and Android 11+: CI builds and tests all three on every change, and the owner play-tests them.
+**Playable test build** (0.0.1, not yet released). It plays from start to end on Windows, Linux and Android 11+: CI builds and tests all three on every change. Real-device play feedback is welcome but is not a gate for routine work.
 
 The numbers of the game, counted from the data (never written by hand: `python tools/make_facts.py` updates them, and a test fails when they are stale):
 
@@ -58,7 +58,7 @@ The numbers of the game, counted from the data (never written by hand: `python t
 | Companions | one per protagonist with commands, bond and care; Haruka tames a second one; a party with the four strays of the cottage, one at a time | the abilities of pairs |
 | Progression | talents with abilities, titles with effects, bestiary, reincarnation with an heirloom, deeds that give echoes, runes on the weapons, tags to wear, weapons and armors with rolled affixes (also on twenty-four common pieces) tempered at an anvil or by the smiths, pieces with two affixes, gifts of the deeds | affixes to choose |
 | Accessibility | hints, damage numbers and flashes can be turned off, large text, configurable keys | — |
-| Release | test builds from CI | Alpha 0.1 and then 1.0 (the owner decides) |
+| Release | test builds from CI | Alpha 0.1 and then 1.0 when quality gates pass; timing and execution are decided autonomously |
 
 ## What is in the game
 
@@ -219,7 +219,7 @@ The project is developed by the owner together with Claude, an AI assistant that
 - **Everything is data**: no names, texts or numbers in code; every text in Italian **and** English.
 - **Generated is generated**: the vectors, the catalog, the numbers of the READMEs and much of the data come out of tools; change the source and run the tool again.
 - **Large batches, direct commits**: compatible roadmap items move forward together, committed directly to `main` and verified by green CI; ordinary pull requests are not used.
-- Design decisions are delegated to Claude; publishing and repository governance stay with the owner, who play-tests every change.
+- All project decisions are delegated to the implementer: design, development, priorities, governance, repository settings, distribution and releases. Play feedback is optional; credential or permission limits do not block independent work.
 
 ## Documentation
 

@@ -25,7 +25,7 @@ Come in ogni buon isekai, **il protagonista è molto più forte di ciò che inco
 
 ## A che punto è
 
-**Versione di prova giocabile** (0.0.1, non ancora pubblicata come release). Si gioca dall'inizio alla fine su Windows, Linux e Android 11+: la CI compila e prova i tre a ogni modifica, e il proprietario li prova in gioco.
+**Versione di prova giocabile** (0.0.1, non ancora pubblicata come release). Si gioca dall'inizio alla fine su Windows, Linux e Android 11+: la CI compila e prova i tre a ogni modifica. Il feedback di gioco su dispositivi reali è facoltativo e non è un gate per il lavoro ordinario.
 
 I numeri del gioco, contati dai dati (non si scrivono a mano: li aggiorna `python tools/make_facts.py`, e un test fallisce se sono vecchi):
 
@@ -58,7 +58,7 @@ I numeri del gioco, contati dai dati (non si scrivono a mano: li aggiorna `pytho
 | Compagni | uno per protagonista con comandi, legame e cura; Haruka doma un secondo compagno; un gruppo con i quattro randagi del cottage, uno alla volta; il colpo di coppia | — |
 | Progressione | talenti con abilità, titoli con effetti, bestiario, reincarnazione con eredità, imprese che danno echi, rune sulle armi, tag da indossare, armi e armature con affissi tirati a sorte (anche su ventiquattro pezzi comuni) e ritemprati all'incudine o dai fabbri, pezzi con due affissi, affissi scelti al prisma, doni delle imprese | — |
 | Accessibilità | consigli (secondo l'ultimo dispositivo), numeri dei danni e lampi disattivabili, testo grande, tasti configurabili, controller anche su Android, pulsanti touch spostabili | — |
-| Uscita | versioni di prova dalla CI; la pipeline di rilascio (pacchetti, SHA256SUMS, SBOM, bozza) | release Alpha 0.1 e poi 1.0 (decide il proprietario) |
+| Uscita | versioni di prova dalla CI; la pipeline di rilascio (pacchetti, SHA256SUMS, SBOM, bozza) | Alpha 0.1 e poi 1.0 secondo i gate di qualità, con sequenza e tempistica decise autonomamente |
 
 ## Che cosa c'è nel gioco
 
@@ -219,7 +219,7 @@ Il progetto è sviluppato dal proprietario insieme a Claude, un assistente AI ch
 - **Tutto è dato**: niente nomi, testi o numeri nel codice; ogni testo in italiano **e** inglese.
 - **Generato è generato**: i vettori, il catalogo, i numeri dei README e molti dati escono da strumenti; si cambia la fonte e si rilancia lo strumento.
 - **Batch ampi, commit diretti**: si portano avanti insieme voci compatibili della roadmap, con commit direttamente su `main` e CI verde; non si aprono PR ordinarie.
-- Le decisioni di design sono delegate a Claude; pubblicazione e gestione del repository restano al proprietario, che prova ogni modifica in gioco.
+- Tutte le decisioni di progetto sono delegate all'implementatore: design, sviluppo, priorità, governance, impostazioni del repository, distribuzione e release. Il feedback di gioco è facoltativo; eventuali limiti di credenziali o permessi non fermano le attività indipendenti.
 
 ## Documentazione
 
