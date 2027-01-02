@@ -584,6 +584,7 @@ private class Sites(private val seed: ULong, private val p: WorldParams) {
             p.namesEnd[((n shr 32) % p.namesEnd.size.toULong()).toInt()]
         return withSlots(ox, oy, px, py, stamp, stampId, chosen.id, name, sx, sy)
     }
+}
 
 /** The NPC standing on the slot tile (x, y) of the settlement (spec 09, "Settlement people"). */
 fun personAt(seed: ULong, p: WorldParams, s: Settlement, x: Int, y: Int): GenPerson {
