@@ -378,25 +378,49 @@ private fun assertNear(wanted: Float, actual: Float, tol: Float, message: String
 }
 
 internal fun assertCheckpoint(sim: WorldSim, want: JsonObject, tol: Float, at: String) {
-    val wantPlayer = want.getValue("player").jsonObject
-    assertEquals(wantPlayer.long("hp"), sim.player.hp, "$at hp")
-    assertEquals(wantPlayer.long("level"), sim.player.level, "$at level")
-    assertEquals(wantPlayer.long("xp"), sim.player.xp, "$at xp")
-    assertEquals(wantPlayer.getValue("deaths").jsonPrimitive.int, sim.player.deaths, "$at deaths")
-    assertNear(wantPlayer.getValue("x").num(), sim.player.position.x, tol, "$at x")
-    assertNear(wantPlayer.getValue("y").num(), sim.player.position.y, tol, "$at y")
+    assertCheckpointPlayer(sim, want, tol, at)
+    assertCheckpointTalents(sim, want, at)
+    assertCheckpointChest(sim, want, at)
+    assertCheckpointPlots(sim, want, at)
+    assertCheckpointDerived(sim, want, at)
+    assertCheckpointTags(sim, want, at)
+    assertCheckpointFurniture(sim, want, at)
+    assertCheckpointDefense(sim, want, at)
+    assertCheckpointParty(sim, want, at)
+    assertCheckpointAffixOffers(sim, want, at)
+    assertCheckpointRolls(sim, want, at)
+    assertCheckpointRunes(sim, want, at)
+    assertCheckpointFriend(sim, want, tol, at)
+    assertCheckpointCompanion(sim, want, tol, at)
+    assertCheckpointBestiary(sim, want, at)
+    assertCheckpointEquipped(sim, want, at)
+    assertCheckpointInventory(sim, want, at)
+    want["story"]?.jsonObject?.let { assertStory(it, sim, at) }
+}
+
+private fun assertCheckpointPlayer(sim: WorldSim, want: JsonObject, tol: Float, at: String) {
+    val player = want.getValue("player").jsonObject
+    assertEquals(player.long("hp"), sim.player.hp, "$at hp")
+    assertEquals(player.long("level"), sim.player.level, "$at level")
+    assertEquals(player.long("xp"), sim.player.xp, "$at xp")
+    assertEquals(player.getValue("deaths").jsonPrimitive.int, sim.player.deaths, "$at deaths")
+    assertNear(player.getValue("x").num(), sim.player.position.x, tol, "$at x")
+    assertNear(player.getValue("y").num(), sim.player.position.y, tol, "$at y")
     assertEquals(want.getValue("kills").jsonPrimitive.int, sim.player.kills, "$at kills")
-    val wantEnemies = want.getValue("enemies").jsonArray
-    assertEquals(wantEnemies.size, sim.enemies.size, "$at enemy count")
+    val enemies = want.getValue("enemies").jsonArray
+    assertEquals(enemies.size, sim.enemies.size, "$at enemy count")
     for ((i, enemy) in sim.enemies.withIndex()) {
-        val we = wantEnemies[i].jsonObject
-        assertEquals(we.long("hp"), enemy.hp, "$at enemy $i hp")
-        assertEquals(we.getValue("state").jsonPrimitive.content, enemy.state.id, "$at enemy $i state")
-        assertNear(we.getValue("x").num(), enemy.position.x, tol, "$at enemy $i x")
-        assertNear(we.getValue("y").num(), enemy.position.y, tol, "$at enemy $i y")
+        val expected = enemies[i].jsonObject
+        assertEquals(expected.long("hp"), enemy.hp, "$at enemy $i hp")
+        assertEquals(expected.getValue("state").jsonPrimitive.content, enemy.state.id, "$at enemy $i state")
+        assertNear(expected.getValue("x").num(), enemy.position.x, tol, "$at enemy $i x")
+        assertNear(expected.getValue("y").num(), enemy.position.y, tol, "$at enemy $i y")
     }
-    want["talents"]?.jsonObject?.let { wt ->
-        assertEquals(wt.mapValues { it.value.jsonPrimitive.int }, sim.talents.toMap(), "$at talents")
+}
+
+private fun assertCheckpointTalents(sim: WorldSim, want: JsonObject, at: String) {
+    want["talents"]?.jsonObject?.let { talents ->
+        assertEquals(talents.mapValues { it.value.jsonPrimitive.int }, sim.talents.toMap(), "$at talents")
         assertEquals(want.getValue("talent_points").jsonPrimitive.int, sim.talentPoints(), "$at talent points")
         assertEquals(want.long("max_hp"), sim.derived.maxHp, "$at max hp")
         assertEquals(want.long("max_mp"), sim.derived.maxMp, "$at max mp")
@@ -404,100 +428,143 @@ internal fun assertCheckpoint(sim: WorldSim, want: JsonObject, tol: Float, at: S
         assertEquals(want.long("crit_chance_pm"), sim.derived.critChancePm, "$at crit")
         assertEquals(want.long("move_speed_x100"), sim.derived.moveSpeedX100, "$at speed")
     }
-    want["chest"]?.jsonObject?.let { wc ->
+}
+
+private fun assertCheckpointChest(sim: WorldSim, want: JsonObject, at: String) {
+    want["chest"]?.jsonObject?.let { chest ->
         // what the chests hold (spec 06, "Chests")
-        assertEquals(wc.mapValues { it.value.jsonPrimitive.long }, sim.chest.toMap(), "$at chest")
+        assertEquals(chest.mapValues { it.value.jsonPrimitive.long }, sim.chest.toMap(), "$at chest")
         assertEquals(want.getValue("chest_open").jsonPrimitive.boolean, sim.chestOpen, "$at chest open")
     }
-    want["plots"]?.jsonArray?.let { wp ->
+}
+
+private fun assertCheckpointPlots(sim: WorldSim, want: JsonObject, at: String) {
+    want["plots"]?.jsonArray?.let { plots ->
         // the sown plots (spec 06, "Farming")
-        val got = sim.plots.map { (key, plot) -> listOf(key.first.toString(), key.second.toString(), plot.first, plot.second.toString()) }
-        assertEquals(wp.map { p -> p.jsonArray.map { it.jsonPrimitive.content } }, got, "$at plots")
+        val actual = sim.plots.map { (key, plot) -> listOf(key.first.toString(), key.second.toString(), plot.first, plot.second.toString()) }
+        assertEquals(plots.map { plot -> plot.jsonArray.map { it.jsonPrimitive.content } }, actual, "$at plots")
     }
-    want["derived"]?.jsonObject?.let { wd ->
+}
+
+private fun assertCheckpointDerived(sim: WorldSim, want: JsonObject, at: String) {
+    want["derived"]?.jsonObject?.let { derived ->
         // the derived stats with the affixes (spec 06, "Affixes")
-        assertEquals(wd.long("atk"), sim.derived.atk, "$at atk")
-        assertEquals(wd.long("matk"), sim.derived.matk, "$at matk")
-        assertEquals(wd.long("def"), sim.derived.def, "$at def")
-        assertEquals(wd.long("mdef"), sim.derived.mdef, "$at mdef")
-        assertEquals(wd.long("max_hp"), sim.derived.maxHp, "$at max hp")
-        assertEquals(wd.long("crit_chance_pm"), sim.derived.critChancePm, "$at crit")
-        if (wd.containsKey("max_mp")) { // with the rules of the game (spec 04)
-            assertEquals(wd.long("max_mp"), sim.derived.maxMp, "$at max mp")
-            assertEquals(wd.long("move_speed_x100"), sim.derived.moveSpeedX100, "$at move speed")
+        assertEquals(derived.long("atk"), sim.derived.atk, "$at atk")
+        assertEquals(derived.long("matk"), sim.derived.matk, "$at matk")
+        assertEquals(derived.long("def"), sim.derived.def, "$at def")
+        assertEquals(derived.long("mdef"), sim.derived.mdef, "$at mdef")
+        assertEquals(derived.long("max_hp"), sim.derived.maxHp, "$at max hp")
+        assertEquals(derived.long("crit_chance_pm"), sim.derived.critChancePm, "$at crit")
+        if (derived.containsKey("max_mp")) { // with the rules of the game (spec 04)
+            assertEquals(derived.long("max_mp"), sim.derived.maxMp, "$at max mp")
+            assertEquals(derived.long("move_speed_x100"), sim.derived.moveSpeedX100, "$at move speed")
         }
     }
-    want["tags"]?.jsonArray?.let { wt ->
+}
+
+private fun assertCheckpointTags(sim: WorldSim, want: JsonObject, at: String) {
+    want["tags"]?.jsonArray?.let { tags ->
         // the tags earned and the one worn (spec 11, "Tags")
-        assertEquals(wt.map { it.jsonPrimitive.content }, sim.earnedTags(), "$at tags")
+        assertEquals(tags.map { it.jsonPrimitive.content }, sim.earnedTags(), "$at tags")
         assertEquals(want.getValue("tag").jsonPrimitive.content, sim.wornTag, "$at tag worn")
     }
-    want["furniture"]?.jsonArray?.let { wp ->
+}
+
+private fun assertCheckpointFurniture(sim: WorldSim, want: JsonObject, at: String) {
+    want["furniture"]?.jsonArray?.let { furniture ->
         // the furniture of the home (spec 06, "Furniture")
-        val got = sim.furniture.map { (key, item) -> listOf(key.first.toString(), key.second.toString(), item) }
-        assertEquals(wp.map { p -> p.jsonArray.map { it.jsonPrimitive.content } }, got, "$at furniture")
+        val actual = sim.furniture.map { (key, item) -> listOf(key.first.toString(), key.second.toString(), item) }
+        assertEquals(furniture.map { item -> item.jsonArray.map { it.jsonPrimitive.content } }, actual, "$at furniture")
     }
-    want["defense"]?.jsonObject?.let { wd ->
+}
+
+private fun assertCheckpointDefense(sim: WorldSim, want: JsonObject, at: String) {
+    want["defense"]?.jsonObject?.let { defense ->
         // Gideon's Dungeon (spec 18)
-        assertEquals(wd.getValue("active").jsonPrimitive.boolean, sim.defenseActive, "$at defense active")
-        assertEquals(wd.getValue("wave").jsonPrimitive.int, sim.defenseWave, "$at defense wave")
-        assertEquals(wd.getValue("clock").jsonPrimitive.int, sim.defenseClock, "$at defense clock")
+        assertEquals(defense.getValue("active").jsonPrimitive.boolean, sim.defenseActive, "$at defense active")
+        assertEquals(defense.getValue("wave").jsonPrimitive.int, sim.defenseWave, "$at defense wave")
+        assertEquals(defense.getValue("clock").jsonPrimitive.int, sim.defenseClock, "$at defense clock")
     }
-    want["party"]?.jsonArray?.let { wp ->
+}
+
+private fun assertCheckpointParty(sim: WorldSim, want: JsonObject, at: String) {
+    want["party"]?.jsonArray?.let { party ->
         // the party and the bonds that wait (spec 10, "The party")
-        assertEquals(wp.map { it.jsonPrimitive.content }, sim.party.toList(), "$at party")
+        assertEquals(party.map { it.jsonPrimitive.content }, sim.party.toList(), "$at party")
         assertEquals(want.getValue("bonds").jsonObject.mapValues { it.value.jsonPrimitive.int }, sim.waitingBonds.toMap(), "$at bonds")
     }
-    want["affix_offers"]?.jsonArray?.let { wo ->
+}
+
+private fun assertCheckpointAffixOffers(sim: WorldSim, want: JsonObject, at: String) {
+    want["affix_offers"]?.jsonArray?.let { offers ->
         // the offers of now (spec 06, "Choosing an affix")
-        assertEquals(wo.map { it.jsonPrimitive.content }, sim.affixOffers(), "$at affix_offers")
+        assertEquals(offers.map { it.jsonPrimitive.content }, sim.affixOffers(), "$at affix_offers")
     }
-    want["rolls"]?.jsonObject?.let { wr ->
+}
+
+private fun assertCheckpointRolls(sim: WorldSim, want: JsonObject, at: String) {
+    want["rolls"]?.jsonObject?.let { rolls ->
         // the rolls of the pieces found (spec 06, "Rolled affixes")
-        assertEquals(wr.mapValues { it.value.jsonPrimitive.long }, sim.rolls.toMap(), "$at rolls")
+        assertEquals(rolls.mapValues { it.value.jsonPrimitive.long }, sim.rolls.toMap(), "$at rolls")
     }
-    want["runes"]?.jsonObject?.let { wr ->
+}
+
+private fun assertCheckpointRunes(sim: WorldSim, want: JsonObject, at: String) {
+    want["runes"]?.jsonObject?.let { runes ->
         // the runes engraved on the weapons (spec 06, "Runes")
-        assertEquals(wr.mapValues { it.value.jsonPrimitive.content }, sim.runes.toMap(), "$at runes")
+        assertEquals(runes.mapValues { it.value.jsonPrimitive.content }, sim.runes.toMap(), "$at runes")
         assertEquals(want.long("atk"), sim.derived.atk, "$at atk")
     }
-    val wf = want["friend"]?.jsonObject // the tamed friend (spec 10)
-    if (wf != null) {
-        val f = sim.tamedFriend ?: error("$at no tamed friend")
-        assertEquals(wf.getValue("enemy").jsonPrimitive.content, f.def.id, "$at friend enemy")
-        assertNear(wf.getValue("x").num(), f.position.x, tol, "$at friend x")
-        assertNear(wf.getValue("y").num(), f.position.y, tol, "$at friend y")
-        assertEquals(wf.getValue("stay").jsonPrimitive.boolean, f.stay, "$at friend stay")
+}
+
+private fun assertCheckpointFriend(sim: WorldSim, want: JsonObject, tol: Float, at: String) {
+    val friend = want["friend"]?.jsonObject
+    if (friend != null) {
+        val actual = sim.tamedFriend ?: error("$at no tamed friend")
+        assertEquals(friend.getValue("enemy").jsonPrimitive.content, actual.def.id, "$at friend enemy")
+        assertNear(friend.getValue("x").num(), actual.position.x, tol, "$at friend x")
+        assertNear(friend.getValue("y").num(), actual.position.y, tol, "$at friend y")
+        assertEquals(friend.getValue("stay").jsonPrimitive.boolean, actual.stay, "$at friend stay")
     } else {
         assertTrue(sim.tamedFriend == null, "$at no friend expected")
     }
-    want["companion"]?.jsonObject?.let { wc ->
-        val pos = sim.companionPosition ?: error("$at no companion")
-        assertNear(wc.getValue("x").num(), pos.x, tol, "$at companion x")
-        assertNear(wc.getValue("y").num(), pos.y, tol, "$at companion y")
-        assertEquals(wc.getValue("stay").jsonPrimitive.boolean, sim.companionStaying, "$at companion stay")
-        assertEquals(wc.getValue("bond").jsonPrimitive.int, sim.companionBond, "$at companion bond")
-        wc["id"]?.let { assertEquals(it.jsonPrimitive.content, sim.companionDef?.id, "$at companion id") } // spec 10, "The party"
+}
+
+private fun assertCheckpointCompanion(sim: WorldSim, want: JsonObject, tol: Float, at: String) {
+    want["companion"]?.jsonObject?.let { companion ->
+        val position = sim.companionPosition ?: error("$at no companion")
+        assertNear(companion.getValue("x").num(), position.x, tol, "$at companion x")
+        assertNear(companion.getValue("y").num(), position.y, tol, "$at companion y")
+        assertEquals(companion.getValue("stay").jsonPrimitive.boolean, sim.companionStaying, "$at companion stay")
+        assertEquals(companion.getValue("bond").jsonPrimitive.int, sim.companionBond, "$at companion bond")
+        companion["id"]?.let { assertEquals(it.jsonPrimitive.content, sim.companionDef?.id, "$at companion id") } // spec 10, "The party"
     }
-    want["bestiary"]?.jsonObject?.let { b ->
-        assertEquals(b.size, sim.bestiary.size, "$at bestiary size")
-        for ((id, count) in b) assertEquals(count.jsonPrimitive.int, sim.bestiary[id], "$at bestiary $id")
+}
+
+private fun assertCheckpointBestiary(sim: WorldSim, want: JsonObject, at: String) {
+    want["bestiary"]?.jsonObject?.let { bestiary ->
+        assertEquals(bestiary.size, sim.bestiary.size, "$at bestiary size")
+        for ((id, count) in bestiary) assertEquals(count.jsonPrimitive.int, sim.bestiary[id], "$at bestiary $id")
         assertEquals(want.getValue("counters").jsonObject.mapValues { it.value.jsonPrimitive.int }, sim.counters.toMap(), "$at counters")
         assertEquals(want.getValue("titles").jsonArray.map { it.jsonPrimitive.content }, sim.earnedTitles(), "$at titles")
     }
-    want["equipped"]?.jsonObject?.let {
-        assertEquals(it.getValue("weapon").jsonPrimitive.content, sim.equippedWeapon, "$at equipped weapon")
-        assertEquals(it.getValue("armor").jsonPrimitive.content, sim.equippedArmor, "$at equipped armor")
-        assertEquals(it["accessory"]?.jsonPrimitive?.content ?: "", sim.equippedAccessory, "$at equipped accessory")
-    }
-    val wantInventory = want.getValue("inventory").jsonObject
-    assertEquals(wantInventory.size, sim.inventory.size, "$at inventory size")
-    for ((item, quantity) in wantInventory) {
-        assertEquals(quantity.jsonPrimitive.long, sim.inventory[item], "$at inventory $item")
-    }
-    want["story"]?.jsonObject?.let { assertStory(it, sim, at) }
 }
 
+private fun assertCheckpointEquipped(sim: WorldSim, want: JsonObject, at: String) {
+    want["equipped"]?.jsonObject?.let { equipped ->
+        assertEquals(equipped.getValue("weapon").jsonPrimitive.content, sim.equippedWeapon, "$at equipped weapon")
+        assertEquals(equipped.getValue("armor").jsonPrimitive.content, sim.equippedArmor, "$at equipped armor")
+        assertEquals(equipped["accessory"]?.jsonPrimitive?.content ?: "", sim.equippedAccessory, "$at equipped accessory")
+    }
+}
+
+private fun assertCheckpointInventory(sim: WorldSim, want: JsonObject, at: String) {
+    val inventory = want.getValue("inventory").jsonObject
+    assertEquals(inventory.size, sim.inventory.size, "$at inventory size")
+    for ((item, quantity) in inventory) {
+        assertEquals(quantity.jsonPrimitive.long, sim.inventory[item], "$at inventory $item")
+    }
+}
 /** Where the travellers are (spec 07, "Travellers walk"): the NPCs with a route, in order. */
 private fun assertTravellers(want: JsonArray, sim: WorldSim, at: String) {
     val travellers = sim.story.setup.npcs.filter { it.route.isNotEmpty() }

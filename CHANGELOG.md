@@ -7,6 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ### Changed
 - **Autonomy and roadmap decisions:** replace historical owner-approval gates with concrete implementer-owned choices for release sequencing, repository governance, licensing, naming, ratings, distribution, signing, audio, offline behavior and scope. Manual play feedback is optional; capability/credential constraints remain explicit and do not block independent work.
 - **Working guidance:** synchronize the README files, roadmap, operating programme and handoff guide with the owner's standing delegation of all project decisions.
+- **Detekt checkpoint assertions:** split the conformance checkpoint comparison into focused player, inventory, companion, equipment and world-state assertions; preserve the existing assertion order and expected values. The baseline entry will be retired only after the unfiltered Android CI report confirms the old signature is absent.
 
 ### Changed
 - **Autonomy contract clarified:** the owner delegates every project decision, including technical and creative direction, priorities, roadmap, repository governance, release strategy and distribution. Repository guidance no longer treats owner approval or manual play-testing as a routine gate; real credential/permission limitations remain explicit execution constraints.
