@@ -191,6 +191,46 @@ class SoundBoard {
         for (key in cooldown.keys.toList()) cooldown[key] = maxOf(0, (cooldown[key] ?: 0) - 1)
     }
 
+    private fun mixVoices(): Float {
+        var sum = 0f
+        for (voice in voices) {
+            if (voice.position < voice.samples.size) {
+                sum += voice.samples[voice.position++] * voice.gain * effects
+            }
+        }
+        return sum
+    }
+
+    private fun mixAmbience(fadeStep: Float): Float {
+        var sum = 0f
+        for (loop in loops.values) {
+            if (loop.gain == 0f && loop.target == 0f) continue
+            loop.gain += (loop.target - loop.gain).coerceIn(-fadeStep, fadeStep)
+            sum += loop.samples[loop.position] * loop.gain * ambienceVolume
+            loop.position = (loop.position + 1) % loop.samples.size
+        }
+        return sum
+    }
+
+    private fun mixMusic(fadeStep: Float, musicFade: Float): Float {
+        var sum = 0f
+        for (piece in music) {
+            piece.gain += (piece.target - piece.gain).coerceIn(-musicFade, musicFade)
+            val newest = piece === music.last()
+            for ((layer, samples) in piece.layers) {
+                val on = newest && layer in musicLayers
+                val layerGain = piece.layerGain.getOrDefault(layer, 0f)
+                val next = layerGain + ((if (on) 1f else 0f) - layerGain).coerceIn(-fadeStep, fadeStep)
+                piece.layerGain[layer] = next
+                if (next > 0f && piece.gain > 0f) {
+                    sum += samples[piece.position % samples.size] * piece.gain * next * MUSIC_BUS * musicVolume
+                }
+            }
+            piece.position++
+        }
+        return sum
+    }
+
     private fun mixLoop() {
         val buffer = ShortArray(CHUNK)
         val fadeStep = 1f / (1.5f * SAMPLE_RATE)
@@ -198,28 +238,7 @@ class SoundBoard {
         while (running) {
             synchronized(voices) {
                 for (i in 0 until CHUNK) {
-                    var sum = 0f
-                    for (voice in voices) {
-                        if (voice.position < voice.samples.size) sum += voice.samples[voice.position++] * voice.gain * effects
-                    }
-                    for (loop in loops.values) {
-                        if (loop.gain == 0f && loop.target == 0f) continue
-                        loop.gain += (loop.target - loop.gain).coerceIn(-fadeStep, fadeStep)
-                        sum += loop.samples[loop.position] * loop.gain * ambienceVolume
-                        loop.position = (loop.position + 1) % loop.samples.size
-                    }
-                    for (piece in music) {
-                        piece.gain += (piece.target - piece.gain).coerceIn(-musicFade, musicFade)
-                        val newest = piece === music.last()
-                        for ((layer, samples) in piece.layers) {
-                            val on = newest && layer in musicLayers
-                            val layerGain = piece.layerGain.getOrDefault(layer, 0f)
-                            val next = layerGain + ((if (on) 1f else 0f) - layerGain).coerceIn(-fadeStep, fadeStep)
-                            piece.layerGain[layer] = next
-                            if (next > 0f && piece.gain > 0f) sum += samples[piece.position % samples.size] * piece.gain * next * MUSIC_BUS * musicVolume
-                        }
-                        piece.position++
-                    }
+                    val sum = mixVoices() + mixAmbience(fadeStep) + mixMusic(fadeStep, musicFade)
                     buffer[i] = (sum * master).coerceIn(-32767f, 32767f).toInt().toShort()
                 }
                 voices.removeAll { it.position >= it.samples.size }

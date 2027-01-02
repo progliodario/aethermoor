@@ -5,6 +5,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ## [Unreleased]
 
 ### Changed
+- **Android audio mixer maintenance:** split voice, ambience and music sample mixing out of `SoundBoard.mixLoop`, preserving per-sample gain ramps, layer selection, voice cleanup and buffer write order. The Detekt baseline entry will be removed only after the next unfiltered Android CI report confirms the old signature is absent and no helper introduces a new finding.
 - **Autonomy and roadmap decisions:** replace historical owner-approval gates with concrete implementer-owned choices for release sequencing, repository governance, licensing, naming, ratings, distribution, signing, audio, offline behavior and scope. Manual play feedback is optional; capability/credential constraints remain explicit and do not block independent work.
 - **Working guidance:** synchronize the README files, roadmap, operating programme and handoff guide with the owner's standing delegation of all project decisions.
 - **Detekt checkpoint assertions:** split the conformance checkpoint comparison into focused player, inventory, companion, equipment and world-state assertions while preserving the existing assertion order and expected values. Android CI #715’s unfiltered report confirms that the former signature is absent and no new finding was introduced; the baseline is reduced from 31 to 30 findings (20 complexity, 9 nesting, 1 loop). The same run caught one missing ktlint spacing line, corrected in this follow-up.
