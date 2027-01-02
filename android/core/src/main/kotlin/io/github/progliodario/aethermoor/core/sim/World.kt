@@ -2230,17 +2230,7 @@ class WorldSim(
                     moveEnemy(enemy, p.position.x, p.position.y)
                 }
             }
-            EnemyState.ATTACK -> {
-                enemy.stateTick++
-                if (enemy.stateTick == b.windupTicks && dist <= b.hitRangeX100.toFloat() / 100f && p.iframes == 0) {
-                    hurtPlayer(enemy)
-                }
-                // not when a riposte killed it (spec 11, "Abilities")
-                if (enemy.state != EnemyState.DEAD && enemy.stateTick >= b.windupTicks + b.recoveryTicks) {
-                    enemy.state = EnemyState.CHASE
-                    enemy.stateTick = 0
-                }
-            }
+            EnemyState.ATTACK -> updateEnemyAttack(enemy, dist, b)
             EnemyState.RETURN -> {
                 if (distance(enemy.position.x, enemy.position.y, enemy.home.x, enemy.home.y) <= RETURN_ARRIVAL) {
                     enemy.state = EnemyState.IDLE
@@ -2251,6 +2241,21 @@ class WorldSim(
                 }
             }
             EnemyState.DEAD -> Unit
+        }
+    }
+
+    private fun updateEnemyAttack(enemy: Enemy, dist: Float, behavior: BehaviorDef) {
+        enemy.stateTick++
+        if (enemy.stateTick == behavior.windupTicks &&
+            dist <= behavior.hitRangeX100.toFloat() / 100f &&
+            player.iframes == 0
+        ) {
+            hurtPlayer(enemy)
+        }
+        // not when a riposte killed it (spec 11, "Abilities")
+        if (enemy.state != EnemyState.DEAD && enemy.stateTick >= behavior.windupTicks + behavior.recoveryTicks) {
+            enemy.state = EnemyState.CHASE
+            enemy.stateTick = 0
         }
     }
 
