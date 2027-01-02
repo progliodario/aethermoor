@@ -1,10 +1,10 @@
 # Aethermoor documentation
 
-Start here. For what the game is, read the [README](../README.en.md) ([italiano](../README.md)); for the rules of work (people and AI assistants alike), [`CLAUDE.md`](../CLAUDE.md). To continue the work, read the handbook [`guides/continue-the-work.md`](guides/continue-the-work.md) and the map of the code [`dev/architecture.md`](dev/architecture.md).
+Start here. For the live operational checkpoint, read [the current status and continuation plan](plan/08-stato-e-continuazione.md) first. For what the game is, read the [README](../README.en.md) ([italiano](../README.md)); for the rules of work, [`CLAUDE.md`](../CLAUDE.md). The continuation handbook is [`guides/continue-the-work.md`](guides/continue-the-work.md); the code map is [`dev/architecture.md`](dev/architecture.md).
 
 | Section | Language | Purpose |
 |---|---|---|
-| [plan/](plan/README.md) | Italian | Full project plan; [section 8 of the roadmap](plan/06-roadmap-rischi-backlog.md#8-stato-e-prossimi-passi) is where the project stands; the [operating program](plan/07-programma-operativo.md) says what comes next, batch by batch |
+| [plan/](plan/README.md) | Italian | Current [status and continuation checkpoint](plan/08-stato-e-continuazione.md); [roadmap](plan/06-roadmap-rischi-backlog.md); [operating program](plan/07-programma-operativo.md) with batch details |
 | [spec/](spec/README.md) | English | Normative rules shared by both clients, one document per area |
 | [adr/](adr/README.md) | English | Architecture decision records: why the project is built this way |
 | [design/](design/README.md) | English | Art style ([art-style.md](design/art-style.md)); [performance](design/performance.md) (budgets and numbers); generated reports: the [catalog](design/catalog.md) of the content, the [balance](design/balance.md) model, the [translations](design/translations.md) to look at, the [parity](design/parity.md) of the clients, the [suites](design/suites.md) of the plan |
@@ -25,7 +25,7 @@ Start here. For what the game is, read the [README](../README.en.md) ([italiano]
 | Which file of which client implements a rule | [`CLAUDE.md`](../CLAUDE.md#where-to-change-what), "Where to change what" |
 | What the next work is | the [operating program](plan/07-programma-operativo.md) (batches, files, acceptance, decisions), and [roadmap, section 8.4](plan/06-roadmap-rischi-backlog.md#84-che-cosa-resta-da-fare-in-ordine) |
 | What a player can press | [spec 16](spec/16-input.md) and [`desktop/PLAY.txt`](../desktop/PLAY.txt) |
-| Which items of the program are done, open or waiting for the owner | [section 0 of the operating program](plan/07-programma-operativo.md#0-stato-delle-voci) |
+| Which items of the program are done, open or externally constrained | [section 0 of the operating program](plan/07-programma-operativo.md#0-stato-delle-voci) |
 | Which folder, library or file holds what | [dev/architecture.md](dev/architecture.md) |
 | How to carry a change from the spec to both clients, ship it, and fix a red CI | [guides/continue-the-work.md](guides/continue-the-work.md) |
 | In which order a tick runs | [spec 03](spec/03-systems-order.md) |

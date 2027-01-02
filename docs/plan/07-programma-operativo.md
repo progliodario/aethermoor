@@ -1,6 +1,6 @@
 # 07. Programma operativo: a breve, medio e lungo termine
 
-> **Stato:** scritto il 23 novembre 2026, dopo una verifica completa di repository, documenti, CI e impostazioni di GitHub (sezione 2). È il programma da seguire. La [roadmap](06-roadmap-rischi-backlog.md) (sezione 8) dice **dove siamo**; questo documento dice **che cosa si fa**, in quale ordine, con quali file, con quali criteri di accettazione, e quali decisioni servono al proprietario.
+> **Stato:** scritto il 23 novembre 2026; il checkpoint operativo corrente è mantenuto in [08-stato-e-continuazione.md](08-stato-e-continuazione.md). La [roadmap](06-roadmap-rischi-backlog.md) (sezione 8) descrive il prodotto e il backlog; questo programma definisce file, criteri di accettazione e dipendenze. Le decisioni ordinarie sono delegate all’implementatore: restano soltanto vincoli reali di hardware, credenziali e permessi.
 >
 > Ogni voce ha una issue su GitHub, nella milestone del suo periodo (sezione 9). Quando un batch è fatto, questo documento, la roadmap e le issue si aggiornano nei commit diretti su `main` (sezione 11). **Dove siamo adesso: la [sezione 0](#0-stato-delle-voci).** Le sezioni 2 e 3 descrivono lo stato di partenza del 23 novembre e restano come storia.
 
@@ -11,7 +11,7 @@ progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni batch su `m
 
 | Voce | Che cosa | Stato | PR / commit | Issue |
 |---|---|---|---|---|
-| B1.1 | Baseline di detekt a zero | **in corso**: baseline attuale 22 (13 complessità, 8 annidamenti, 1 ciclo); 26 fingerprint obsolete rimosse solo dopo conferma nei report non filtrati, nessuna nuova fingerprint | #258, #265, #268, #271, #293, #700, #703, #705, #713, #715, #717, #722, #728, #731, #733, #735, commit `9ca4fac` su `main` | #224 aperta |
+| B1.1 | Baseline di detekt a zero | **in corso**: baseline 21 (12 complessità, 8 annidamenti, 1 ciclo); la firma `SoundBoard.mixLoop` è stata rimossa dopo il report non filtrato Android #737, senza nuove fingerprint | #258, #265, #268, #271, #293, #700, #703, #705, #713, #715, #717, #722, #728, #731, #733, #735, #737; commit `d2af3c2` | #224 aperta |
 | B1.2 | Spec 15 e ADR 0014 | fatta | #258 | #225 |
 | B1.3 | Licenze in CI | fatta | #258 | #226 |
 | B1.4 | Matrice di parità | fatta | #258 | #227 |
@@ -38,13 +38,12 @@ progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni batch su `m
 | E2.1 | Rimappatura su Android | **fatta** | batch 14 | #250 chiusa |
 | E2.2 | Controller su Android | **fatta** | batch 13 | #251 chiusa |
 | E3.1 | Pipeline di rilascio | **fatta**; test in bozza, tag e passaggio a release pubblica sono gestiti dall'implementatore quando i gate sono soddisfatti | batch 13 | #252 chiusa |
-| E3.2 | Firma del codice | **bloccata**: decisione e chiavi del proprietario | | #253 aperta |
+| E3.2 | Firma del codice | **in preparazione**: strategia tecnica definita; resta la disponibilità effettiva di SignPath e dei segreti di firma CI, senza approvazione del proprietario | pipeline release e documentazione | #253 aperta |
 | E4.1 | Documentazione per i mod | fatta | #263 | #254 |
-| E4.2 | Pagina di download | **aperta**: decisione del proprietario | | #255 aperta |
+| E4.2 | Pagina di download | **aperta, scelta tecnica già presa**: GitHub Pages come sito canonico, GitHub Releases per i pacchetti, itch.io secondario | `docs/` e workflow Pages | #255 aperta |
 | F1 | Dopo la 1.0 | **aperta** (lungo termine) | | #256 aperta |
 
-**Le prossime voci, nell'ordine consigliato:** B1.1 a ogni batch, qualche fingerprint alla volta senza aggiungere baseline; poi proseguire con le voci di gameplay e contenuti non bloccate della roadmap. Il lavoro C4.2 è completato sul piano tecnico; prima della release resta la misura FPS distinta nelle tre scene della checklist. C4.3 è chiusa sulla conferma del proprietario. Le voci riservate al proprietario o bloccate non fermano il lavoro.
-Le voci bloccate o del proprietario aspettano la sua risposta e non fermano le altre.
+**Prossime attività, nell’ordine operativo:** (1) proseguire B1.1 con pochi rilievi per batch, senza sacrificare il lavoro di prodotto; (2) eseguire il dry-run E3.1 e verificare davvero pacchetti, checksum e SBOM; (3) realizzare e provare il sito GitHub Pages E4.2; (4) completare E3.2 quando il provider e i segreti di firma sono tecnicamente disponibili; (5) mantenere come gate pre-release le misure Android separate in Fenwick, villaggio e combattimento. C4.3 è chiusa. Nessuna voce attende una decisione ordinaria del proprietario: si sospende soltanto l’operazione che dipende materialmente da hardware, credenziali o permessi non disponibili.
 
 ## 1. Come leggere questo programma
 
@@ -52,7 +51,7 @@ Le voci bloccate o del proprietario aspettano la sua risposta e non fermano le a
 - **Voce**: un pezzo di lavoro con un ID (B1.1, C2.1, D1...), una taglia e criteri di accettazione. Ogni voce ha la sua issue, con lo stesso ID nel titolo.
 - **Taglie**: relative, non di calendario (come nella roadmap). S piccola, M media, L grande, XL più batch.
 - **Fatta**: una voce è fatta quando rispetta la *Definition of Done* di `CLAUDE.md`, i suoi criteri di accettazione qui sotto, e la CI è verde su Windows, Linux e Android.
-- **Bloccata**: la voce aspetta una decisione del proprietario (sezione 8). Le altre voci vanno avanti.
+- **Bloccata**: la voce dipende da un vincolo tecnico, hardware, di credenziali o permessi non disponibile. La delega decisionale non costituisce un gate; tutte le attività indipendenti proseguono.
 - Ogni voce descrive: **Cosa**, **Perché**, **Come** (il progetto di massima), **File** (da elencare prima di iniziare, come chiede `CLAUDE.md`), **Accettazione**, **Rischi**, **Dipende da**.
 
 ## 2. Stato di partenza (verificato il 23 novembre 2026)
@@ -67,7 +66,7 @@ Le voci bloccate o del proprietario aspettano la sua risposta e non fermano le a
 | Documenti generati | `make_facts --check` e `gen_conformance --check` OK (30 file di vettori); catalogo, bilanciamento (0 valori anomali) e traduzioni (0 testi da guardare) rigenerati senza differenze | eseguiti in locale |
 | Codice | circa 21 mila righe C++ (desktop, test inclusi) e circa 16 mila righe Kotlin (Android). Non compilato qui: il compilatore è la CI | `wc -l` |
 | Debito Kotlin | baseline di detekt: 104 voci (96 dopo il primo batch, 90 dopo il terzo) | `android/config/detekt-baseline.xml` |
-| GitHub (decisioni del proprietario, non toccate) | protezione del ramo `main` assente; alert di vulnerabilità e aggiornamenti di sicurezza di Dependabot disattivati; wiki attiva; Discussions disattivate; merge commit e rebase consentiti oltre allo squash; cancellazione automatica dei rami disattivata (la fa `ship.py`); secret scanning e push protection attivi | `gh api repos/progliodario/aethermoor` |
+| GitHub (snapshot dell'audit iniziale, 23 novembre 2026) | protezione del ramo `main` assente; alert di vulnerabilità e aggiornamenti di sicurezza di Dependabot disattivati; wiki attiva; Discussions disattivate; merge commit e rebase consentiti oltre allo squash; secret scanning e push protection attivi | `gh api repos/progliodario/aethermoor`; ricontrollare live prima di cambiare impostazioni |
 | Label | cinque label presenti su GitHub mancavano in `.github/labels.json` | confronto con `gh label list` |
 
 ## 3. Batch B0: ordine del repository (questo batch)
@@ -91,7 +90,7 @@ Questo batch porta il documento e sistema quello che i documenti dicevano e non 
 | 13 | `docs/spec/README.md` | la spec 15 mancante non aveva un rimando al piano | rimando a B1.2 |
 | 14 | `.github/workflows/release.yml` | il commento diceva "Skeleton (M0)" e che le build arrivano con i milestone | corretto: le build di prova esistono già in CI; la pipeline di rilascio è E3.1 |
 | 15 | GitHub, issue e milestone | la roadmap (sezione 7) prometteva una issue per voce, ma non ne esisteva nessuna | create 33 issue (numeri 224-256) e 5 milestone, sezione 9 |
-| 16 | tag `v0.0.1` | previsto da M0 e mai creato | non è un errore: pubblicare o taggare una release è decisione del proprietario (G1) |
+| 16 | tag `v0.0.1` | previsto da M0 e mai creato | non è un errore: viene creato dall’implementatore quando la checklist di release è qualificata |
 | 17 | `CHANGELOG.md` | la modifica non c'era | voce nella sezione `Documentation` |
 | 18 | `CLAUDE.md`, "Where things stand" | non diceva dove sta il programma | la riga "What comes next" rimanda a questo documento |
 | 19 | `docs/index.md` | il documento 07 non era indicizzato | riga aggiunta, con il rimando "What comes next" |
@@ -171,7 +170,7 @@ Batch unico con le voci B1.1-B1.6, più il lavoro di G1 che serve a sbloccare le
 - **Come:** la spec descrive ciò che i client fanno oggi (leggendo `desktop/src/app/main.cpp` e le schermate Kotlin), non ciò che il piano immaginava. Le costanti (colori, margini, dimensioni) della spec devono coincidere con il codice. `check_frames` difende l'aspetto del desktop.
 - **File:** `docs/spec/15-ui-layout.md` (nuovo), `docs/spec/README.md`, `docs/adr/0014-*.md` (nuovo), `docs/adr/README.md`, `docs/adr/0008-*.md`, `CHANGELOG.md`.
 - **Accettazione:** la spec 15 e l'ADR 0014 sono indicizzati; `pytest` (documenti) verde; l'ADR 0008 punta all'ADR 0014.
-- **Rischi:** la scelta di rinviare la UI dichiarativa è mia (autonomia). Se il proprietario la vuole prima della 1.0, si cambia l'ADR 0014 e si aggiunge una voce.
+- **Rischi:** la UI dichiarativa resta rinviata fino all’1.0 secondo ADR 0014; si anticipa soltanto se l’implementatore rileva una necessità tecnica o di prodotto.
 - **Taglia:** M. **Dipende da:** niente. Issue: [progliodario/aethermoor#225](https://github.com/progliodario/aethermoor/issues/225).
 
 ##### B1.3 Licenze in CI
@@ -197,7 +196,7 @@ Batch unico con le voci B1.1-B1.6, più il lavoro di G1 che serve a sbloccare le
 - **Taglia:** M. **Dipende da:** niente. Issue: [progliodario/aethermoor#228](https://github.com/progliodario/aethermoor/issues/228).
 
 ##### B1.6 Lista di rilascio
-- **Cosa:** `docs/dev/release-checklist.md`: ciò che serve per dire "Alpha 0.1 è pronta". CI verde; artefatti di prova scaricati; gioco provato su Windows, Linux e Android; copia di un salvataggio tra piattaforme; conferma del proprietario. Il piano (documenti 05 e 06) la cita come esistente: da questo batch esiste davvero.
+- **Cosa:** `docs/dev/release-checklist.md`: criteri verificabili per qualificare Alpha 0.1. CI verde sullo SHA esatto; artefatti scaricati e controllati; prove di avvio, salvataggio e ripresa sulle piattaforme accessibili; nessun gate di approvazione del proprietario. Il piano (documenti 05 e 06) la cita come esistente: da questo batch esiste davvero.
 - **File:** `docs/dev/release-checklist.md` (nuovo), `docs/plan/05-*.md`, `docs/plan/06-*.md`.
 - **Accettazione:** il file esiste ed è linkato; `pytest` (documenti) verde.
 - **Taglia:** S. **Dipende da:** niente. Issue: [progliodario/aethermoor#229](https://github.com/progliodario/aethermoor/issues/229).
@@ -213,7 +212,7 @@ Batch unico con le voci B1.1-B1.6, più il lavoro di G1 che serve a sbloccare le
 - **Come:** la regola va in `docs/spec/06-items.md` (prezzi) e `docs/spec/08-world-time.md` (tempo). Il calcolo è nel riferimento (`tools/reference/combat.py`). Gli scenari nuovi (`combat_rain_prices`, `combat_snow_prices`) vanno in `tools/conformance_m3.py`, dove stanno gli scenari dei negozi (`combat_market_days`, `combat_renown_prices`).
 - **File:** `docs/spec/06-items.md`, `docs/spec/08-world-time.md`, `tools/reference/combat.py`, `tools/conformance_m3.py`, `data/base/hints.json`, `data/base/i18n/it/`, `data/base/i18n/en/`, `desktop/src/sim/world.cpp`, `android/core/src/main/kotlin/io/github/progliodario/aethermoor/core/sim/World.kt`.
 - **Accettazione:** i nuovi scenari passano in C++ e Kotlin; `balance_report` resta a zero valori anomali; i testi esistono in IT ed EN; `make_facts` è aggiornato.
-- **Rischi:** il numero (10% e 20%) è una mia scelta di design: il proprietario lo sente giocando e può chiedere di cambiarlo, perché è un numero in dati.
+- **Rischi:** il numero (10% e 20%) è una scelta di design nei dati; l’implementatore lo rivede autonomamente se i dati di gioco o il feedback raccolto ne dimostrano la necessità.
 - **Taglia:** M. **Dipende da:** B1.4. Issue: [progliodario/aethermoor#230](https://github.com/progliodario/aethermoor/issues/230).
 
 #### B3 Il mondo che si vede (8.4, voci 4 e 5)
@@ -223,7 +222,7 @@ Batch unico con le voci B1.1-B1.6, più il lavoro di G1 che serve a sbloccare le
 - **Perché:** oggi Odo, Brannoc e Lark *compaiono* alla fermata del giorno (`docs/spec/07`, "Viaggiatori"). Il piano (M6) voleva carri che si vedono viaggiare.
 - **Come:** il percorso è generato dallo strumento con una ricerca sulle caselle di strada con ordine fisso dei vicini, così i due client concordano. Scritto nei dati, non calcolato a runtime. La posizione è una funzione del tempo di mondo con aritmetica intera. Scenario `traveller_walks` a orari fissati, nel modulo dei viaggiatori (`tools/conformance_m4.py`, dove sta già `traveller_moves`).
 - **File:** `docs/spec/07-quests-and-dialogue.md`, `docs/spec/09-worldgen.md`, `tools/make_caravan.py`, `tools/reference/worldtime.py`, `tools/conformance_m4.py`, `desktop/src/sim/world.cpp`, `desktop/src/sim/world_map.cpp`, `android/core/src/main/kotlin/io/github/progliodario/aethermoor/core/sim/World.kt`.
-- **Accettazione:** lo scenario passa in C++ e Kotlin; la posizione a un orario dato è identica nei tre (riferimento, C++, Kotlin); il proprietario vede i viaggiatori sulla strada.
+- **Accettazione:** lo scenario passa in C++ e Kotlin; la posizione a un orario dato è identica nei tre (riferimento, C++, Kotlin); i due client rendono i viaggiatori lungo il percorso. Il feedback visivo manuale è facoltativo.
 - **Rischi:** la ricerca dei percorsi deve essere deterministica e il risultato va scritto nei dati, altrimenti il gioco paga il costo a ogni avvio.
 - **Taglia:** L. **Dipende da:** B1.4. Issue: [progliodario/aethermoor#231](https://github.com/progliodario/aethermoor/issues/231).
 - **Fatto (24 novembre 2026).** Differenza dal progetto: il viaggiatore cammina in linea retta, non sulle caselle di strada. Le strade del
@@ -323,10 +322,10 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
 - **Cosa:** la base di Gideon viene attaccata da ondate di avventurieri: cinque ondate, tre stanze, due tipi di trappola, una ricompensa di materiali e un titolo. La modalità è specificata prima di essere scritta (spec 18 e spec 05). La variante ridotta è il ripiego previsto dalla roadmap (sezione 4, valvola 4).
 - **Perché:** è la voce 9 di 8.4 e la modalità che manca a M9.
 - **File:** `docs/spec/18-protagonists.md`, `docs/spec/05-combat-v1.md`, `data/base/enemies/` (avventurieri, nuovi), `tools/make_*.py`, `desktop/src/sim/`, `android/core/.../sim/`.
-- **Accettazione:** la sezione di spec è scritta e approvata dal proprietario; i vettori coprono una partita intera; la modalità è raggiungibile dalla base di Gideon nel gioco del proprietario.
+- **Accettazione:** la sezione di spec definisce la modalità; i vettori coprono una partita intera; la modalità è raggiungibile dalla base di Gideon in entrambi i client.
 - **Rischi:** è la voce più grande del periodo medio, e la più facile da allargare. L'implementatore definisce la portata dopo la spec e la mantiene entro i criteri di accettazione.
 - **Dipende da:** niente (prima la spec). Taglia: L (XL senza la variante ridotta). Issue: [progliodario/aethermoor#238](https://github.com/progliodario/aethermoor/issues/238).
-- **Fatto (24 novembre 2026), forma ridotta scelta dal proprietario.** Differenze dalla proposta: il Dungeon non è il trono della
+- **Fatto (24 novembre 2026), forma ridotta selezionata per il progetto.** Differenze dalla proposta: il Dungeon non è il trono della
   Cenere ma un sito nuovo accanto al Santuario della Cenere (un landmark e un timbro); le trappole non si posano come mobili ma sono
   fosse fisse del Dungeon, armate da Grubb in cambio di materiali (un flag per tipo); gli avventurieri non hanno abilità proprie (il
   chierico non cura), solo statistiche e l'arciere un attacco da quattro caselle, e marciano verso il nucleo finché il giocatore non si
@@ -355,23 +354,23 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
 - **File:** `android/core/src/main/kotlin/**/AndroidHudGeometry.kt` e test JVM, `android/game/.../AethermoorGame.kt`, spec 15/16/09, roadmap e changelog.
 - **Aggiornamento (1 gennaio 2027):** in landscape il pulsante Opzioni non occupa più l'ultimo slot della prima riga sopra il protagonista; segue i comandi compagno e le abilità nella seconda riga (o nella successiva in caso di overflow). La posizione portrait resta invariata. Il medesimo calcolo determina le righe aggiuntive per minimappa e layout.
 - **Ulteriore protezione del protagonista:** la card usa ora anche un rettangolo di esclusione conservativo per l'intera sagoma del personaggio e l'ombra, calcolato dall'ancora dei piedi con la medesima camera e scala tile del rendering. Su viewport stretti la card può ridursi; se nessuna larghezza risulta libera, resta nascosta e il timer si ferma. Aggiunti test JVM per riduzione e yield.
-- **Accettazione:** test geometrici portrait 393x852 dp, landscape 1536x709 dp, landscape corto, sovrapposizioni tutorial/controlli, overflow di riga e densità; Android KtLint/Detekt, test JVM/APK e desktop Linux/Windows verdi. La conferma visiva del proprietario su telefono fisico, in entrambi gli orientamenti, resta l'unico punto di accettazione aperto.
+- **Accettazione:** test geometrici portrait 393x852 dp, landscape 1536x709 dp, landscape corto, sovrapposizioni tutorial/controlli, overflow di riga e densità; Android ktlint/Detekt, test JVM/APK e desktop Linux/Windows verdi. La conferma del proprietario del 2 gennaio 2027 chiude il riscontro di sovrapposizione; feedback visivo futuro è facoltativo.
 - **Rischi:** i test geometrici coprono coordinate rappresentative ma non sostituiscono la verifica visiva sul dispositivo; i valori vanno mantenuti coerenti con il layout touch modificabile.
 - **Dipende da:** nessuna. Taglia: M. Issue: [progliodario/aethermoor#300](https://github.com/progliodario/aethermoor/issues/300).
 
 ##### C4.2 Misure su Android
-- **Cosa:** (a) test di prestazione nei test JVM, con budget ampi per la generazione dei chunk e per il tick; (b) un test strumentato di notte sull'emulatore (API 30 e 34): avvio, rotazione, pausa e ripresa, stato conservato; (c) gli atlanti si ricostruiscono dalla cache su CPU quando il contesto GL si perde (rischio R6); (d) il proprietario misura i frame su un telefono con la lista di rilascio.
-- **Perché:** M2 e M5 chiedono 60 FPS e la prova della perdita del contesto GL, che oggi non sono misurati. Il rischio R4 è "non misurato" nel piano.
+- **Cosa:** (a) test di prestazione JVM con budget per chunk e tick; (b) test strumentato nightly su emulatori API 30 e 34 per avvio, rotazione, pausa e ripresa; (c) texture gestite che consentono il rebuild dopo perdita GL; (d) diagnostica su dispositivo e frame-time per tre scene della checklist release.
+- **Perché:** M2 e M5 richiedono la qualificazione grafica su hardware. Esistono trace Android aggregati, ma non misure distinte per le tre scene né una prova che provochi realmente la perdita del contesto GL.
 - **File:** `android/core/src/test/`, `android/app/src/androidTest/` (nuovo), `.github/workflows/nightly.yml` (nuovo), `android/game/.../TextureCache.kt`, `docs/dev/release-checklist.md`, `docs/design/performance.md` (nuovo).
-- **Accettazione:** il workflow notturno è verde; i numeri stanno in `docs/design/performance.md`, scritti a partire dall'output della CI; i numeri del telefono del proprietario sono registrati nello stesso file.
+- **Accettazione:** workflow notturno verde e report CI documentato; gli archivi Android reali sono registrati in `docs/design/performance.md`; le letture per Fenwick, villaggio e combattimento restano un gate pre-release distinto e non sono desumibili dagli archivi aggregati.
 - **Rischi:** l'emulatore non è un telefono. I numeri di CI servono per confrontare, non per dichiarare "60 FPS".
-- **Dipende da:** C4.1 per i numeri finali. Taglia: M. Issue: [progliodario/aethermoor#240](https://github.com/progliodario/aethermoor/issues/240).
+- **Dipende da:** C4.1 per i numeri finali. Taglia: M. Issue tecnica originaria chiusa: [#240](https://github.com/progliodario/aethermoor/issues/240). Follow-up di qualificazione release: [#305](https://github.com/progliodario/aethermoor/issues/305).
 - **Fatto in parte (25 novembre 2026).** (a) `desktop/tests/performance_test.cpp` e `core/PerformanceTest.kt`: 300 chunk e 600 tick con
   budget di 25 ms e 4 ms, numeri stampati dalla CI. (b) `.github/workflows/nightly.yml` con `android/app/src/androidTest/.../LifecycleTest.kt`
   su API 30 e 34; gira anche sulle PR che cambiano il workflow o il test. Differenza dal progetto: il test non conserva una partita (parte
   dalla schermata del titolo) ma controlla che attività e gioco restino gli stessi e che le texture siano gestite. (c) Le texture dell'arte
-  e del font sono gestite (`PixmapTextureData` con il pixmap tenuto). (d) Manca: i numeri del telefono del proprietario, in
-  `docs/design/performance.md`.
+  e del font sono gestite (`PixmapTextureData` con il pixmap tenuto). (d) Il 2 gennaio 2027 sono stati archiviati due trace Android aggregati in
+  `docs/design/performance.md`; restano le misure distinte per Fenwick, villaggio e combattimento.
 - **Fatto in parte (28 dicembre 2026).** Il pack base usa `data/base/document-index.json`, generato da `tools/make_pack_index.py` dai
   campi `id` effettivi e verificato in CI. Desktop e Android caricano l'indice, con fallback allo scan per pack senza indice o con indice
   non valido. I test prestazionali confrontano la mediana di cinque caricamenti indicizzati con cinque caricamenti via scan sugli stessi
@@ -380,7 +379,7 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
   `docs/design/performance.md`. Non sono misure di un telefono reale.
 - **Fatto in parte (28 dicembre 2026).** Desktop usa una chiave composta con ricerca trasparente nell'`unordered_map`, senza allocare
   la stringa concatenata a ogni cache hit; Android usa una data class come chiave e normalizza la variante assente a stringa vuota per
-  conservare l'identit? precedente. I test coprono ricetta, variante e bucket; i benchmark confrontano cinque mediane di 200.000 lookup
+  conservare l'identità precedente. I test coprono ricetta, variante e bucket; i benchmark confrontano cinque mediane di 200.000 lookup
   su 256 voci. I tempi isolano la chiave e non rappresentano il frame completo, che include rasterizzazione e upload GPU.
 - **Fatto in parte (batch corrente).** Il raster delle ricette, la preparazione del font/pack e la costruzione iniziale del mondo
   sono spostati fuori dal ciclo dei frame su entrambi i client; i worker sono due, con massimo otto ricette in volo e priorità iniziale
@@ -388,7 +387,7 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
   chunk parte dopo il ripristino attorno alla posizione effettiva del giocatore. Anche autosalvataggio/serializzazione sono fuori dal frame
   loop, con attese solo nei passaggi che devono preservare l'ordine degli slot. Le luci sono indicizzate per arte su entrambi i client e
   raggruppate in un unico invio geometrico su desktop. I log separano scena, atmosfera, luci, ambience e UI. Resta obbligatoria la misura
-  sul telefono del proprietario; la CI non è una misura FPS di un dispositivo reale.
+  fisica per scena (Fenwick, villaggio e combattimento); la CI e i trace aggregati non sostituiscono tale gate.
 
 #### C5 Una settimana di gioco
 
@@ -404,14 +403,14 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
   Scrivendolo è venuto fuori un difetto: le missioni che chiedono oggetti si contavano solo a un'uccisione, a una parola o a una cassa;
   ora la borsa si conta a ogni tick (spec 07), nei tre.
 
-#### C6 Musica e ambiente (bloccata)
+#### C6 Musica e ambiente (differita, non bloccante)
 
 ##### C6.1 Sintetizzatore
 - **Cosa:** un sintetizzatore costruito su rumore filtrato, per riaccendere musica e ambiente.
 - **Perché:** il vecchio risultato sonoro non era soddisfacente. Musica e ambience restano spente (`CLAUDE.md`); l'implementatore sceglie in autonomia se investire in una nuova identità sonora.
-- **File (solo dopo il sì):** `docs/spec/14-audio.md`, `tools/make_sfx.py`, `tools/compose.py` (non si esegue senza il sì).
+- **File:** `docs/spec/14-audio.md`, `tools/make_sfx.py`, `tools/compose.py`; la nuova palette si sviluppa autonomamente quando entra in priorità, senza riattivare il mix esistente.
 - **Accettazione:** la nuova palette ha identità coerente, livelli e mix verificati con test automatici e controlli tecnici; i bus restano a volume zero finché il nuovo sistema non supera i criteri di qualità.
-- **Taglia:** M. **Bloccata** dal proprietario. Issue: [progliodario/aethermoor#242](https://github.com/progliodario/aethermoor/issues/242).
+- **Taglia:** M. **Differita** per qualità: musica e ambience restano disattivate; lo sviluppo di una nuova palette è autonomo e non blocca le altre attività. Issue: [progliodario/aethermoor#242](https://github.com/progliodario/aethermoor/issues/242).
 
 ### 5.3 Contenuti (D1-D4): release 0.6, 0.7, 0.8, 0.9
 
@@ -465,7 +464,7 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
 
 ### 5.4 Verso la 1.0 (E1-E4)
 
-**Obiettivo:** le consegne di M10 (rifinitura) e M11 (pacchetti, documentazione), con le decisioni del proprietario sulla firma e sulla pubblicazione.
+**Obiettivo:** le consegne di M10 (rifinitura) e M11 (pacchetti e documentazione); la firma dipende soltanto dalla disponibilità tecnica del provider e dei segreti.
 
 #### E1 Qualità, log e lingue
 
@@ -571,7 +570,7 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
 ##### F1 Dopo la 1.0
 L'elenco di M12+, come unica issue di ombrello. Ogni voce diventa una sua issue quando si comincia.
 
-- Protagonisti 9 e 10 (Slime, Aurelia); "Tre Re" (tre re della storia); aste; fotografia; nuove regioni e nuovi sotterranei; un editor visuale dei dati; Flathub; Steam (decisione del proprietario); nuove lingue.
+- Protagonisti 9 e 10 (Slime, Aurelia); "Tre Re" (tre re della storia); aste; fotografia; nuove regioni e nuovi sotterranei; un editor visuale dei dati; Flathub; valutazione autonoma di Steam; nuove lingue.
 - **Scelta:** la "validazione online" non entra nel gioco (`CLAUDE.md`, regola 8). Il prodotto resta offline; un eventuale strumento web separato non è pianificato per la 1.0 e potrà essere valutato autonomamente in seguito.
 - **Taglia:** XL. Issue: [progliodario/aethermoor#256](https://github.com/progliodario/aethermoor/issues/256).
 
@@ -609,18 +608,18 @@ Due tracce possono correre in parallelo (come dice la roadmap, sezione 3): i **c
 | C4.2 (misure su Android) | C4.1 (thread) per i numeri finali |
 | C5.1 (una settimana di gioco) | B2.1 e B3.1 |
 | D4 (Gideon) | C3.1 (Dungeon o variante ridotta) |
-| E3.2 (firma) | E3.1 e il sì del proprietario |
-| 1.0 | E1-E4, C4.2, decisioni di G1 |
+| E3.2 (firma) | E3.1 e disponibilità del provider/credenziali di firma |
+| 1.0 | E1-E4, C4.2 e checklist release; firma e pubblicazione seguono la strategia autonoma, con eventuali limiti di provider/credenziali esplicitati |
 
 ### 6.3 Porte di rilascio
 
 | Release | Gate (tutto vero prima di proporla) |
 |---|---|
-| **Alpha 0.1** (M4) | B1.6 fatta; CI verde; artefatti di prova scaricati; gioco provato dal proprietario; decisione G1 presa |
+| **Alpha 0.1** (M4) | B1.6 fatta; CI verde sullo SHA esatto; dry-run release verificato (pacchetti, checksum, SBOM); lifecycle Android nightly verde; checklist di prova completata per le piattaforme effettivamente qualificabili; nessun gate di approvazione del proprietario |
 | **Alpha 0.2** (M6) | B2.1, B3.1, B3.2, C5.1 fatte; nessuna anomalia nella settimana di gioco |
-| **Beta 0.5** (M8) | C1.2, C2.1, B4.1 fatte; decisione su Hardcore presa (G1) |
+| **Beta 0.5** (M8) | C1.2, C2.1, B4.1 fatte; Hardcore escluso dal perimetro perché contrasta con la direzione di gioco facile |
 | **0.6 - 0.9** (M9) | D1-D4 in ordine, ognuna con il suo gate; D4 con C3.1 o la sua variante ridotta |
-| **1.0** (M11) | C4.2 con i numeri del telefono del proprietario; E1-E4 fatte; decisioni di G1 su firma, licenza, nome, classificazione e distribuzione; lista di rilascio su 3 PC e 3 telefoni |
+| **1.0** (M11) | C4.2 con misure fisiche separate per Fenwick, villaggio e combattimento; E1-E4 completate o con limiti esterni esplicitati; pacchetti firmati dove provider e segreti sono disponibili; sito e distribuzione verificati; checklist completa su piattaforme/dispositivi disponibili |
 
 **Valvole di portata** (roadmap, sezione 4), nell'ordine: protagonisti 6-8 a 1.1-1.3; minigiochi extra; meteo estremo; Dungeon di Gideon ridotto (C3.1); viaggio rapido con le carovane; seconda lingua; base a slot. L'implementatore le attiva soltanto quando servono a proteggere qualità o data di release.
 
@@ -630,27 +629,27 @@ Questo elenco confronta le consegne dei documenti 06 (M0-M12) con lo stato reale
 
 | Milestone | Consegna del piano | Stato oggi | Dove |
 |---|---|---|---|
-| M0 | tag `v0.0.1` | non creato; il tag e la pubblicazione restano decisioni del proprietario | G1 |
-| M2 | prova della perdita del contesto GL su Android | la gestione delle texture è implementata e il test notturno esiste; la prova dedicata e stabile sul dispositivo non è ancora dimostrata | C4.2 |
-| M2 | rotazione Android senza perdita di stato; 60 FPS nello scenario di prestazione | la rotazione ha test strumentati; il test notturno più recente ha rilevato una regressione del ciclo Activity su API 34; 60 FPS reali non misurati | C4.2 |
+| M0 | tag `v0.0.1` | non creato; sarà prodotto quando dry-run e gate della release candidata saranno superati | E3.1 |
+| M2 | prova della perdita del contesto GL su Android | texture gestite e lifecycle test API 30/34 presenti; LifecycleTest manda l’Activity in background e la riprende, ma non forza né prova deterministicamente una perdita del contesto GL | C4.2 |
+| M2 | rotazione Android senza perdita di stato; 60 FPS nello scenario di prestazione | lifecycle test API 30/34 e nightly #52 verdi sullo SHA 83c3e94; non equivale a test forzato di perdita GL né a 60 FPS su hardware | C4.2 |
 | M2 | golden con tolleranza sulle tre piattaforme | suite raster e frame golden desktop presenti; confronto raster Android non documentato come gate equivalente | C4.2 |
 | M4 | schermate dichiarative (ADR 0008) | rinviate fino alla 1.0: le schermate restano nel codice dei client per ADR 0014 | decisione architetturale fatta (B1.2) |
 | M4 | tema "Finestra di sistema" | regole e valori descritti nella spec 15; il tema resta implementato nel codice dei client | B1.2 |
 | M4 | cambio di lingua a caldo | scelta lingua presente; prova manuale di cambio durante una sessione ancora da registrare | checklist (B1.6) |
 | M5 | streaming dei chunk con thread di lavoro | fatto: prefetch asincrono, consumo deterministico nel tick e ThreadSanitizer notturno | C4.1 |
 | M5 | persistenza dei delta per chunk | non implementata; non necessaria per il modello attuale, salvo diversa decisione architetturale | G1 |
-| M5 | prestazioni: tempo di generazione entro budget, 60 FPS | budget CI per chunk/tick verificati; prestazioni reali Android non ancora conformi/documentate | C4.2 |
+| M5 | prestazioni: tempo di generazione entro budget, 60 FPS | budget CI per chunk/tick verificati; due trace Android aggregati del 2 gennaio registrano mediane 121/120,5 FPS, ma non distinguono Fenwick, villaggio e combattimento richiesti dalla checklist | C4.2 |
 | M6 | carri che si vedono viaggiare | fatto: viaggiatori in movimento e carro di Odo disegnato sui due client | B3.1 |
 | M6 | paesani che vanno alla festa | fatto: condizioni di presenza e ospiti stagionali coperti dai vettori | B3.2 |
 | M6 | scenario "una settimana di gioco senza anomalie" | fatto: scenario `week_of_play` e invarianti nel riferimento e nei due client | C5.1 |
 | M6 | suite con i nomi del piano (`crafting_quality`, `economy_price`, `time_season`, `weather`) | mappatura generata in `docs/design/suites.md` | C5.1 |
 | M7 | party da tre, abilità di coppia | gruppo di compagni selezionabili e colpo di coppia presenti; non è implementato un party simultaneo di tre membri | C2.1; differenza di portata documentata |
-| M7 | controller per i comandi dei compagni | supporto controller Android presente; prova su hardware reale ancora a carico del proprietario | E2.2 |
+| M7 | controller per i comandi dei compagni | supporto controller Android presente; non è registrata una qualifica dedicata del controller fisico | E2.2 |
 | M8 | difficoltà e Hardcore | difficoltà regolabile presente; Hardcore non implementato e non pianificato perché contrasta con la regola della facilità | G1 |
 | M8 | alberi di abilità con doni e classi | sistema dei doni/talenti presente; classi sostituite dai doni secondo la decisione di progetto | G1 |
 | M8 | affissi che si scelgono | fatto: prisma degli affissi e scelta deterministica tra offerte | C1.2 |
 | M9 | altre storie per protagonista | fatto: otto storie laterali, una per protagonista | D1-D4 |
-| M9 | modalità Dungeon di Gideon | fatto nella forma ridotta scelta dal proprietario | C3.1 |
+| M9 | modalità Dungeon di Gideon | fatto nella forma ridotta adottata nel progetto | C3.1 |
 | M10 | modalità qualità; effetti visivi completi | livelli di qualità presenti; la rifinitura VFX e la verifica visiva restano parte del gate 1.0 | E1.1; roadmap M10 |
 | M10 | log dei crash in locale | fatto: log locale e test su entrambi i client | E1.2 |
 | M10 | rimappatura e editor del layout tattile | fatto: editor Android per i quattro pulsanti d'azione; tastiera desktop rimappabile | E2.1 |
@@ -701,15 +700,15 @@ Tutte le decisioni sono raccolte in [progliodario/aethermoor#234](https://github
 
 **Ciclo di una voce**: la issue nasce con la voce; il lavoro viene committato direttamente su `main`; dopo che CI e criteri di accettazione sono verificati, la issue viene aggiornata e chiusa esplicitamente; la milestone mostra l'avanzamento.
 
-**Progetto**: non è stata creata una board di GitHub Projects. Si può aggiungere se il proprietario la vuole; per ora le milestone bastano.
+**Progetto**: non è stata creata una board di GitHub Projects. Le milestone GitHub bastano per il backlog attuale; l’implementatore potrà aggiungere una board solo se riduce concretamente il costo di coordinamento.
 
 ## 10. Rischi del programma
 
 | Rischio | Come si gestisce |
 |---|---|
 | Nessun compilatore qui: una build può rompersi solo in CI | passi piccoli, un file alla volta; un commit con CI rossa non è considerato completato; si corregge direttamente su `main` con un commit successivo |
-| Il proprietario è l'unico che sente il gioco: il "feel" di prezzi, viaggiatori, sfide e dungeon non si misura qui | ogni aggiornamento dice che cosa guardare; i numeri sono in dati, quindi si cambiano senza codice |
-| Suono e prestazioni su telefono non sono verificabili qui | il suono resta spento; le misure su telefono le fa il proprietario con la lista di rilascio (C4.2) |
+| Le impressioni di gioco non sono misurabili dai test headless | feedback manuale facoltativo; regole, valori e risultati automatici restano documentati nei dati e nelle specifiche |
+| Suono e prestazioni fisiche non sono verificabili da CI | il suono resta spento; le misure su hardware si registrano con la checklist release (C4.2), senza sostituirle con metriche emulator/JVM |
 | Allargare lo scope: troppe voci in un batch | un batch porta al massimo quattro voci piccole, o una voce grande con le sue dipendenze |
 | Contenuti: il tono lo decido io, e può non piacere | i contenuti sono dati e testi, quindi si cambiano senza toccare il codice; la guida al tono (`docs/design/`) è la misura |
 | Il threading (C4.1) può rompere il determinismo | il punto di consegna è fisso; i vettori `chunk_window` e `worldgen_chunks` lo verificano in entrambi i client |
@@ -719,6 +718,6 @@ Tutte le decisioni sono raccolte in [progliodario/aethermoor#234](https://github
 ## 11. Come si aggiorna questo documento
 
 - **A ogni batch su `main`:** ogni voce fatta resta qui con una nota **"Fatto"** sotto la sua descrizione (la data e ciò che differisce dal progetto) e cambia stato nella [sezione 0](#0-stato-delle-voci) (con il commit di riferimento); si toglie da [06, sezione 8.4](06-roadmap-rischi-backlog.md#84-che-cosa-resta-da-fare-in-ordine) e si aggiunge alla sezione giusta di [06, sezione 8.3](06-roadmap-rischi-backlog.md#83-che-cosa-è-stato-fatto-per-area); si verificano e si aggiornano esplicitamente le issue; si rigenerano i fatti (`tools/make_facts.py`); il CHANGELOG si aggiorna. Niente rami temporanei o PR ordinarie.
-- **Quando arriva una decisione del proprietario:** si aggiorna la sezione 8 e la issue [progliodario/aethermoor#234](https://github.com/progliodario/aethermoor/issues/234).
+- **Quando cambia una scelta operativa:** l’implementatore aggiorna la sezione 8, il checkpoint di continuità e la issue pertinente; la delega permanente resta valida.
 - **Ogni tre batch:** si rilegge la sezione 7 (ciò che manca) e si corregge.
 - **Quando un'ipotesi di questo documento si rivela falsa** (un file che non c'è, un numero che non torna): si corregge qui e nel documento che la contiene, nello stesso batch su `main`.

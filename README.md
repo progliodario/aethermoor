@@ -49,7 +49,7 @@ I numeri del gioco, contati dai dati (non si scrivono a mano: li aggiorna `pytho
 
 | Parte | Fatto | Da fare |
 |---|---|---|
-| Fondamenta, regole, CI | tutto, anche i fotogrammi del test di fumo controllati in CI | ktlint e detekt in CI |
+| Fondamenta, regole, CI | specifiche, parità, controlli dati e smoke frame su Windows/Linux | baseline Detekt residua: 21 fingerprint; ktlint e Detekt sono già attivi in CI |
 | Grafica | arte da anime per tutto, persone viste di fronte, di lato e di spalle, luce dell'ora, vento, acqua, ombre, font del pack, qualità bassa, normale o alta | — |
 | Combattimento | completo: elementi, stati, parata, stagger, guardiani, abilità a comando | ritocchi, sempre verso scontri facili |
 | Mondo | enorme, otto regioni, città, sotterranei, meteo che nasconde e rallenta, vento che spinge, nebbia e temporali; il mondo davanti generato su un thread; prestazioni misurate in CI | i numeri di un telefono |

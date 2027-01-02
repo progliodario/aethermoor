@@ -1,6 +1,6 @@
 # Piano di progetto: Aethermoor (titolo provvisorio)
 
-> Stato: **piano approvato e in esecuzione.** Scritto il 2026-11-01 come bozza v0.1; questo file e gli altri della cartella sono il piano originale, mantenuto come riferimento. Dove l'esecuzione ha preso un'altra strada lo dice una nota ("Stato") in testa a ogni documento e la tabella D1-D15 qui sotto. Per sapere **dove siamo oggi** vedi [06-roadmap-rischi-backlog.md](06-roadmap-rischi-backlog.md), sezione 8, `CHANGELOG.md` e `docs/design/catalog.md`; per **cosa si fa dopo**, batch per batch, vedi [07-programma-operativo.md](07-programma-operativo.md). Le specifiche che valgono sono quelle in `docs/spec/`.
+> Stato: **piano in esecuzione, con delega decisionale completa all’implementatore.** Questo documento conserva il piano originario e la storia delle scelte; non è una lista di approvazioni da ottenere. Per il checkpoint operativo aggiornato vedi [08-stato-e-continuazione.md](08-stato-e-continuazione.md); per la roadmap di prodotto vedi [06-roadmap-rischi-backlog.md](06-roadmap-rischi-backlog.md), sezione 8; per i batch, [07-programma-operativo.md](07-programma-operativo.md). Le specifiche normative sono in `docs/spec/`.
 
 ## 1. Sintesi
 
@@ -34,7 +34,8 @@ Il repo è un monorepo pubblico, con licenza GPL-3.0 e release automatiche trami
 | [04-grafica-audio-ui-input.md](04-grafica-audio-ui-input.md) | Pipeline vettoriale, animazione, luci, audio sintetizzato, UI dichiarativa, input adattivo |
 | [05-qualita-ci-release-workflow.md](05-qualita-ci-release-workflow.md) | Test, CI/CD, release, GitHub, `CLAUDE.md`, come lavoreremo insieme |
 | [06-roadmap-rischi-backlog.md](06-roadmap-rischi-backlog.md) | Milestone M0-M12 con criteri di accettazione, rischi, backlog iniziale, valvole di portata |
-| [07-programma-operativo.md](07-programma-operativo.md) | Programma operativo: a breve, medio e lungo termine, batch per batch, con file, criteri, dipendenze, porte di rilascio e decisioni del proprietario |
+| [07-programma-operativo.md](07-programma-operativo.md) | Programma operativo: batch, file, criteri di accettazione, dipendenze e porte di rilascio |
+| [08-stato-e-continuazione.md](08-stato-e-continuazione.md) | Checkpoint corrente, CI esatta, debito residuo, priorità e istruzioni per la prossima sessione |
 
 ## 3. Decisioni già prese (le tue risposte)
 
@@ -56,7 +57,7 @@ Il repo è un monorepo pubblico, con licenza GPL-3.0 e release automatiche trami
 | Audio | Sintetizzato da codice, sostituibile con file |
 | Conformità | Specifica + test condivisi su calcoli, salvataggi, quest e mondo; tolleranza su resa visiva |
 
-## 4. Decisioni nuove che ho preso io (da approvare)
+## 4. Decisioni architetturali e operative registrate (storico)
 
 | # | Decisione | Perché |
 |---|---|---|
@@ -76,17 +77,17 @@ Il repo è un monorepo pubblico, con licenza GPL-3.0 e release automatiche trami
 | D14 | Protagonisti sbloccati progressivamente tramite la reincarnazione | Lega meta-progressione e trama intrecciata |
 | D15 | Difficoltà regionale **relativa alla regione di partenza** del protagonista | Open world sensato con 8 punti di partenza |
 
-## 5. Domande aperte residue
+## 5. Questioni storiche e stato delle decisioni
 
-1. **Nome definitivo** del gioco (proposte sotto).
-2. ~~Owner GitHub e nome repo~~: risolto. Il repository è `progliodario/aethermoor`; l'identificativo Android è `io.github.progliodario.aethermoor`.
-3. Conferma della **licenza contenuti** CC BY-SA 4.0 (D13).
-4. **Rating** di riferimento: propongo PEGI 12 / Teen come tetto, tutti i personaggi adulti, nessun contenuto esplicito.
-5. Distribuzione: **Google Play**, itch.io, GitHub Releases, Flathub? Propongo GitHub Releases + itch.io all'inizio e Play Store più avanti.
-6. Firma del codice Windows (SignPath gratuito per open source) e firma Android: chi custodisce la keystore?
-7. Ti va bene il tetto di **valvole di portata** per l'1.0 (vedi documento 06)?
+Le domande seguenti sono state scritte prima della delega permanente e non richiedono risposte. Le scelte correnti sono assunte dall’implementatore e registrate nel programma operativo e nel checkpoint di continuità.
 
-Le decisioni aperte, con la raccomandazione del programma, sono nella sezione 8 di [07-programma-operativo.md](07-programma-operativo.md).
+1. **Nome:** il titolo resta provvisorio; la scelta definitiva sarà fatta dall’implementatore in prossimità della distribuzione, senza bloccare lo sviluppo.
+2. **Repository e identificativo Android:** risolti: `progliodario/aethermoor` e `io.github.progliodario.aethermoor`.
+3. **Licenza contenuti:** si applica CC BY-SA 4.0; codice GPL-3.0-or-later.
+4. **Classificazione:** applicare una classificazione prudente coerente con i contenuti effettivi e con i requisiti del canale di distribuzione scelto.
+5. **Distribuzione:** GitHub Releases è il canale canonico dei pacchetti; GitHub Pages ospita la documentazione e la pagina download; itch.io è secondario. Ulteriori store si valutano dopo la prima distribuzione.
+6. **Firma:** SignPath per Windows quando il canale è disponibile; keystore Android dedicata tramite segreti GitHub Actions. Credenziali e permessi sono limiti esecutivi, non decisioni da chiedere.
+7. **Valvole di portata:** attivarle autonomamente solo per proteggere qualità e sostenibilità della release.
 
 ## 6. Proposte di nome
 

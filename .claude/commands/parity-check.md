@@ -1,9 +1,10 @@
 ---
-description: Compare desktop and Android feature support and list parity debt
+description: Compare desktop and Android feature support and report parity debt using generated evidence
 ---
 
-0. Run `python tools/make_parity.py --check` (on this machine `.venv/Scripts/python.exe`): it writes nothing and fails when a client runs no test for a suite of `tests/conformance/`; `docs/design/parity.md` is the matrix it generates (suite by suite, the test of each client). `ci-data` runs the same check on every pull request.
-1. Read `supported_features` from `project.json` and the feature lists declared by each client (`desktop/src/app/features.hpp` and `android/core/src/main/kotlin/io/github/progliodario/aethermoor/core/Features.kt`; both exist and are empty today, so also compare the specs and the conformance suites each client runs, and say that gating is not in use).
-2. List features present in one client and missing in the other.
-3. For each gap, check that a `parity-debt` issue exists (if `gh` is available) and give its milestone.
-4. Report a table: feature, desktop, android, debt issue, milestone. Say clearly what you could not verify.
+1. Run `python tools/make_parity.py --check`; do not hand-edit `docs/design/parity.md`.
+2. Read `supported_features` from `project.json` and the feature declarations in desktop and Android. Feature gating may be unused; report that accurately rather than infer parity solely from empty feature lists.
+3. Compare the normative specs, generated conformance suites, and actual test harnesses for both clients.
+4. Identify every capability that differs, and inspect current GitHub issues for an existing `parity-debt` item. Do not open duplicates.
+5. If a gap is real, decide and implement the best parity fix autonomously. If it cannot be completed safely in the same batch, create/update a specific `parity-debt` issue and apply an appropriate feature gate.
+6. Report a table with feature, desktop evidence, Android evidence, conformance coverage, issue and next action. State any evidence that could not be collected.

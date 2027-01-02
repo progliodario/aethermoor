@@ -49,15 +49,15 @@ The numbers of the game, counted from the data (never written by hand: `python t
 
 | Part | Done | To do |
 |---|---|---|
-| Foundations, rules, CI | all, the smoke-test frames checked in CI too | ktlint and detekt in CI |
+| Foundations, rules, CI | specs, parity, data checks and smoke frames on Windows/Linux | 21 legacy Detekt baseline fingerprints remain; ktlint and Detekt already run in CI |
 | Graphics | anime art for everything, people seen from the front, the side and behind, the light of the hour, wind, water, shadows, the pack's font | — |
 | Combat | complete: elements, statuses, parry, stagger, guardians, abilities on command | touches, always toward easy fights |
 | World | huge, eight regions, towns, dungeons, weather that hides and slows, wind that pushes, fog and storms | performance measured on a phone |
 | Quests and stories | a story in six acts for every protagonist, tales of the villagers, guild, legends, bounties, Gideon's Dungeon | nothing |
 | Life | gathering, fishing, hunting, gardens, animals, shared chests, the Guest's cottage with furniture and three rooms in its annex, pedlars, secret recipes, food with effects; travellers and Odo's wagon visibly move | — |
-| Companions | one per protagonist with commands, bond and care; Haruka tames a second one; a party with the four strays of the cottage, one at a time | the abilities of pairs |
-| Progression | talents with abilities, titles with effects, bestiary, reincarnation with an heirloom, deeds that give echoes, runes on the weapons, tags to wear, weapons and armors with rolled affixes (also on twenty-four common pieces) tempered at an anvil or by the smiths, pieces with two affixes, gifts of the deeds | affixes to choose |
-| Accessibility | hints, damage numbers and flashes can be turned off, large text, configurable keys | — |
+| Companions | one per protagonist with commands, bond and care; Haruka tames a second one; four selectable cottage companions; paired strike | — |
+| Progression | talents with abilities, titles with effects, bestiary, reincarnation with an heirloom, deeds that give echoes, runes on the weapons, tags to wear, weapons and armors with rolled affixes, tempered at an anvil, rare double-affix pieces and affix selection at the prism | — |
+| Accessibility | hints, damage numbers and flashes can be turned off, large text, configurable desktop keys, Android controller and movable touch buttons | — |
 | Release | test builds from CI | Alpha 0.1 and then 1.0 when quality gates pass; timing and execution are decided autonomously |
 
 ## What is in the game

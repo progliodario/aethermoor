@@ -1,17 +1,18 @@
 ---
-description: Guide a gameplay-rule or data-format change across spec, reference, vectors and both clients
+description: Carry a gameplay-rule or data-format change through spec, reference, vectors and both clients without approval gates
 argument-hint: <what to change>
 ---
 
 Change request: $ARGUMENTS
 
-Follow this order and stop to ask if a design decision is missing:
+The implementer owns all ordinary design decisions. Do not stop to ask for a missing design choice: inspect adjacent specs and implementations, choose a consistent deterministic rule, document the rationale, and proceed.
 
-1. Read the relevant file in `docs/spec/` and the matching schema in `schemas/`.
-2. State the plan and the list of files to touch (spec, schema, data, `tools/reference/`, vectors, `desktop/`, `android/`, i18n, changelog).
-3. Update the spec first (precise formulas, integer math, rounding rules).
-4. Update the Python reference and regenerate conformance vectors (never edit vectors by hand).
-5. Update schemas and data; run `python tools/validate_data.py`.
-6. Implement in `desktop/` and `android/`, or open a `parity-debt` issue and gate the feature.
-7. Run the tests of each area and report what was and was not run.
-8. If the save format changes: bump `save_version`, add a migration and a migration test.
+1. Read the relevant `docs/spec/` file, matching schema, reference code, generated vectors, and both client implementations.
+2. List the files to touch and state the implementation plan briefly.
+3. Update the normative spec first: inputs, refusals, integer math, rounding, draw order, state persistence and migration rules.
+4. Update `tools/reference/` and the relevant `tools/conformance_*.py` scenario(s); regenerate vectors using `tools/gen_conformance.py`. Never hand-edit generated vectors.
+5. Update schemas and source data/generators, plus Italian and English texts; run data validation and regenerate catalog/facts/reports.
+6. Implement equivalent behavior in desktop C++ and Android Kotlin and update each client's conformance harness. If genuine technical constraints prevent immediate parity, create a tracked `parity-debt` issue and a feature gate autonomously.
+7. If saves change, update save version/migration and frozen fixtures in the same batch.
+8. Run targeted local tests and the CI matrix required by the changed layers. Verify exact-SHA runs and inspect failures.
+9. Update the changelog, roadmap, programme, relevant issue and canonical status checkpoint. Commit directly to `main` with a Conventional Commit and DCO sign-off.

@@ -1,60 +1,47 @@
 # Release checklist
 
-What must be true before a release is proposed (Alpha 0.1 first; the gates of every release are in section 6.3 of the
-[operating program](../plan/07-programma-operativo.md)). Publishing a release, tagging it and signing the packages are decisions of
-the owner ([`CLAUDE.md`](../../CLAUDE.md), "How to work"; issue G1): this list prepares the decision, it does not take it.
+What must be true before a release candidate is considered qualified (Alpha 0.1 first). The implementer owns sequencing, tagging, draft creation and publication; there is no routine owner-approval gate. Missing credentials, provider access or physical hardware are execution constraints: prepare everything else, record the exact gap, and never claim an unperformed verification.
 
-Work down the list in order. Every line is a yes or a no; a no stops the release until it is fixed or the owner accepts it in writing
-(a comment on the release issue).
+A failed item is a release blocker until fixed or explicitly classified as an external capability limit. It does not stop independent development.
 
-## 1. The repository
+## 1. Repository and source state
 
-- [ ] `main` is clean and every pull request of the release is merged; no pull request is open.
-- [ ] The last run of `ci-data`, `ci-desktop` (Windows MSVC and Linux GCC) and `ci-android` on `main` is green.
-- [ ] Locally: `python tools/validate_data.py`, `python -m pytest -q tools/tests`, `python tools/gen_conformance.py --check`,
-      `python tools/make_facts.py --check`, `python tools/make_parity.py --check`, `python tools/licenses.py --check` and
-      `python tools/make_save_fixtures.py --check` all pass.
-- [ ] `docs/design/balance.md` has no fight too hard or too slow (the fights stay easy on purpose: `CLAUDE.md`, "Fights must be too easy").
-- [ ] `docs/design/translations.md` has no text left in the other language.
-- [ ] `CHANGELOG.md`: the section `[Unreleased]` becomes the section of the version, with its date.
-- [ ] The version is the same in `project.json` (the desktop build and the Android `versionName` read it from there),
-      `data/base/pack.json` and `desktop/vcpkg.json`; the `versionCode` of `android/app/build.gradle.kts` is larger than the last one.
+- [ ] main is the intended release source; inspect its exact HEAD, working tree, tags, releases, open PRs and issues. Do not merge a Dependabot PR without checking compatibility with the pinned toolchain.
+- [ ] ci-data, ci-desktop (Windows MSVC and Linux GCC) and ci-android are green on the exact release-source SHA.
+- [ ] The generators and checks pass on the release source: validate_data.py, pytest, gen_conformance.py --check, make_facts.py --check, make_parity.py --check, licenses.py --check and make_save_fixtures.py --check.
+- [ ] docs/design/balance.md has no fight that is too hard or too slow. Fights stay easy on purpose.
+- [ ] docs/design/translations.md has no untranslated text or glossary drift.
+- [ ] [Unreleased] in CHANGELOG.md is reviewed and moved to the release version with its date.
+- [ ] The version agrees in project.json, data/base/pack.json and desktop/vcpkg.json; Android versionCode is greater than the previous release.
 
-## 2. The builds
+## 2. Build, package and provenance
 
-- [ ] A dry run of the release workflow is green: `gh workflow run release.yml` on `main` (it builds every package with the workflows
-      of the pull requests, names the files after the version, writes `SHA256SUMS` and the bill of materials, checks the sums and keeps
-      the files as the artifact `release-files` of the run; it creates no release).
-- [ ] The files of the dry run are downloaded (`gh run download <id> -n release-files`): the Windows zip, the Linux tar.gz, the APK, the
-      SBOM and `SHA256SUMS`; `sha256sum -c SHA256SUMS` passes.
-- [ ] `THIRD_PARTY_NOTICES.md`, `LICENSE`, `LICENSE-CONTENT.md` and the credits are in every package.
-- [ ] The last run of the nightly workflow (the game on the emulator of API 30 and 34) is green.
-- [ ] The APK is the debug build: it is signed with a key of the CI that changes, so an APK of a new release does not install over the
-      old one until the packages are signed (item E3.2, a decision of the owner).
+- [ ] Run the manual dry-run: gh workflow run release.yml. It must build from main, run data validation and both client workflows, and produce the release-files artifact without creating a public release.
+- [ ] Download release-files and inspect the Windows ZIP, Linux TAR.GZ, Android debug APK, SPDX SBOM and SHA256SUMS.
+- [ ] Run sha256sum -c SHA256SUMS in the extracted artifact directory; every file must pass.
+- [ ] Verify that each package contains the applicable licenses, third-party notices and credits.
+- [ ] Confirm the APK is labelled as a debug build until release signing is configured. Do not describe a debug APK as a signed production package.
+- [ ] The latest nightly workflow is green on the release source or on a documented equivalent descendant: emulator API 30 and 34 lifecycle checks plus desktop streaming ThreadSanitizer.
 
-## 3. Played by the owner
+## 3. Platform and gameplay qualification
 
-- [ ] Windows: a new game from the title screen to the first guardian, a save, quitting and continuing.
-- [ ] Linux: the same.
-- [ ] Android: the same, plus turning the phone, sending the app to the background and back, and the touch controls of every panel.
-- [ ] A save exported on one platform (`X` on the title screen, Export on Android) is imported on another and continues there
-      (spec 12, "Export and import").
-- [ ] A save of the previous release still loads (spec 12, "Fixtures of the save": the frozen copies prove it for the reference and the
-      tests; the owner proves it with a real save).
-- [ ] The language is changed in the settings and every panel follows it.
-- [ ] Nothing is heard that should not be: music and ambience are off (`CLAUDE.md`).
-- [ ] The frames per second on the owner's phone, in Fenwick, in a village and in a big fight, with the quality used, are written in
-      [`docs/design/performance.md`](../design/performance.md) and in the release issue (risk R4; item C4.2).
-- [ ] The three levels of the quality of the graphics (spec 13, "Quality") are tried on a phone and on a PC: the game looks right at each.
+- [ ] Windows and Linux builds start, render the opening scene, accept input, save and resume.
+- [ ] Android starts, renders in portrait and landscape, accepts touch/controller input, and survives background/resume. Record whether a real GL context loss was deliberately induced; backgrounding alone does not prove that the context was lost.
+- [ ] A save exported on one platform imports and continues on another; a save from the previous release still migrates correctly.
+- [ ] Language switching, accessibility settings, HUD safe areas and all three graphics-quality profiles are checked on supported display configurations.
+- [ ] Record physical-device Android FPS and frame-time diagnostics separately for Fenwick, a generated village and a dense combat scene, including the selected quality profile. Aggregate device traces must not be presented as scene-specific results. Track the work in [issue #305](https://github.com/progliodario/aethermoor/issues/305).
+- [ ] Keep music and regional ambience disabled by default unless a separately validated replacement palette has been deliberately qualified.
 
-## 4. The decision
+When a physical device or desktop GUI is unavailable to the execution environment, mark only the corresponding hardware qualification incomplete. Continue all CI, emulator, code, documentation and packaging work; do not substitute CI metrics for hardware evidence.
 
-- [ ] The owner has read the list and says yes on the release issue.
-- [ ] Only then: the tag `v<version>` is pushed (it must be the version of `project.json`, or the release workflow stops); the workflow
-      builds everything again from the tag and creates the **draft** of the release with all the files and `SHA256SUMS` attached; the
-      owner reads it and publishes it.
+## 4. Tag and publication
 
-## After the release
+- [ ] All technical, content, licensing and packaging gates above are satisfied or their external execution limits are explicitly recorded.
+- [ ] Push the tag v<version> matching project.json; the release workflow rebuilds all packages from that tag and creates a draft with the packages, SBOM and checksums.
+- [ ] Inspect the draft and publish it when the release candidate is qualified. If signing credentials are not available, keep unsigned/debug packages clearly identified and do not claim a signed release.
+- [ ] Update the canonical status document, roadmap, changelog, issue and milestone after publication.
 
-- [ ] Section 8 of the [roadmap](../plan/06-roadmap-rischi-backlog.md) says which release is out.
-- [ ] The milestone of the release is closed on GitHub.
+## After release
+
+- [ ] Record the released version and date in the roadmap and status document.
+- [ ] Close the release milestone and update the next milestone's priorities.

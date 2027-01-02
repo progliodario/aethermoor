@@ -9,6 +9,7 @@ ship it, and what to do when something breaks. The rules themselves are in [`CLA
 
 | Minutes | Read | To learn |
 |---|---|---|
+| 5 | [current checkpoint](../plan/08-stato-e-continuazione.md) (Italian) | exact source SHA, CI evidence, remaining work, blockers and next action |
 | 5 | [`README.en.md`](../../README.en.md) (or [`README.md`](../../README.md) in Italian) | what the game is, the numbers of today, what is missing |
 | 15 | [`CLAUDE.md`](../../CLAUDE.md), whole | the rules of work, the commands, the pitfalls already met, where to change what |
 | 10 | [`docs/dev/architecture.md`](../dev/architecture.md) | the layers, the folders, the files of each client, how a rule travels from the spec to the screen |
@@ -22,7 +23,7 @@ Italian.
 
 ## 2. Where the project stands, and where that is written
 
-Nothing about the state of the project is kept in one's memory: it is all in the repository, and much of it is counted from the data.
+The current operational checkpoint is [`docs/plan/08-stato-e-continuazione.md`](../plan/08-stato-e-continuazione.md). Read it first, then reconcile its SHA and workflow references against live GitHub before changing anything. It records the last verified code checkpoint; it is not a substitute for checking current `main`, open PRs/issues and exact-SHA CI. Product facts are counted from the data.
 
 | Question | The source of truth |
 |---|---|
@@ -30,6 +31,7 @@ Nothing about the state of the project is kept in one's memory: it is all in the
 | Every creature, item, quest and site | [`docs/design/catalog.md`](../design/catalog.md), written by `tools/make_catalog.py` |
 | What the game does, area by area | [roadmap, section 8.3](../plan/06-roadmap-rischi-backlog.md#83-che-cosa-è-stato-fatto-per-area) (Italian) |
 | What changed, batch by batch | [`CHANGELOG.md`](../../CHANGELOG.md), section `[Unreleased]` |
+| Current checkpoint, exact-SHA CI and next action | [status and continuation](../plan/08-stato-e-continuazione.md), then live GitHub verification |
 | Which items of the program are done or open | the program, [section 0](../plan/07-programma-operativo.md#0-stato-delle-voci); GitHub issues and milestones |
 | Which operating choices are delegated | [section 8 of the program](../plan/07-programma-operativo.md), and the closed history of issue `#234` |
 | Which client runs which suite of vectors | [`docs/design/parity.md`](../design/parity.md) |

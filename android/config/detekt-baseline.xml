@@ -15,7 +15,6 @@
     <ID>CyclomaticComplexMethod:Raster.kt$private fun coverage(polys: List&lt;List&lt;Pt&gt;&gt;, mask: Mask)</ID>
     <ID>CyclomaticComplexMethod:Raster.kt$private fun parsePath(d: String, scale: Float): List&lt;Subpath&gt;</ID>
 
-    <ID>CyclomaticComplexMethod:SoundBoard.kt$SoundBoard$private fun mixLoop()</ID>
     
     
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$fun tick(rawXIn: Float, rawYIn: Float, attackIn: Boolean = false, dodgeIn: Boolean = false, strikeIn: Boolean = false, parryIn: Boolean = false)</ID>
