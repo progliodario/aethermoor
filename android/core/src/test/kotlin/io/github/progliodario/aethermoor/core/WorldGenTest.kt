@@ -791,8 +791,11 @@ class WorldGenTest {
         for (prop in generateChunk(42uL, params, cx, cy).props) {
             val tx = prop.x256 / 256
             val ty = prop.y256 / 256
-            if (prop.art == params.stoneArt && tx >= settlement.x && tx < settlement.x + settlement.w &&
-                ty >= settlement.y && ty < settlement.y + settlement.h
+            if (prop.art == params.stoneArt &&
+                tx >= settlement.x &&
+                tx < settlement.x + settlement.w &&
+                ty >= settlement.y &&
+                ty < settlement.y + settlement.h
             ) {
                 return Pair(prop.x256 / 256f, prop.y256 / 256f)
             }
