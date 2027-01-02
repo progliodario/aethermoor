@@ -1,7 +1,6 @@
 package io.github.progliodario.aethermoor.core
 
 import io.github.progliodario.aethermoor.core.sim.ACTIVE_RADIUS
-import io.github.progliodario.aethermoor.core.sim.ChunkStore
 import io.github.progliodario.aethermoor.core.sim.Effect
 import io.github.progliodario.aethermoor.core.sim.Prop
 import io.github.progliodario.aethermoor.core.sim.SaveMeta
@@ -576,27 +575,23 @@ class WorldGenTest {
 
         val actual = mutableListOf<Prop>()
         sim.forEachProp(x0, y0, x1, y1) { actual.add(it) }
-        val expected = expectedLoadedProps(store, x0, y0, x1, y1)
-
-        assertTrue(expected.isNotEmpty())
-        assertEquals(expected, actual)
-    }
-
-    private fun expectedLoadedProps(store: ChunkStore, x0: Float, y0: Float, x1: Float, y1: Float): List<Prop> {
-        val result = mutableListOf<Prop>()
         val cx0 = chunkOf(floor(x0).toInt())
         val cx1 = chunkOf(floor(x1).toInt())
         val cy0 = chunkOf(floor(y0).toInt())
         val cy1 = chunkOf(floor(y1).toInt())
-        for (j in cy0..cy1) {
-            for (i in cx0..cx1) {
-                val props = store.find(i, j)?.props ?: continue
-                for (prop in props) {
-                    if (prop.x >= x0 && prop.x <= x1 && prop.y >= y0 && prop.y <= y1) result.add(prop)
-                }
-            }
+        assertEquals(cx0 + 1, cx1)
+        assertEquals(cy0 + 1, cy1)
+        val expected = listOf(
+            store.find(cx0, cy0),
+            store.find(cx1, cy0),
+            store.find(cx0, cy1),
+            store.find(cx1, cy1),
+        ).filterNotNull().flatMap { it.props }.filter {
+            it.x >= x0 && it.x <= x1 && it.y >= y0 && it.y <= y1
         }
-        return result
+
+        assertTrue(expected.isNotEmpty())
+        assertEquals(expected, actual)
     }
 
     @Test
