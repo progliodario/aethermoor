@@ -565,6 +565,7 @@ private fun assertCheckpointInventory(sim: WorldSim, want: JsonObject, at: Strin
         assertEquals(quantity.jsonPrimitive.long, sim.inventory[item], "$at inventory $item")
     }
 }
+
 /** Where the travellers are (spec 07, "Travellers walk"): the NPCs with a route, in order. */
 private fun assertTravellers(want: JsonArray, sim: WorldSim, at: String) {
     val travellers = sim.story.setup.npcs.filter { it.route.isNotEmpty() }

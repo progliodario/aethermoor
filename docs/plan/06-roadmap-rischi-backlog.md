@@ -506,7 +506,7 @@ su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è 
 **A breve (i prossimi batch su main)**
 
 1. **Ridurre la baseline di detekt** (B1.1, issue #224; ktlint e detekt in CI ci sono): le segnalazioni del codice vecchio restano in
-   `android/config/detekt-baseline.xml`, 31 (21 di complessità, 9 di annidamento, una di uscite dai cicli): 11 in `AethermoorGame.kt`, 2 in `WorldGenTest.kt`, 4 in ciascuno di `Music.kt` e `Raster.kt`, 2 in ciascuno di `Movement.kt`, `ScenarioSupport.kt`, `World.kt` e `WorldGen.kt`, e una in ciascuno di `SoundBoard.kt` e `Synth.kt`. Le fingerprint di `profileSuite`, `chunkWindowSuite`, `guildSuite` e `ChunkStore.forEachPropIn` sono state rimosse dopo le regressioni e i report non filtrati #700/#703/#705/#713; l'ultimo test copre anche l'ordine delle props nella finestra streamed. Si spezzano a poco a poco le funzioni più complesse, qualche voce in ogni batch.
+   `android/config/detekt-baseline.xml`, 30 (20 di complessità, 9 di annidamento, una di uscite dai cicli): 11 in `AethermoorGame.kt`, 2 in `WorldGenTest.kt`, 4 in ciascuno di `Music.kt` e `Raster.kt`, 2 in ciascuno di `Movement.kt`, `World.kt` e `WorldGen.kt`, una in `ScenarioSupport.kt` e una in ciascuno di `SoundBoard.kt` e `Synth.kt`. Le fingerprint di `profileSuite`, `chunkWindowSuite`, `guildSuite`, `ChunkStore.forEachPropIn` e `assertCheckpoint` sono state rimosse dopo le regressioni e i report non filtrati #700/#703/#705/#713/#715; l'ultimo test copre anche l'ordine delle props nella finestra streamed e le verifiche di conformance mantengono lo stesso ordine. Si spezzano a poco a poco le funzioni più complesse, qualche voce in ogni batch.
 
 **Verso la 1.0**
 
