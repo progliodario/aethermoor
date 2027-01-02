@@ -323,7 +323,7 @@ Le decisioni dalla sezione 8 che servono subito (Alpha 0.1, protezione del ramo,
   Cenere ma un sito nuovo accanto al Santuario della Cenere (un landmark e un timbro); le trappole non si posano come mobili ma sono
   fosse fisse del Dungeon, armate da Grubb in cambio di materiali (un flag per tipo); gli avventurieri non hanno abilità proprie (il
   chierico non cura), solo statistiche e l'arciere un attacco da quattro caselle, e marciano verso il nucleo finché il giocatore non si
-  avvicina. Una difesa non si salva. Scenari `defense_won` e `defense_lost`; il proprietario deve ancora vederla sullo schermo.
+  avvicina. Una difesa non si salva. Scenari `defense_won` e `defense_lost`; la CI copre le regole e i vettori, mentre l'ispezione visiva su hardware resta facoltativa.
 
 #### C4 Prestazioni su Android e thread di streaming
 
