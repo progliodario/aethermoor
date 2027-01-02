@@ -635,6 +635,47 @@ private fun blendPixel(acc: FloatArray, o: Int, color: Color, alpha: Float, laye
 
 private fun toByte(v: Float): Int = max(0f, min(255f, floor(v * 255f + 0.5f))).toInt()
 
+private fun rasterizeLayer(
+    layer: Layer,
+    variant: String?,
+    palette: Palette,
+    scale: Float,
+    acc: FloatArray,
+    mask: Mask,
+) {
+    if ((layer.only.isNotEmpty() && variant !in layer.only) || (variant != null && variant in layer.except)) return
+    val subpaths = shapeSubpaths(layer.shape, scale)
+    val blurRad = floor(layer.blur * scale + 0.5f).toInt()
+    val paint = resolvePaint(layer.fill, palette)
+    if (paint != null) {
+        val polys = subpaths.filter { it.pts.size >= 3 }.map { it.pts as List<Pt> }
+        coverage(polys, mask)
+        blurMask(mask, blurRad)
+        if (!mask.isEmpty) composite(acc, mask, paint, layer, scale)
+    }
+    val stroke = layer.stroke
+    if (stroke != null) {
+        val polys = strokePolygons(subpaths, stroke.width * scale / 2f)
+        coverage(polys, mask)
+        blurMask(mask, blurRad)
+        if (!mask.isEmpty) composite(acc, mask, ResolvedPaint.Solid(resolveColor(stroke.color, palette)), layer, scale)
+    }
+}
+
+private fun rgbaBytes(acc: FloatArray, pixels: Int): ByteArray {
+    val rgba = ByteArray(pixels * 4)
+    for (i in 0 until pixels) {
+        val a = acc[i * 4 + 3]
+        val alpha = toByte(a)
+        if (alpha == 0) continue
+        rgba[i * 4] = toByte(acc[i * 4] / a).toByte()
+        rgba[i * 4 + 1] = toByte(acc[i * 4 + 1] / a).toByte()
+        rgba[i * 4 + 2] = toByte(acc[i * 4 + 2] / a).toByte()
+        rgba[i * 4 + 3] = alpha.toByte()
+    }
+    return rgba
+}
+
 /** Renders [recipe] at [scale] pixels per art unit, using the palette of [variant] when it exists. */
 fun rasterize(recipe: Recipe, scale: Float, variant: String? = null): Bitmap {
     val palette = HashMap(recipe.palette)
@@ -646,33 +687,7 @@ fun rasterize(recipe: Recipe, scale: Float, variant: String? = null): Bitmap {
     val acc = FloatArray(pixels * 4)
     val mask = Mask(width, height)
 
-    for (layer in recipe.layers) {
-        if ((layer.only.isNotEmpty() && variant !in layer.only) || (variant != null && variant in layer.except)) continue
-        val subpaths = shapeSubpaths(layer.shape, scale)
-        val blurRad = floor(layer.blur * scale + 0.5f).toInt()
-        resolvePaint(layer.fill, palette)?.let { paint ->
-            val polys = subpaths.filter { it.pts.size >= 3 }.map { it.pts as List<Pt> }
-            coverage(polys, mask)
-            blurMask(mask, blurRad)
-            if (!mask.isEmpty) composite(acc, mask, paint, layer, scale)
-        }
-        layer.stroke?.let { stroke ->
-            val polys = strokePolygons(subpaths, stroke.width * scale / 2f)
-            coverage(polys, mask)
-            blurMask(mask, blurRad)
-            if (!mask.isEmpty) composite(acc, mask, ResolvedPaint.Solid(resolveColor(stroke.color, palette)), layer, scale)
-        }
-    }
+    for (layer in recipe.layers) rasterizeLayer(layer, variant, palette, scale, acc, mask)
 
-    val rgba = ByteArray(pixels * 4)
-    for (i in 0 until pixels) {
-        val a = acc[i * 4 + 3]
-        val alpha = toByte(a)
-        if (alpha == 0) continue
-        rgba[i * 4] = toByte(acc[i * 4] / a).toByte()
-        rgba[i * 4 + 1] = toByte(acc[i * 4 + 1] / a).toByte()
-        rgba[i * 4 + 2] = toByte(acc[i * 4 + 2] / a).toByte()
-        rgba[i * 4 + 3] = alpha.toByte()
-    }
-    return Bitmap(width, height, rgba)
+    return Bitmap(width, height, rgbaBytes(acc, pixels))
 }
