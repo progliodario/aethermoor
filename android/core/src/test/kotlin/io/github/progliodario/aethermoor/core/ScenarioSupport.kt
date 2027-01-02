@@ -90,214 +90,344 @@ private fun enemyDef(d: JsonObject): EnemyDef {
     )
 }
 
+private fun JsonObject?.intOrDefault(key: String, fallback: Int): Int =
+    this?.get(key)?.jsonPrimitive?.int ?: fallback
+
+private fun JsonObject?.longOrDefault(key: String, fallback: Long): Long =
+    this?.get(key)?.jsonPrimitive?.long ?: fallback
+
+private fun JsonObject?.textOrDefault(key: String, fallback: String): String =
+    this?.get(key)?.jsonPrimitive?.content ?: fallback
+
+private fun scenarioLongMap(source: JsonObject?): Map<String, Long> =
+    source?.mapValues { it.value.jsonPrimitive.long } ?: emptyMap()
+
+private fun scenarioStringList(source: JsonArray?): List<String> =
+    source?.map { it.jsonPrimitive.content } ?: emptyList()
+
+private data class ScenarioMapData(val map: TileMap, val tileset: Tileset)
+
 /** The world described by a scenario input (see tools/conformance_m3.py). */
 internal fun scenarioFromJson(input: JsonObject): ScenarioWorld {
     val player = input.getValue("player").jsonObject
+    val world = scenarioMapFromJson(input, player)
+    val combat = scenarioCombatFromJson(input, player)
+    return ScenarioWorld(world.map, world.tileset, combat, input.longOrDefault("start_gold", 0L))
+}
+
+private fun scenarioMapFromJson(input: JsonObject, player: JsonObject): ScenarioMapData {
     val rows = input.getValue("grid").jsonArray.map { it.jsonPrimitive.content }
-    val ground = IntArray(rows.size * rows[0].length) { if (rows[it / rows[0].length][it % rows[0].length] == '#') 5 else 1 }
+    val width = rows[0].length
+    val ground = IntArray(rows.size * width) { if (rows[it / width][it % width] == '#') 5 else 1 }
     val start = player.getValue("start").jsonArray
-    val gatherProps = input["gather_props"]?.jsonArray?.map { g ->
-        val o = g.jsonObject
-        Prop(o.getValue("art").jsonPrimitive.content, o.getValue("x").num(), o.getValue("y").num(), o.getValue("radius").num())
+    val gatherProps = input["gather_props"]?.jsonArray?.map { element ->
+        val prop = element.jsonObject
+        Prop(
+            prop.getValue("art").jsonPrimitive.content,
+            prop.getValue("x").num(),
+            prop.getValue("y").num(),
+            prop.getValue("radius").num(),
+        )
     } ?: emptyList()
-    val map = TileMap(rows[0].length, rows.size, "", ground, start[0].num(), start[1].num(), gatherProps)
+    val map = TileMap(width, rows.size, "", ground, start[0].num(), start[1].num(), gatherProps)
     val tileset = Tileset("", mapOf(1 to TileDef("floor", false), 5 to TileDef("wall", true)))
-    val s = input.getValue("skill").jsonObject
-    val combat = CombatSetup(
+    return ScenarioMapData(map, tileset)
+}
+
+private fun scenarioPlayerSetup(player: JsonObject): PlayerSetup = PlayerSetup(
+    primary(player.getValue("base_stats").jsonObject),
+    primary(player.getValue("growth_pm").jsonObject),
+    player.long("weapon_atk"),
+    player.long("weapon_matk"),
+)
+
+private fun scenarioSkill(source: JsonObject): SkillDef = SkillDef(
+    source.getValue("startup").jsonPrimitive.int,
+    source.getValue("active").jsonPrimitive.int,
+    source.getValue("recovery").jsonPrimitive.int,
+    source.getValue("cooldown").jsonPrimitive.int,
+    source.long("power_pct"),
+    source.getValue("radius_x100").jsonPrimitive.int,
+    source.getValue("angle_deg").jsonPrimitive.int,
+    source["kind"]?.jsonPrimitive?.content == "magical",
+    source["element"]?.jsonPrimitive?.content ?: "none",
+)
+
+private fun scenarioTitle(source: JsonObject): TitleDef = TitleDef(
+    source.getValue("id").jsonPrimitive.content,
+    source.getValue("name").jsonPrimitive.content,
+    source.getValue("kind").jsonPrimitive.content,
+    source.long("count"),
+    source.textOrDefault("enemy", ""),
+    source.longOrDefault("atk_pct", 0L),
+    source.longOrDefault("gather_bonus", 0L),
+    source.longOrDefault("craft_bonus", 0L),
+    source.longOrDefault("parry_bonus", 0L),
+    source.longOrDefault("xp_pct", 0L),
+    finePm = source.longOrDefault("fine_pm", 0L),
+)
+
+private fun scenarioTitles(source: JsonArray?): List<TitleDef> =
+    source?.map { scenarioTitle(it.jsonObject) } ?: emptyList()
+
+private fun scenarioGift(source: JsonObject?): GiftDef = source?.let {
+    GiftDef(
+        mpRegenPct = it.intOrDefault("mp_regen_pct", 100),
+        aggroPct = it.intOrDefault("aggro_pct", 100),
+        healPct = it.intOrDefault("heal_pct", 100),
+        dodgeCooldownPct = it.intOrDefault("dodge_cooldown_pct", 100),
+        deathSaveTicks = it.intOrDefault("death_save_ticks", 0),
+        companionAtkPct = it.intOrDefault("companion_atk_pct", 100),
+        bondGain = it.intOrDefault("bond_gain", 1),
+        tameHpPct = it.intOrDefault("tame_hp_pct", 0),
+        tameRangeX100 = it.intOrDefault("tame_range_x100", 0),
+        tameBond = it.intOrDefault("tame_bond", 0),
+        pocketKeepPm = it.intOrDefault("pocket_keep_pm", 0),
+        friendAtkPct = it.intOrDefault("friend_atk_pct", 0),
+    )
+} ?: GiftDef()
+
+private fun scenarioStrike(source: JsonObject?): StrikeDef = source?.let {
+    StrikeDef(
         enabled = true,
-        player = PlayerSetup(
-            primary(player.getValue("base_stats").jsonObject),
-            primary(player.getValue("growth_pm").jsonObject),
-            player.long("weapon_atk"),
-            player.long("weapon_matk"),
-        ),
-        skill = SkillDef(
-            s.getValue("startup").jsonPrimitive.int, s.getValue("active").jsonPrimitive.int,
-            s.getValue("recovery").jsonPrimitive.int, s.getValue("cooldown").jsonPrimitive.int,
-            s.long("power_pct"), s.getValue("radius_x100").jsonPrimitive.int, s.getValue("angle_deg").jsonPrimitive.int,
-            s["kind"]?.jsonPrimitive?.content == "magical",
-            s["element"]?.jsonPrimitive?.content ?: "none",
-        ),
-        echoPct = input["echo_pct"]?.jsonPrimitive?.int ?: 0,
-        rules = parseRules(input["rules"] as? JsonObject), // the rules of the game (spec 04)
-        rainPm = input["weather"]?.jsonObject?.get("rain_pm")?.jsonPrimitive?.int ?: 0,
-        rainAggroCutPm = input["weather"]?.jsonObject?.get("rain_aggro_cut_pm")?.jsonPrimitive?.int ?: 0,
-        rainSlowPm = input["weather"]?.jsonObject?.get("rain_slow_pm")?.jsonPrimitive?.int ?: 0,
-        lightPm = input["weather"]?.jsonObject?.get("light_pm")?.jsonPrimitive?.int ?: 1000,
-        nightAggroCutPm = input["weather"]?.jsonObject?.get("night_aggro_cut_pm")?.jsonPrimitive?.int ?: 0,
-        season = input["season"]?.jsonPrimitive?.content ?: "",
-        seasonStock = input["season_stock"]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList(),
-        weatherGoods = parseWeatherGoods(input["weather"]?.jsonObject?.get("weather_goods")?.jsonObject),
-        windPm = input["weather"]?.jsonObject?.get("wind_pm")?.jsonPrimitive?.int ?: 0,
-        windHastePm = input["weather"]?.jsonObject?.get("wind_haste_pm")?.jsonPrimitive?.int ?: 0,
-        fogPm = input["weather"]?.jsonObject?.get("fog_pm")?.jsonPrimitive?.int ?: 0,
-        fogAggroCutPm = input["weather"]?.jsonObject?.get("fog_aggro_cut_pm")?.jsonPrimitive?.int ?: 0,
-        seasonSlowPm = input["weather"]?.jsonObject?.get("season_slow_pm")?.jsonPrimitive?.int ?: 0,
-        seasonAggroCutPm = input["weather"]?.jsonObject?.get("season_aggro_cut_pm")?.jsonPrimitive?.int ?: 0,
-        lightningTicks = input["weather"]?.jsonObject?.get("lightning_ticks")?.jsonPrimitive?.int ?: 0,
-        lightningPct = input["weather"]?.jsonObject?.get("lightning_pct")?.jsonPrimitive?.int ?: 0,
-        lightningRangeX100 = input["weather"]?.jsonObject?.get("lightning_range_x100")?.jsonPrimitive?.int ?: 0,
-        tags = input["tags"]?.jsonArray?.map { t ->
-            val o = t.jsonObject
-            TitleDef(
-                o.getValue("id").jsonPrimitive.content, o.getValue("name").jsonPrimitive.content, o.getValue("kind").jsonPrimitive.content,
-                o.long("count"), o["enemy"]?.jsonPrimitive?.content ?: "", o["atk_pct"]?.jsonPrimitive?.long ?: 0L,
-                o["gather_bonus"]?.jsonPrimitive?.long ?: 0L, o["craft_bonus"]?.jsonPrimitive?.long ?: 0L,
-                o["parry_bonus"]?.jsonPrimitive?.long ?: 0L, o["xp_pct"]?.jsonPrimitive?.long ?: 0L,
-                finePm = o["fine_pm"]?.jsonPrimitive?.long ?: 0L,
+        mp = it.long("mp"),
+        skill = scenarioSkill(it),
+    )
+} ?: StrikeDef()
+
+private fun scenarioDodge(source: JsonObject?): DodgeDef = source?.let {
+    DodgeDef(
+        enabled = true,
+        ticks = it.getValue("ticks").jsonPrimitive.int,
+        speedMultX100 = it.getValue("speed_mult_x100").jsonPrimitive.int,
+        iframes = it.getValue("iframes").jsonPrimitive.int,
+        cooldown = it.getValue("cooldown").jsonPrimitive.int,
+    )
+} ?: DodgeDef()
+
+private fun scenarioEnemySpawns(source: JsonArray): List<EnemySpawn> =
+    source.map { element ->
+        val enemy = element.jsonObject
+        val position = enemy.getValue("pos").jsonArray
+        EnemySpawn(enemyDef(enemy.getValue("def").jsonObject), position[0].num(), position[1].num())
+    }
+
+private fun scenarioTalent(source: JsonObject): TalentDef = TalentDef(
+    source.getValue("id").jsonPrimitive.content,
+    source.getValue("name").jsonPrimitive.content,
+    source.getValue("stat").jsonPrimitive.content,
+    source.long("pct_per_rank"),
+    source.getValue("max_rank").jsonPrimitive.int,
+    source["requires"]?.jsonObject?.getValue("talent")?.jsonPrimitive?.content ?: "",
+    source["requires"]?.jsonObject?.getValue("rank")?.jsonPrimitive?.int ?: 0,
+    hasActive = source["active"] != null,
+    activeMp = source["active"]?.jsonObject?.get("mp")?.jsonPrimitive?.long ?: 0L,
+    activeCooldown = source["active"]?.jsonObject?.get("cooldown_ticks")?.jsonPrimitive?.int ?: 0,
+    activeRadiusX100 = source["active"]?.jsonObject?.get("radius_x100")?.jsonPrimitive?.int ?: 0,
+)
+
+private fun scenarioTalents(source: JsonArray?): List<TalentDef> =
+    source?.map { scenarioTalent(it.jsonObject) } ?: emptyList()
+
+private fun scenarioRecipe(source: JsonObject): RecipeDef = RecipeDef(
+    source.getValue("id").jsonPrimitive.content,
+    source.getValue("output").jsonObject.getValue("item").jsonPrimitive.content,
+    source.getValue("output").jsonObject.long("qty"),
+    source.getValue("inputs").jsonArray.map { input ->
+        Pair(input.jsonObject.getValue("item").jsonPrimitive.content, input.jsonObject.long("qty"))
+    },
+    source["station"]?.jsonPrimitive?.content ?: "",
+    finePm = source.longOrDefault("fine_pm", 0L),
+    fineItem = source.textOrDefault("fine_item", ""),
+    requiresFlag = source.textOrDefault("requires_flag", ""),
+)
+
+private fun scenarioRecipes(source: JsonArray?): List<RecipeDef> =
+    source?.map { scenarioRecipe(it.jsonObject) } ?: emptyList()
+
+private fun scenarioFarming(source: JsonObject?): FarmingDef? = source?.let {
+    FarmingDef(
+        it.getValue("plot").jsonPrimitive.content,
+        it.getValue("reach_x100").jsonPrimitive.int,
+        it.getValue("crops").jsonArray.map { crop ->
+            val definition = crop.jsonObject
+            FarmCrop(
+                definition.getValue("seed").jsonPrimitive.content,
+                definition.getValue("crop").jsonPrimitive.content,
+                definition.long("qty_min"),
+                definition.long("qty_max"),
+                definition.long("grow_ticks"),
             )
-        } ?: emptyList(),
-        gift = input["gift"]?.jsonObject?.let { g ->
-            fun pct(key: String, neutral: Int) = g[key]?.jsonPrimitive?.int ?: neutral
-            GiftDef(pct("mp_regen_pct", 100), pct("aggro_pct", 100), pct("heal_pct", 100), pct("dodge_cooldown_pct", 100), pct("death_save_ticks", 0), pct("companion_atk_pct", 100), pct("bond_gain", 1), pct("tame_hp_pct", 0), pct("tame_range_x100", 0), pct("tame_bond", 0), pct("pocket_keep_pm", 0), pct("friend_atk_pct", 0))
-        } ?: GiftDef(),
-        strike = input["strike"]?.jsonObject?.let { d ->
-            StrikeDef(
-                enabled = true,
-                mp = d.long("mp"),
-                skill = SkillDef(
-                    d.getValue("startup").jsonPrimitive.int, d.getValue("active").jsonPrimitive.int,
-                    d.getValue("recovery").jsonPrimitive.int, d.getValue("cooldown").jsonPrimitive.int,
-                    d.long("power_pct"), d.getValue("radius_x100").jsonPrimitive.int, d.getValue("angle_deg").jsonPrimitive.int,
-                    d["kind"]?.jsonPrimitive?.content == "magical",
-                    d["element"]?.jsonPrimitive?.content ?: "none",
-                ),
-            )
-        } ?: StrikeDef(),
-        dodge = input["dodge"]?.jsonObject?.let { d ->
-            DodgeDef(
-                enabled = true,
-                ticks = d.getValue("ticks").jsonPrimitive.int,
-                speedMultX100 = d.getValue("speed_mult_x100").jsonPrimitive.int,
-                iframes = d.getValue("iframes").jsonPrimitive.int,
-                cooldown = d.getValue("cooldown").jsonPrimitive.int,
-            )
-        } ?: DodgeDef(),
-        spawns = input.getValue("enemies").jsonArray.map {
-            val e = it.jsonObject
-            val pos = e.getValue("pos").jsonArray
-            EnemySpawn(enemyDef(e.getValue("def").jsonObject), pos[0].num(), pos[1].num())
         },
+        it.intOrDefault("rain_grow_cut_pm", 0),
+        it["season_grow_pm"]?.jsonObject?.mapValues { value -> value.value.jsonPrimitive.int } ?: emptyMap(),
+    )
+}
+
+private fun scenarioGatherDrop(source: JsonObject): GatherDrop = GatherDrop(
+    source.getValue("item").jsonPrimitive.content,
+    source.long("qty_min"),
+    source.long("qty_max"),
+    source.long("weight_pm"),
+)
+
+private fun scenarioGatherNode(source: JsonObject): GatherNode = GatherNode(
+    source.getValue("sound").jsonPrimitive.content,
+    source.getValue("cooldown_ticks").jsonPrimitive.int,
+    source.getValue("reach_x100").jsonPrimitive.int,
+    source.getValue("drops").jsonArray.map { scenarioGatherDrop(it.jsonObject) },
+    source["season_bonus"]?.jsonObject?.mapValues { it.value.jsonPrimitive.int } ?: emptyMap(),
+)
+
+private fun scenarioGatherNodes(source: JsonArray?): Map<String, GatherNode> =
+    source?.associate { element ->
+        val node = element.jsonObject
+        node.getValue("prop").jsonPrimitive.content to scenarioGatherNode(node)
+    } ?: emptyMap()
+
+private fun scenarioItemEffect(source: JsonObject): ItemEffect = ItemEffect(
+    source.getValue("effect").jsonPrimitive.content,
+    source.longOrDefault("amount", 0L),
+    source.intOrDefault("ticks", 0),
+)
+
+private fun scenarioItemEffects(source: JsonArray?): List<ItemEffect> =
+    source?.map { scenarioItemEffect(it.jsonObject) } ?: emptyList()
+
+private fun scenarioWeapon(source: JsonObject?): WeaponStats? = source?.let {
+    WeaponStats(it.long("atk"), it.long("matk"), it.textOrDefault("element", "none"))
+}
+
+private fun scenarioArmor(source: JsonObject?): ArmorStats? = source?.let {
+    ArmorStats(it.long("def"), it.long("mdef"))
+}
+
+private fun scenarioAccessory(source: JsonObject?): Any? = source?.let { accessoryOf(it) }
+
+private fun scenarioRune(source: JsonObject?): Any? = source?.let { runeOf(it) }
+
+private fun scenarioFurniture(source: JsonObject?): Any? = source?.let { furnitureOf(it) }
+
+private fun scenarioAffixRoll(source: JsonObject?): Pair<Int, Int>? = source?.let {
+    Pair(it.getValue("min_pct").jsonPrimitive.int, it.getValue("max_pct").jsonPrimitive.int)
+}
+
+private fun scenarioStation(source: JsonObject?): String = source.textOrDefault("station", "")
+
+private fun scenarioItem(source: JsonObject): ItemDef = ItemDef(
+    effects = scenarioItemEffects(source["effects"]?.jsonArray),
+    kind = source.textOrDefault("kind", ""),
+    price = source.longOrDefault("price", 0L),
+    stackMax = source.intOrDefault("stack_max", 0),
+    weapon = scenarioWeapon(source["weapon"]?.jsonObject),
+    armor = scenarioArmor(source["armor"]?.jsonObject),
+    accessory = scenarioAccessory(source["accessory"]?.jsonObject),
+    rune = scenarioRune(source["rune"]?.jsonObject),
+    affix = scenarioAccessory(source["affix"]?.jsonObject),
+    affixRoll = scenarioAffixRoll(source["affix_roll"]?.jsonObject),
+    furniture = scenarioFurniture(source["furniture"]?.jsonObject),
+    temperStation = scenarioStation(source["temper"]?.jsonObject),
+    reforgeStation = scenarioStation(source["reforge"]?.jsonObject),
+    affixFamily = source.textOrDefault("affix_family", ""),
+)
+
+private fun scenarioItems(source: JsonObject?): Map<String, ItemDef> =
+    source?.mapValues { scenarioItem(it.value.jsonObject) } ?: emptyMap()
+
+private fun scenarioShop(source: JsonObject?): ShopDef? = source?.let {
+    ShopDef(
+        it.getValue("price_pm").jsonPrimitive.int,
+        it.getValue("stock").jsonArray.map { item -> item.jsonPrimitive.content },
+        it.intOrDefault("renown_step_pm", 0),
+        it.intOrDefault("renown_max_pm", 0),
+        it.intOrDefault("market_swing_pm", 0),
+        it["renown_stock"]?.jsonArray?.map { item ->
+            Pair(item.jsonObject.getValue("item").jsonPrimitive.content, item.jsonObject.getValue("renown").jsonPrimitive.int)
+        } ?: emptyList(),
+        glutStepPm = it.intOrDefault("glut_step_pm", 0),
+        glutFloorPm = it.intOrDefault("glut_floor_pm", 1000),
+    )
+}
+
+private fun scenarioFarShops(source: JsonObject?): Map<String, ShopDef> =
+    source?.mapValues { (_, far) ->
+        ShopDef(
+            far.jsonObject.getValue("price_pm").jsonPrimitive.int,
+            far.jsonObject.getValue("stock").jsonArray.map { it.jsonPrimitive.content },
+        )
+    } ?: emptyMap()
+
+private fun scenarioDefense(source: JsonObject?) = source?.let { defense ->
+    parseDefense(defense).copy(
+        enemies = defense.getValue("enemies").jsonObject.mapValues { enemyDef(it.value.jsonObject) },
+    )
+}
+
+private fun scenarioStory(source: JsonElement?) = source?.let { parseStorySetup(it) } ?: StorySetup()
+
+private fun scenarioCompanions(source: JsonObject?) =
+    source?.mapValues { companionOf(it.value.jsonObject) } ?: emptyMap()
+
+private fun scenarioCombatFromJson(input: JsonObject, player: JsonObject): CombatSetup {
+    val weather = input["weather"]?.jsonObject
+    val storage = input["storage"]?.jsonObject
+    val home = input["home"]?.jsonObject
+    val equipped = input["equipped"]?.jsonObject
+    return CombatSetup(
+        enabled = true,
+        player = scenarioPlayerSetup(player),
+        skill = scenarioSkill(input.getValue("skill").jsonObject),
+        echoPct = input.intOrDefault("echo_pct", 0),
+        rules = parseRules(input["rules"] as? JsonObject), // the rules of the game (spec 04)
+        rainPm = weather.intOrDefault("rain_pm", 0),
+        rainAggroCutPm = weather.intOrDefault("rain_aggro_cut_pm", 0),
+        rainSlowPm = weather.intOrDefault("rain_slow_pm", 0),
+        lightPm = weather.intOrDefault("light_pm", 1000),
+        nightAggroCutPm = weather.intOrDefault("night_aggro_cut_pm", 0),
+        season = input.textOrDefault("season", ""),
+        seasonStock = scenarioStringList(input["season_stock"]?.jsonArray),
+        weatherGoods = parseWeatherGoods(weather?.get("weather_goods")?.jsonObject),
+        windPm = weather.intOrDefault("wind_pm", 0),
+        windHastePm = weather.intOrDefault("wind_haste_pm", 0),
+        fogPm = weather.intOrDefault("fog_pm", 0),
+        fogAggroCutPm = weather.intOrDefault("fog_aggro_cut_pm", 0),
+        seasonSlowPm = weather.intOrDefault("season_slow_pm", 0),
+        seasonAggroCutPm = weather.intOrDefault("season_aggro_cut_pm", 0),
+        lightningTicks = weather.intOrDefault("lightning_ticks", 0),
+        lightningPct = weather.intOrDefault("lightning_pct", 0),
+        lightningRangeX100 = weather.intOrDefault("lightning_range_x100", 0),
+        tags = scenarioTitles(input["tags"]?.jsonArray),
+        gift = scenarioGift(input["gift"]?.jsonObject),
+        strike = scenarioStrike(input["strike"]?.jsonObject),
+        dodge = scenarioDodge(input["dodge"]?.jsonObject),
+        spawns = scenarioEnemySpawns(input.getValue("enemies").jsonArray),
         xpTable = input.getValue("xp_table").jsonArray.map { it.jsonPrimitive.long },
         seed = input.getValue("seed").jsonPrimitive.content.removePrefix("0x").toULong(16),
         startLevel = player.getValue("level").jsonPrimitive.int,
-        story = input["story"]?.let { parseStorySetup(it) } ?: StorySetup(),
-        startInventory = input["inventory"]?.jsonObject?.mapValues { it.value.jsonPrimitive.long } ?: emptyMap(),
+        story = scenarioStory(input["story"]),
+        startInventory = scenarioLongMap(input["inventory"]?.jsonObject),
         companion = input["companion"]?.jsonObject?.let { companionOf(it) },
-        companions = input["companions"]?.jsonObject?.mapValues { companionOf(it.value.jsonObject) } ?: emptyMap(),
-        defense = input["defense"]?.jsonObject?.let { d -> parseDefense(d).copy(enemies = d.getValue("enemies").jsonObject.mapValues { enemyDef(it.value.jsonObject) }) },
-        talents = input["talents"]?.jsonArray?.map { t ->
-            val o = t.jsonObject
-            TalentDef(
-                o.getValue("id").jsonPrimitive.content, o.getValue("name").jsonPrimitive.content, o.getValue("stat").jsonPrimitive.content,
-                o.long("pct_per_rank"), o.getValue("max_rank").jsonPrimitive.int,
-                o["requires"]?.jsonObject?.getValue("talent")?.jsonPrimitive?.content ?: "", o["requires"]?.jsonObject?.getValue("rank")?.jsonPrimitive?.int ?: 0,
-                hasActive = o["active"] != null,
-                activeMp = o["active"]?.jsonObject?.get("mp")?.jsonPrimitive?.long ?: 0L,
-                activeCooldown = o["active"]?.jsonObject?.get("cooldown_ticks")?.jsonPrimitive?.int ?: 0,
-                activeRadiusX100 = o["active"]?.jsonObject?.get("radius_x100")?.jsonPrimitive?.int ?: 0,
-            )
-        } ?: emptyList(),
-        talentPointsPerLevel = input["talent_points_per_level"]?.jsonPrimitive?.int ?: 1,
-        titles = input["titles"]?.jsonArray?.map { t ->
-            val o = t.jsonObject
-            TitleDef(
-                o.getValue("id").jsonPrimitive.content, o.getValue("name").jsonPrimitive.content, o.getValue("kind").jsonPrimitive.content,
-                o.long("count"), o["enemy"]?.jsonPrimitive?.content ?: "", o["atk_pct"]?.jsonPrimitive?.long ?: 0L,
-                o["gather_bonus"]?.jsonPrimitive?.long ?: 0L, o["craft_bonus"]?.jsonPrimitive?.long ?: 0L,
-                o["parry_bonus"]?.jsonPrimitive?.long ?: 0L, o["xp_pct"]?.jsonPrimitive?.long ?: 0L,
-                finePm = o["fine_pm"]?.jsonPrimitive?.long ?: 0L,
-            )
-        } ?: emptyList(),
-        recipes = input["recipes"]?.jsonArray?.map { r ->
-            val o = r.jsonObject
-            RecipeDef(
-                o.getValue("id").jsonPrimitive.content,
-                o.getValue("output").jsonObject.getValue("item").jsonPrimitive.content,
-                o.getValue("output").jsonObject.long("qty"),
-                o.getValue("inputs").jsonArray.map { i -> Pair(i.jsonObject.getValue("item").jsonPrimitive.content, i.jsonObject.long("qty")) },
-                o["station"]?.jsonPrimitive?.content ?: "",
-                finePm = o["fine_pm"]?.jsonPrimitive?.long ?: 0L,
-                fineItem = o["fine_item"]?.jsonPrimitive?.content ?: "",
-                requiresFlag = o["requires_flag"]?.jsonPrimitive?.content ?: "",
-            )
-        } ?: emptyList(),
-        chestArt = input["storage"]?.jsonObject?.get("chest")?.jsonPrimitive?.content ?: "",
-        chestReachX100 = input["storage"]?.jsonObject?.get("reach_x100")?.jsonPrimitive?.int ?: 200,
-        homeSpot = input["home"]?.jsonObject?.get("spot")?.jsonPrimitive?.content ?: "",
-        homeReachX100 = input["home"]?.jsonObject?.get("reach_x100")?.jsonPrimitive?.int ?: 200,
-        homeRooms = input["home"]?.jsonObject?.let { homeRoomsOf(it) } ?: emptyList(),
-        farming = input["farming"]?.jsonObject?.let { f ->
-            FarmingDef(
-                f.getValue("plot").jsonPrimitive.content,
-                f.getValue("reach_x100").jsonPrimitive.int,
-                f.getValue("crops").jsonArray.map { c ->
-                    val o = c.jsonObject
-                    FarmCrop(o.getValue("seed").jsonPrimitive.content, o.getValue("crop").jsonPrimitive.content, o.long("qty_min"), o.long("qty_max"), o.long("grow_ticks"))
-                },
-                f["rain_grow_cut_pm"]?.jsonPrimitive?.int ?: 0,
-                f["season_grow_pm"]?.jsonObject?.mapValues { it.value.jsonPrimitive.int } ?: emptyMap(),
-            )
-        },
-        gatherNodes = input["gather_nodes"]?.jsonArray?.associate { n ->
-            val o = n.jsonObject
-            o.getValue("prop").jsonPrimitive.content to GatherNode(
-                o.getValue("sound").jsonPrimitive.content,
-                o.getValue("cooldown_ticks").jsonPrimitive.int,
-                o.getValue("reach_x100").jsonPrimitive.int,
-                o.getValue("drops").jsonArray.map { d ->
-                    val x = d.jsonObject
-                    GatherDrop(x.getValue("item").jsonPrimitive.content, x.long("qty_min"), x.long("qty_max"), x.long("weight_pm"))
-                },
-                o["season_bonus"]?.jsonObject?.mapValues { it.value.jsonPrimitive.int } ?: emptyMap(),
-            )
-        } ?: emptyMap(),
-        items = input["items"]?.jsonObject?.mapValues { (_, def) ->
-            val d = def.jsonObject
-            ItemDef(
-                effects = d["effects"]?.jsonArray?.map {
-                    ItemEffect(
-                        it.jsonObject.getValue("effect").jsonPrimitive.content,
-                        it.jsonObject["amount"]?.jsonPrimitive?.long ?: 0L,
-                        it.jsonObject["ticks"]?.jsonPrimitive?.int ?: 0,
-                    )
-                } ?: emptyList(),
-                kind = d["kind"]?.jsonPrimitive?.content ?: "",
-                price = d["price"]?.jsonPrimitive?.long ?: 0L,
-                stackMax = d["stack_max"]?.jsonPrimitive?.int ?: 0,
-                weapon = d["weapon"]?.jsonObject?.let { WeaponStats(it.long("atk"), it.long("matk"), it["element"]?.jsonPrimitive?.content ?: "none") },
-                armor = d["armor"]?.jsonObject?.let { ArmorStats(it.long("def"), it.long("mdef")) },
-                accessory = d["accessory"]?.jsonObject?.let { accessoryOf(it) },
-                rune = d["rune"]?.jsonObject?.let { runeOf(it) },
-                affix = d["affix"]?.jsonObject?.let { accessoryOf(it) },
-                affixRoll = d["affix_roll"]?.jsonObject?.let { Pair(it.getValue("min_pct").jsonPrimitive.int, it.getValue("max_pct").jsonPrimitive.int) },
-                furniture = d["furniture"]?.jsonObject?.let { furnitureOf(it) },
-                temperStation = d["temper"]?.jsonObject?.let { it["station"]?.jsonPrimitive?.content ?: "" },
-                reforgeStation = d["reforge"]?.jsonObject?.let { it["station"]?.jsonPrimitive?.content ?: "" },
-                affixFamily = d["affix_family"]?.jsonPrimitive?.content ?: "",
-            )
-        } ?: emptyMap(),
-        startWeapon = input["equipped"]?.jsonObject?.get("weapon")?.jsonPrimitive?.content ?: "",
-        startArmor = input["equipped"]?.jsonObject?.get("armor")?.jsonPrimitive?.content ?: "",
-        shop = input["shop"]?.jsonObject?.let { shop ->
-            ShopDef(
-                shop.getValue("price_pm").jsonPrimitive.int,
-                shop.getValue("stock").jsonArray.map { it.jsonPrimitive.content },
-                shop["renown_step_pm"]?.jsonPrimitive?.int ?: 0,
-                shop["renown_max_pm"]?.jsonPrimitive?.int ?: 0,
-                shop["market_swing_pm"]?.jsonPrimitive?.int ?: 0,
-                shop["renown_stock"]?.jsonArray?.map { w -> Pair(w.jsonObject.getValue("item").jsonPrimitive.content, w.jsonObject.getValue("renown").jsonPrimitive.int) } ?: emptyList(),
-                glutStepPm = shop["glut_step_pm"]?.jsonPrimitive?.int ?: 0,
-                glutFloorPm = shop["glut_floor_pm"]?.jsonPrimitive?.int ?: 1000,
-            )
-        },
-        region = input["region"]?.jsonPrimitive?.content ?: "",
-        dayTicks = input["day_ticks"]?.jsonPrimitive?.int ?: 0,
-        farShops = input["far_shops"]?.jsonObject?.mapValues { (_, far) ->
-            ShopDef(far.jsonObject.getValue("price_pm").jsonPrimitive.int, far.jsonObject.getValue("stock").jsonArray.map { it.jsonPrimitive.content })
-        } ?: emptyMap(),
+        companions = scenarioCompanions(input["companions"]?.jsonObject),
+        defense = scenarioDefense(input["defense"]?.jsonObject),
+        talents = scenarioTalents(input["talents"]?.jsonArray),
+        talentPointsPerLevel = input.intOrDefault("talent_points_per_level", 1),
+        titles = scenarioTitles(input["titles"]?.jsonArray),
+        recipes = scenarioRecipes(input["recipes"]?.jsonArray),
+        chestArt = storage.textOrDefault("chest", ""),
+        chestReachX100 = storage.intOrDefault("reach_x100", 200),
+        homeSpot = home.textOrDefault("spot", ""),
+        homeReachX100 = home.intOrDefault("reach_x100", 200),
+        homeRooms = home?.let { homeRoomsOf(it) } ?: emptyList(),
+        farming = scenarioFarming(input["farming"]?.jsonObject),
+        gatherNodes = scenarioGatherNodes(input["gather_nodes"]?.jsonArray),
+        items = scenarioItems(input["items"]?.jsonObject),
+        startWeapon = equipped.textOrDefault("weapon", ""),
+        startArmor = equipped.textOrDefault("armor", ""),
+        shop = scenarioShop(input["shop"]?.jsonObject),
+        region = input.textOrDefault("region", ""),
+        dayTicks = input.intOrDefault("day_ticks", 0),
+        farShops = scenarioFarShops(input["far_shops"]?.jsonObject),
     )
-    return ScenarioWorld(map, tileset, combat, input["start_gold"]?.jsonPrimitive?.long ?: 0L)
 }
 
 internal fun newSim(world: ScenarioWorld) =
