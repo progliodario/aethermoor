@@ -152,9 +152,24 @@ loads every one of them again by itself. Before this, they were plain textures, 
 
 ## On the owner's phone
 
-The CI cannot measure a phone. The owner writes down, with the [release checklist](../dev/release-checklist.md) (section 3), the frames
-a second on a phone in three places: the start in Fenwick, a village of the world, a fight with many creatures; and the quality of the
-graphics that was used. The numbers go in the table below.
+The CI cannot measure a phone. The owner records field measurements here. The release checklist still asks for separate
+FPS readings in three named scenes: the start in Fenwick, a village of the world and a fight with many creatures. The two diagnostic
+archives received on 2 January 2027 provide a useful device-wide baseline, but their logs do not identify the location or activity;
+they must not be assigned to those three scenes.
+
+### Android field traces — 2 January 2027
+
+Both archives are from game version 0.0.1, the same Android 15 device (kernel `6.6.118-android15-8-g0908354dac1b-ab16143355-4k`, density 3.25, Java heap limit 256 MiB, save slot 1). The marketed device model was not included in `device.txt`. Values below summarize five-second diagnostic windows; FPS is the reported window statistic, not a claim about every frame.
+
+| Profile | Local capture window (Europe/Rome) | Resolution | Windows | FPS min / median / max | Largest frame reported in a window | Frames over 33 ms in one window | Chunks | Peak Java heap | Peak estimated texture memory | Max CPU raster job | Queue rejections | Failed jobs |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Portrait, high | 05:10:27–05:13:30 | 1280×2772 | 55 | 115 / 121 / 122 | 126.01 ms | 1 | 25–36 | 184 / 256 MiB | 98.7 MiB | 8757.86 ms | 48 | 0 |
+| Landscape, normal | 05:06:44–05:09:17 | 2772×1280 | 58 | 110 / 120.5 / 122 | 99.30 ms | 1 | 25–36 | 158 / 256 MiB | 29.1 MiB | 2186.40 ms | 26 | 0 |
+
+The frame summaries show stable reported throughput across these captures (median 121 FPS in portrait/high and 120.5 FPS in landscape/normal); the logs do not show sustained windows with repeated frames above 33 ms. The isolated maximum-frame values are retained rather than hidden by the median. No texture bake failed. Queue rejections mean the eight-job outstanding-work limit was reached and a request was deferred; they are not failed jobs.
+
+The high-quality 256-pixel bucket is the clear resource hotspot: individual CPU raster jobs for large ground/water recipes (including `grass_e` and `water`) reached 8.76 s in this capture, compared with 2.19 s at normal quality. This is rasterization on the bounded background workers, not an OpenGL upload or a frame-time measurement. The current pipeline already limits outstanding jobs to eight and performs GL uploads on the render thread with a per-frame budget. These traces therefore support keeping the current safe pipeline and investigating recipe-level CPU cost with a reproducible benchmark before changing the raster algorithm or image quality. They do not prove that the same frame rate will hold in every scene or on every device.
+
 
 ## Diagnostic logs
 
@@ -177,4 +192,5 @@ Attach it here and tell me what action caused the stall. Diagnostics contain tim
 
 | Date | Phone | Android | Quality | Fenwick | A village | A big fight |
 |---|---|---|---|---|---|---|
-| (none yet) | | | | | | |
+| 2 January 2027 (aggregate portrait trace; location not tagged) | model not reported | Android 15 | high | not attributable from log | not attributable from log | not attributable from log |
+| 2 January 2027 (aggregate landscape trace; location not tagged) | model not reported | Android 15 | normal | not attributable from log | not attributable from log | not attributable from log |

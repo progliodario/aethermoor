@@ -6,7 +6,7 @@
 
 ## 0. Stato delle voci
 
-Aggiornato al 31 dicembre 2026. Una voce fatta ha la nota "Fatto" sotto la sua descrizione, con ciò che differisce dal
+Aggiornato al 2 gennaio 2027. Una voce fatta ha la nota "Fatto" sotto la sua descrizione, con ciò che differisce dal
 progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni batch su `main` (sezione 11).
 
 | Voce | Che cosa | Stato | PR / commit | Issue |
@@ -27,8 +27,8 @@ progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni batch su `m
 | C2.1 | Compagni scelti (il gruppo) | fatta | #267 | #237 |
 | C3.1 | Dungeon di Gideon, forma ridotta | fatta | #268 (spec), #269 | #238 |
 | C4.1 | Streaming con thread | **fatta** | batch 14 | #239 chiusa |
-| C4.2 | Misure e pipeline prestazioni Android/desktop | **quasi fatta**: pipeline asincrona e diagnostica per fase estese ai due client; CI, test JVM e ThreadSanitizer verificati. Il trace del telefono del 30/12 (2772x1280, qualità normal) ha 35-36 chunk stabili; le finestre peggiori sono a 21-26 FPS, con scene_avg 27.529-37.814 ms (una finestra: 300/300 frame oltre 33 ms); a regime la scena resta spesso a 14-21 ms e il draw a 17-24 ms. Raster texture max 3168.54 ms, upload max 1.94 ms, 73 richieste rifiutate dalla coda ma 0 job falliti. Il rendering dell'acqua evita ora lavoro ripetuto per tile e la nuova diagnostica separa prefetch, terreno, blending ed entità; serve un nuovo trace reale. La pipeline notturna `nightly` del 1 gennaio 2027 (run `53128840457`, commit `4368b21`) ha superato ThreadSanitizer, emulatori API 30 e API 34; i precedenti errori di lifecycle/Gradle non si riproducono in questa esecuzione | batch 13-15 e fix UI/raster queue del 30/12, commit su `main` | #240 aperta |
-| C4.3 | Tutorial Android senza sovrapposizioni | **layout responsive implementato e verificato in CI**: safe lane y-down adattiva e non sovrapposta; test geometrici portrait/landscape e viewport corto verdi. Il pulsante Opzioni è stato spostato in landscape dopo comandi compagno/abilità, lontano dalla testa del protagonista; portrait invariato. Conferma visiva del proprietario ancora pendente | commit `b5b49c6`, `0f4f388`; test CI finale `7ac73bf` | #300 aperta, verifica fisica pendente |
+| C4.2 | Misure e pipeline prestazioni Android/desktop | **fatta (accettazione tecnica)**: test JVM e budget, pipeline di prefetch/raster/upload asincroni, texture gestite, prove nightly API 30/34 e ThreadSanitizer verificati; nightly #51 (1 gennaio, SHA `4368b21`) verde. Registrati in `docs/design/performance.md` due trace reali Android del 2 gennaio: portrait 1280×2772/high (55 finestre, 115/121/122 FPS min/mediana/max) e landscape 2772×1280/normal (58 finestre, 110/120.5/122 FPS); al massimo un frame oltre 33 ms per finestra, zero job texture falliti. La qualità alta mostra job raster CPU fino a 8.76 s e 48 richieste respinte per il limite di coda a otto; normal fino a 2.19 s e 26 richieste respinte. Sono lavori in background, non tempi di upload o frame. I log non identificano Fenwick/villaggio/combattimento: le tre misure per scena restano un gate della checklist pre-release, non un difetto aperto della pipeline | batch 13-15, diagnostica e trace 2 gennaio 2027 | #240 chiusa |
+| C4.3 | Tutorial Android senza sovrapposizioni | **fatta**: safe lane responsive, esclusione sagoma, card che si restringe o cede spazio, geometrie portrait/landscape e CI verdi; il proprietario conferma il 2 gennaio 2027 che non restano problemi di interfaccia sul dispositivo | commit `34b86ca`, regressioni e conferma del proprietario | #300 chiusa |
 | C5.1 | Una settimana di gioco | fatta | #264 | #241 |
 | C6.1 | Sintetizzatore | **bloccata**: solo con il sì del proprietario | | #242 aperta |
 | D1-D4 | Storie laterali degli otto protagonisti | fatte | #261, #262, #263 | #243-#246 |
@@ -43,7 +43,7 @@ progetto; la sua issue è chiusa. Questa tabella si aggiorna in ogni batch su `m
 | E4.2 | Pagina di download | **aperta**: decisione del proprietario | | #255 aperta |
 | F1 | Dopo la 1.0 | **aperta** (lungo termine) | | #256 aperta |
 
-**Le prossime voci, nell'ordine consigliato:** B1.1 a ogni batch (un po' alla volta); C4.3 per eliminare la sovrapposizione del tutorial Android; i numeri del telefono di C4.2, che misura il proprietario; i suggerimenti controller nell'HUD (roadmap 8.4, voce 5). Le voci fuori dal programma sono nella sezione 8.4 della roadmap (il colpo di coppia è fatto).
+**Le prossime voci, nell'ordine consigliato:** B1.1 a ogni batch, qualche fingerprint alla volta senza aggiungere baseline; poi proseguire con le voci di gameplay e contenuti non bloccate della roadmap. Il lavoro C4.2 è completato sul piano tecnico; prima della release resta la misura FPS distinta nelle tre scene della checklist. C4.3 è chiusa sulla conferma del proprietario. Le voci riservate al proprietario o bloccate non fermano il lavoro.
 Le voci bloccate o del proprietario aspettano la sua risposta e non fermano le altre.
 
 ## 1. Come leggere questo programma

@@ -4,6 +4,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Changed
+- **Android field-performance evidence (2 January 2027):** record portrait/high and landscape/normal device traces, including frame-window statistics, heap and texture memory, raster-job latency, queue backpressure and failed-job counts. High-quality background raster jobs reach 8.76 s; this is not a frame-time or GL-upload measurement. The traces show steady aggregate frame pacing but do not identify Fenwick, village or combat scenes.
+- **Android tutorial acceptance:** the owner confirms on 2 January 2027 that no interface overlap remains on device; issue #300 is closed.
+
 ### Fixed
 - **Android tutorial card avoids the protagonist:** derive a conservative player-silhouette and shadow exclusion rectangle from the same camera-relative feet anchor and tile scale used by the renderer. The responsive hint shrinks when possible and yields (pausing its visible-time counter) when no safe width remains; JVM geometry regressions cover both paths.
 - **Nightly Android lifecycle validation:** the 1 January 2027 nightly run passed ThreadSanitizer and emulator lifecycle tests on API 30 and API 34; the earlier transient Gradle/API 30 and lifecycle/API 34 failures did not recur.

@@ -453,11 +453,12 @@ Ogni voce dice la regola (con la sua specifica) e da quando c'è. Tutto ciò che
   Fatto); la disposizione resta dopo un riavvio e una rotazione (è in millesimi dello schermo).
 - **I consigli seguono l'ultimo dispositivo** (dal 25 novembre, spec 16 "The last device"): tastiera, tocco o controller; nove consigli
   hanno un testo per il controller. `Start` apre lo zaino e `Back` il diario, sul desktop e su Android.
-- **HUD adattivo e tutorial Android** (31 dicembre–1 gennaio, spec 15/16): gli screenshot portrait e landscape hanno rivelato coordinate tutorial y-down invertite e conflitti tra barra HP, clock e tracker in portrait. L'HUD è stato separato in regioni responsive; la card tutorial usa un safe lane misurato e cede lo spazio quando serve. Le abilità eccedenti vanno in una terza fila; la minimappa si sposta o si nasconde nei viewport bassi; NPC/nemici fuori camera sono cullati. Dallo screenshot del proprietario è emerso un ulteriore conflitto: Opzioni in landscape era nella quinta colonna, sopra la testa del protagonista. Ora segue comandi compagno/abilità nella seconda riga (portrait invariato), con righe overflow conteggiate nel layout. Test geometrici, KtLint/Detekt, Android e desktop Linux/Windows sono verdi; resta solo la verifica visiva sul telefono in portrait e landscape (#300).
+- **HUD adattivo e tutorial Android** (31 dicembre–1 gennaio, spec 15/16): gli screenshot portrait e landscape hanno rivelato coordinate tutorial y-down invertite e conflitti tra barra HP, clock e tracker in portrait. L'HUD è stato separato in regioni responsive; la card tutorial usa un safe lane misurato e cede lo spazio quando serve. Le abilità eccedenti vanno in una terza fila; la minimappa si sposta o si nasconde nei viewport bassi; NPC/nemici fuori camera sono cullati. Dallo screenshot del proprietario è emerso un ulteriore conflitto: Opzioni in landscape era nella quinta colonna, sopra la testa del protagonista. Ora segue comandi compagno/abilità nella seconda riga (portrait invariato), con righe overflow conteggiate nel layout. Test geometrici, ktlint/Detekt, Android e desktop Linux/Windows sono verdi; il proprietario ha confermato il 2 gennaio 2027 che non restano problemi di interfaccia sul telefono; issue #300 chiusa.
 
 **Qualità e strumenti**
 
 - CI su Windows (MSVC), Linux (GCC) e Android (test JVM e APK), con controllo dei dati e dei vettori, dei fotogrammi del test di fumo e dello stile del Kotlin (ktlint, detekt). Il workflow desktop include anche `android/**`: ogni modifica Android di interfaccia o prestazioni esegue quindi build, test e confronti dei frame desktop su Windows e Linux, oltre ai controlli Android. Dal 22 novembre i controlli si concludono in pochi minuti (cache di vcpkg e ccache); mirror alternativi e copia dei pacchetti evitano che la CI resti bloccata se Ubuntu non risponde.
+- **Diagnostica prestazionale su Android reale (C4.2, 2 gennaio 2027):** due sessioni aggregate, portrait/high e landscape/normal, archiviate in `docs/design/performance.md`. Le finestre riportano mediane di 121 e 120.5 FPS e non mostrano rallentamenti persistenti; zero job texture falliti. La qualità alta mette in evidenza il costo CPU delle ricette grandi (fino a 8.76 s per job raster, in background) e la pressione sul limite della coda a otto; nessun upload GL oltre i limiti è deducibile da questi tempi. Le due sessioni non taggano la zona di gioco: Fenwick, villaggio e combattimento vanno ancora rilevati separatamente prima di una release, come prescrive la checklist.
 - `tools/ship.py` resta nel repository per compatibilità con il vecchio flusso a PR, ma non si usa per Aethermoor: il lavoro ordinario viene committato direttamente su `main` e verificato dalla CI.
 - **Fondamenta B1** (dal 23 novembre): le copie congelate dei salvataggi di ogni versione (`tests/saves/`, suite `save_fixtures`, spec 12),
   che il riferimento e i due client devono caricare; la matrice di parità generata (`docs/design/parity.md`) e il controllo delle licenze
@@ -503,20 +504,10 @@ su GitHub; questa sezione tiene solo ciò che resta da fare. Quando una voce è 
 
 1. **Ridurre la baseline di detekt** (B1.1, issue #224; ktlint e detekt in CI ci sono): le segnalazioni del codice vecchio restano in
    `android/config/detekt-baseline.xml`, 32 (21 di complessità, 10 di annidamento, una di uscite dai cicli): 11 in `AethermoorGame.kt`, 2 in `WorldGenTest.kt`, 4 in ciascuno di `Music.kt` e `Raster.kt`, 2 in ciascuno di `Movement.kt`, `ScenarioSupport.kt`, `World.kt` e `WorldGen.kt`, e una in ciascuno di `ChunkStore.kt`, `SoundBoard.kt` e `Synth.kt`. Le fingerprint di `profileSuite`, `chunkWindowSuite` e `guildSuite` sono state rimosse dopo le regressioni e i report non filtrati #700/#703/#705. Si spezzano a poco a poco le funzioni più complesse, qualche voce in ogni batch.
-2. **I numeri del telefono** (C4.2, #240): il proprietario misura i fotogrammi al secondo su un telefono con la lista di rilascio e li
-   scrive in `docs/design/performance.md` (rischio R4). Il trace allegato del 30 dicembre (2772x1280, qualità normal) mostra
-   35-36 chunk stabili ma finestre a 21-26 FPS; nella peggiore, la scena media 37.814 ms e tutti i 300 frame superano 33 ms.
-   Dopo il caricamento iniziale, la scena resta spesso a 14-21 ms e il disegno a 17-24 ms. Il raster texture arriva a 3168.54 ms,
-   ma l'upload massimo è 1.94 ms: 73 richieste sono rifiutate dalla coda, non fallite, e i job falliti sono zero. Il codice ora
-   evita calcoli e allocazioni ripetuti per ogni tile d'acqua e registra tempi distinti per prefetch, terreno, blending ed entità.
-   Serve un nuovo trace dopo la prova del proprietario per verificare l'effetto reale e localizzare il residuo costo della scena.
-
 **Verso la 1.0**
 
 4. **Una prova del rilascio** (E3.1, #252): la pipeline c'è e la prova a mano è verde; la bozza di un tag di prova la decide il
    proprietario.
-5. **Tutorial Android e HUD responsive** (C4.3, #300): safe lane, header/nav/minimappa adattivi, Opzioni landscape spostata fuori dall'area del protagonista, test geometrici, rettangolo di esclusione della sagoma del personaggio e rendering entità cullato; CI da verificare sul commit della nuova regressione. Resta la conferma visiva portrait/landscape del proprietario.
-
 **Decide il proprietario** (programma, sezione 8; issue #234)
 
 6. La prima release (Alpha 0.1), le impostazioni del repository, la firma del codice (E3.2, #253), la pagina di download (E4.2, #255).
