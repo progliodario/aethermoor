@@ -34,6 +34,16 @@ jobs:
       - name: Unit tests (pure JVM core)
         working-directory: android
         run: gradle --no-daemon :core:test
+      - name: Upload JVM test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: aethermoor-jvm-test-reports
+          path: |
+            android/core/build/test-results/test/
+            android/core/build/reports/tests/test/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: The numbers of the performance test (docs/design/performance.md)
         if: always()
         run: cat android/core/build/performance.txt || true
