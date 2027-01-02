@@ -396,10 +396,14 @@ private fun naturalBiomeAt(seed: ULong, p: WorldParams, x: Int, y: Int): Biome {
         if (dx * dx + dy * dy < p.homeRadius.toLong() * p.homeRadius) return Biome.PLAINS // the home meadow
     }
     val bias = regionBias(p, x, y)
-    val e = field(seed, p.elevation, x, y) + bias[0]
-    if (e < p.water) return Biome.WATER
-    if (e < p.beach) return Biome.BEACH
-    if (e >= p.mountain) return Biome.MOUNTAIN
+    val elevation = field(seed, p.elevation, x, y) + bias[0]
+    if (elevation < p.water) return Biome.WATER
+    if (elevation < p.beach) return Biome.BEACH
+    if (elevation >= p.mountain) return Biome.MOUNTAIN
+    return naturalClimateBiome(seed, p, x, y, bias)
+}
+
+private fun naturalClimateBiome(seed: ULong, p: WorldParams, x: Int, y: Int, bias: LongArray): Biome {
     val temperature = field(seed, p.temperature, x, y) + bias[1]
     if (temperature < p.snow) return Biome.SNOW
     val moisture = field(seed, p.moisture, x, y) + bias[2]
@@ -518,7 +522,10 @@ private class Sites(private val seed: ULong, private val p: WorldParams) {
         return Settlement(x, y, px, py, stamp.w, stamp.h, stampId, kind, name, regionAt(p, px, py), sx, sy, slots, stamp.spots.map { Pair(x + it.first, y + it.second) })
     }
 
-    private fun compute(sx: Int, sy: Int): Settlement? {
+    private fun compute(sx: Int, sy: Int): Settlement? =
+        homeOrLandmark(sx, sy) ?: generatedSettlement(sx, sy)
+
+    private fun homeOrLandmark(sx: Int, sy: Int): Settlement? {
         if (p.homeRadius > 0) {
             val hx = p.width / 2 + p.homeDx
             val hy = p.height / 2 + p.homeDy
@@ -532,6 +539,10 @@ private class Sites(private val seed: ULong, private val p: WorldParams) {
                 return withSlots(lx - stamp.anchorX, ly - stamp.anchorY, lx, ly, stamp, landmark.stamp, landmark.kind, landmark.name, sx, sy)
             }
         }
+        return null
+    }
+
+    private fun generatedSettlement(sx: Int, sy: Int): Settlement? {
         val h = hash64(seed, sx.toLong(), sy.toLong(), 41)
         if ((h shr 40) % 1000uL >= p.settlementPerMille.toULong()) return null
         val px = sx * SITE_CELL + 40 + ((h shr 8) % 176uL).toInt()
@@ -573,6 +584,7 @@ private class Sites(private val seed: ULong, private val p: WorldParams) {
             p.namesEnd[((n shr 32) % p.namesEnd.size.toULong()).toInt()]
         return withSlots(ox, oy, px, py, stamp, stampId, chosen.id, name, sx, sy)
     }
+
 }
 
 /** The NPC standing on the slot tile (x, y) of the settlement (spec 09, "Settlement people"). */
