@@ -312,7 +312,7 @@ private fun scenarioAffixRoll(source: JsonObject?): Pair<Int, Int>? = source?.le
     Pair(it.getValue("min_pct").jsonPrimitive.int, it.getValue("max_pct").jsonPrimitive.int)
 }
 
-private fun scenarioStation(source: JsonObject?): String = source.textOrDefault("station", "")
+private fun scenarioStation(source: JsonObject?): String? = source?.textOrDefault("station", "")
 
 private fun scenarioItem(source: JsonObject): ItemDef = ItemDef(
     effects = scenarioItemEffects(source["effects"]?.jsonArray),

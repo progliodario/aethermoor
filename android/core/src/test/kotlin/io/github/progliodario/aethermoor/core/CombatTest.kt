@@ -165,6 +165,30 @@ class CombatTest {
     private fun suite(name: String): JsonObject =
         Json.parseToJsonElement(File(repoRoot, "tests/conformance/$name.json").readText()).jsonObject
 
+    @Test
+    fun scenarioItemDefinitionsPreserveEffectsAndFurniture() {
+        val combatInput = suite("combat").getValue("cases").jsonArray
+            .map { it.jsonObject }
+            .first { it.getValue("name").jsonPrimitive.content == "combat_use_bread_heals" }
+            .getValue("input").jsonObject
+        val bread = scenarioFromJson(combatInput).combat.items.getValue("base:item/bread")
+        assertEquals("food", bread.kind)
+        assertEquals(1, bread.effects.size)
+        assertEquals("heal", bread.effects.single().effect)
+        assertEquals(30L, bread.effects.single().amount)
+
+        val saveInput = suite("save").getValue("cases").jsonArray
+            .map { it.jsonObject }
+            .first { it.getValue("name").jsonPrimitive.content == "save_furniture_home_at_3" }
+            .getValue("input").jsonObject
+        val home = scenarioFromJson(saveInput).combat
+        assertEquals("base:art/prop/furniture_spot", home.homeSpot)
+        val bed = home.items.getValue("test:item/bed")
+        assertEquals("base:art/prop/bed", bed.furniture?.art)
+        assertEquals(null, bed.temperStation)
+        assertEquals(null, bed.reforgeStation)
+    }
+
     private fun runSuite(name: String) {
         for (case in suite(name).getValue("cases").jsonArray) {
             val c = case.jsonObject
