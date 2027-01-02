@@ -26,7 +26,6 @@
     <ID>CyclomaticComplexMethod:World.kt$WorldSim$private fun behaveEnemy(enemy: Enemy)</ID>
     
     
-    <ID>CyclomaticComplexMethod:WorldGenTest.kt$WorldGenTest$@Test fun theOverworldIsStreamedFromTheContentPackAndIsPlayable()</ID>
     <ID>LoopWithTooManyJumpStatements:AethermoorGame.kt$AethermoorGame$for</ID>
     <ID>NestedBlockDepth:AethermoorGame.kt$AethermoorGame$private fun draw(world: WorldSim, data: Assets, tilePx: Int)</ID>
     <ID>NestedBlockDepth:AethermoorGame.kt$AethermoorGame$private fun drawWorldMap(world: WorldSim, data: Assets)</ID>
@@ -36,6 +35,5 @@
     <ID>NestedBlockDepth:Music.kt$private fun voice(patch: MusicPatch, freq: Double, length: Int, total: Int, stateSeed: Int): DoubleArray</ID>
         <ID>NestedBlockDepth:Raster.kt$private fun parsePath(d: String, scale: Float): List&lt;Subpath&gt;</ID>
     <ID>NestedBlockDepth:Synth.kt$fun synthesize(recipe: SfxRecipe): ShortArray</ID>
-    <ID>NestedBlockDepth:WorldGenTest.kt$WorldGenTest$@Test fun theOverworldIsStreamedFromTheContentPackAndIsPlayable()</ID>
   </CurrentIssues>
 </SmellBaseline>
